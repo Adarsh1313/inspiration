@@ -760,3 +760,31 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .creq-links .link { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); }
 .creq-links .link[data-state="merged"] { color: var(--accent); }
 .creq-pr { margin: 0; }
+
+/* Jobs pipeline */
+.jtabs { margin-top: var(--space-4); }
+.jlist { display: grid; gap: var(--space-3); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.jrow { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
+.jrow-main { display: grid; gap: var(--space-1); min-width: 0; }
+.jrow-title { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
+.jrow-meta { margin: 0; font-size: var(--text-xs); color: var(--ink-faint); }
+.jrow-note { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+.jrow-actions { display: flex; gap: var(--space-2); flex: none; }
+.jrow-actions .btn, .jruns-buttons .btn, .jcontact-add .btn { margin-top: 0; display: inline-flex; align-items: center; gap: var(--space-1); }
+.jstage { margin-top: var(--space-6); }
+.jstage-title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-medium); }
+.jstage-title .mono { color: var(--ink-faint); font-size: var(--text-xs); }
+.jstage-pick { width: auto; flex: none; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); }
+.jpeople { display: grid; gap: var(--space-1); margin-top: var(--space-1); }
+.jcontacts, .jdrafts { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.jdrafts .link { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: transparent; font-size: var(--text-sm); }
+.jmuted { color: var(--ink-faint); }
+.jcontact-add { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.jcontact-add .input { flex: 1; min-width: 12rem; padding: var(--space-1) var(--space-2); font-size: var(--text-sm); }
+.jcontact-add .error { flex-basis: 100%; }
+.jd summary { cursor: pointer; font-size: var(--text-xs); color: var(--ink-muted); }
+.jd-text { margin: var(--space-2) 0 0; max-height: 20rem; overflow: auto; white-space: pre-wrap; font-size: var(--text-sm); color: var(--ink-muted); }
+.jruns-buttons { margin-top: var(--space-4); gap: var(--space-2); flex-wrap: wrap; }
+.chip[data-status="failed"] { color: var(--danger); }
+.chip[data-status="running"], .chip[data-status="queued"] { color: var(--accent); }
+.jscope { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); }

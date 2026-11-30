@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { isJobStatus } from "@/lib/jobs";
 import { removeJob, updateJobStatus } from "@/lib/jobs-store";
 import { serverClient } from "@/lib/supabase";
+import { AGENT_PREFIX, AGENT_SCOPES, hashToken, newToken, type AgentScope } from "@/lib/ext-token";
+import { RUN_LABEL, STAGES, type RunKind, type Stage } from "@/lib/jobs/pipeline";
 
 export type JobActionResult = { ok: true } | { ok: false; error: string };
 
@@ -20,4 +22,98 @@ export async function deleteJob(id: string): Promise<JobActionResult> {
   if (!done) return { ok: false, error: "Could not delete that posting." };
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+// ---- Pipeline ----
+
+const FAILED: JobActionResult = { ok: false, error: "That did not save. Try again." };
+
+export async function triageRole(id: string, decision: "yes" | "no"): Promise<JobActionResult> {
+  const { error } = await (await serverClient()).from("job_postings").update({ triage: decision }).eq("id", id);
+  if (error) return FAILED;
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
+export async function setStage(id: string, stage: string): Promise<JobActionResult> {
+  if (!STAGES.includes(stage as Stage)) return { ok: false, error: "Unknown stage." };
+  const { error } = await (await serverClient()).from("job_postings").update({ stage }).eq("id", id);
+  if (error) return FAILED;
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
+/** Add a person to a company: a LinkedIn URL, a name, or "Name <email>". */
+export async function addContact(companyId: string, input: string): Promise<JobActionResult> {
+  const text = input.trim();
+  if (!text) return { ok: false, error: "Type a name or paste a LinkedIn URL." };
+  const supabase = await serverClient();
+  const { count } = await supabase.from("contacts").select("id", { count: "exact", head: true }).eq("company_id", companyId);
+  if ((count ?? 0) >= 5) return { ok: false, error: "Five people per company is the limit." };
+  const linkedin = text.match(/https?:\/\/(www\.)?linkedin\.com\/in\/[^\s/?#]+/i)?.[0] ?? null;
+  const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() ?? null;
+  const name = linkedin ? "" : text.replace(/<[^>]*>/, "").replace(email ?? "", "").trim();
+  const { error } = await supabase.from("contacts").insert({ company_id: companyId, name, linkedin_url: linkedin, email, email_source: email ? "manual" : null });
+  if (error) return { ok: false, error: error.code === "23505" ? "That person is already listed." : "That did not save. Try again." };
+  // Roles at this company waiting for people can be drafted once someone has an email.
+  if (email) await supabase.from("job_postings").update({ stage: "ready" }).eq("company_id", companyId).eq("stage", "people").eq("triage", "yes");
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
+export async function queueRun(kind: RunKind, payload: Record<string, unknown> = {}): Promise<JobActionResult> {
+  const supabase = await serverClient();
+  const { data: running } = await supabase.from("run_requests").select("id").eq("kind", kind).in("status", ["queued", "running"]).limit(1);
+  if (running?.length) return { ok: false, error: `${RUN_LABEL[kind]} is already queued.` };
+  const { error } = await supabase.from("run_requests").insert({ kind, payload, trigger: "manual" });
+  if (error) return FAILED;
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
+/** Send one draft now: mark it and queue a send-now run for the laptop. */
+export async function sendNow(draftId: string): Promise<JobActionResult> {
+  const supabase = await serverClient();
+  const { error } = await supabase.from("drafts").update({ status: "send-queued" }).eq("id", draftId).eq("status", "drafted");
+  if (error) return FAILED;
+  const { error: e2 } = await supabase.from("run_requests").insert({ kind: "send-now", payload: { draft_id: draftId }, trigger: "manual" });
+  if (e2) return FAILED;
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
+export async function uploadResume(form: FormData): Promise<JobActionResult> {
+  const file = form.get("resume");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a PDF." };
+  if (file.size > 5 * 1024 * 1024) return { ok: false, error: "That PDF is over 5 MB." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") return { ok: false, error: "That file isn't a PDF." };
+  const supabase = await serverClient();
+  const path = `resume/resume-${Date.now()}.pdf`;
+  const { error } = await supabase.storage.from("media").upload(path, bytes, { contentType: "application/pdf", upsert: false });
+  if (error) return { ok: false, error: "Could not upload the resume." };
+  const { error: e2 } = await supabase.from("hub_settings").upsert({ key: "resume", value: { path, name: file.name, uploaded_at: new Date().toISOString() } });
+  if (e2) return FAILED;
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
+export type AgentToken = { id: string; name: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked_at: string | null };
+
+export async function listAgentTokens(): Promise<AgentToken[]> {
+  const { data } = await (await serverClient()).from("agent_tokens").select("id,name,scopes,created_at,last_used_at,revoked_at").order("created_at", { ascending: false });
+  return (data ?? []) as AgentToken[];
+}
+
+export async function createAgentToken(name: string, scopes: string[]): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+  const valid = scopes.filter((s): s is AgentScope => (AGENT_SCOPES as readonly string[]).includes(s));
+  if (!valid.length) return { ok: false, error: "Pick at least one scope." };
+  const token = newToken(AGENT_PREFIX);
+  const { error } = await (await serverClient()).from("agent_tokens").insert({ name: name.trim().slice(0, 60) || "agent", scopes: valid, token_hash: hashToken(token) });
+  return error ? { ok: false, error: "Could not create a token." } : { ok: true, token };
+}
+
+export async function revokeAgentToken(id: string): Promise<JobActionResult> {
+  const { error } = await (await serverClient()).from("agent_tokens").update({ revoked_at: new Date().toISOString() }).eq("id", id).is("revoked_at", null);
+  return error ? FAILED : { ok: true };
 }
