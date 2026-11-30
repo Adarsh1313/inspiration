@@ -116,6 +116,8 @@ async function handle(msg: Request): Promise<unknown> {
         method: "POST",
         body: { text: msg.text, base_rev: msg.base_rev },
       });
+    case "saveJob":
+      return api<{ id: string; created: boolean }>("/api/ext/jobs", { method: "POST", body: msg.job });
     case "status": {
       const { lastError } = await chrome.storage.local.get("lastError");
       const status: Status = { configured: !!(await settings()), queued: (await getQueue()).length, lastError: (lastError as string | null) ?? null };

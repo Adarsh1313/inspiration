@@ -2,6 +2,7 @@
 import { continueList, indent } from "../../site/src/lib/projects/day-blocks";
 import { withConflictCopy } from "../../site/src/lib/watch/notes";
 import type { ApiResult, Item, PageMeta, Request, Status } from "./types";
+import { readJob, type JobMeta } from "./job-meta";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const settingsForm = $<HTMLFormElement>("settings");
@@ -15,6 +16,11 @@ const editorWrap = $<HTMLElement>("editor-wrap");
 const editor = $<HTMLTextAreaElement>("editor");
 const openHub = $<HTMLAnchorElement>("open-hub");
 const statusEl = $<HTMLElement>("status");
+const jobBox = $<HTMLDetailsElement>("job");
+const jobForm = $<HTMLFormElement>("job-form");
+const jobRole = $<HTMLInputElement>("job-role");
+const jobCompany = $<HTMLInputElement>("job-company");
+let job: JobMeta | null = null;
 
 const SAVE_DELAY_MS = 800;
 
@@ -97,6 +103,9 @@ async function load() {
     editorWrap.hidden = true;
     return showStatus();
   }
+  jobBox.hidden = false;
+  job = null;
+  jobBox.open = false;
   const r = await send<ApiResult<{ item: Item }>>({ type: "getItem", url: tabUrl });
   item = r.ok ? r.data.item : null;
   if (!r.ok && r.status !== 404) say(r.error);
@@ -202,6 +211,28 @@ settingsForm.addEventListener("submit", async (e) => {
   settingsForm.hidden = true;
   dirty = false;
   void load();
+});
+
+// Save as a job: read the posting when the section opens, let the fields be corrected, then send.
+jobBox.addEventListener("toggle", async () => {
+  if (!jobBox.open || job) return;
+  const tab = await currentTab();
+  try {
+    const [res] = await chrome.scripting.executeScript({ target: { tabId: tab.id! }, func: readJob });
+    job = (res?.result as JobMeta) ?? null;
+  } catch {
+    job = { url: tab.url ?? "", role: tab.title ?? "", company: "", jd_text: "" };
+  }
+  jobRole.value = job?.role ?? "";
+  jobCompany.value = job?.company ?? "";
+});
+
+jobForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!job) return;
+  const r = await send<ApiResult<{ created: boolean }>>({ type: "saveJob", job: { ...job, role: jobRole.value.trim(), company: jobCompany.value.trim() } });
+  say(r.ok ? (r.data.created ? "Saved to the jobs Inbox." : "That role is already in the hub.") : r.error);
+  if (r.ok) jobBox.open = false;
 });
 
 chrome.tabs.onActivated.addListener(() => {

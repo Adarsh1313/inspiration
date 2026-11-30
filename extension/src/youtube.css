@@ -40,3 +40,15 @@
   font-family: var(--font-sans); font-size: calc(var(--text-sm) * var(--r));
 }
 .hubx-toast[data-kind="warn"] { color: var(--danger); }
+
+/* LinkedIn: "Save to hub" next to the job title. LinkedIn's root font is 10px too. */
+.hubx-save-job {
+  --r: 1.6;
+  margin-top: calc(var(--space-2) * var(--r));
+  padding: calc(var(--space-1) * var(--r)) calc(var(--space-3) * var(--r));
+  background: var(--surface); color: var(--ink);
+  border: var(--hairline) solid var(--line-strong); border-radius: calc(var(--radius-md) * var(--r));
+  font-family: var(--font-sans); font-size: calc(var(--text-sm) * var(--r)); cursor: pointer;
+}
+.hubx-save-job:hover { border-color: var(--accent); }
+.hubx-save-job:disabled { cursor: default; opacity: 0.7; }

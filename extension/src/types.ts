@@ -22,6 +22,7 @@ export type Request =
   | { type: "saveItem"; meta: PageMeta }
   | { type: "append"; meta: PageMeta; line: string }
   | { type: "saveNotes"; id: string; text: string; base_rev: number }
+  | { type: "saveJob"; job: { url: string; role: string; company: string; jd_text: string } }
   | { type: "status" };
 
 export type Status = { configured: boolean; queued: number; lastError: string | null };

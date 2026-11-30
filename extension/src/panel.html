@@ -32,6 +32,17 @@
         </div>
       </section>
 
+      <details id="job" class="job" hidden>
+        <summary>Save as a job</summary>
+        <form id="job-form" class="settings">
+          <label for="job-role">Role</label>
+          <input id="job-role" class="input" required />
+          <label for="job-company">Company</label>
+          <input id="job-company" class="input" required />
+          <button type="submit" class="btn">Save to jobs Inbox</button>
+        </form>
+      </details>
+
       <p id="status" class="status" role="status"></p>
     </main>
     <script src="panel.js"></script>

@@ -37,3 +37,6 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
   font: inherit; font-size: var(--text-md); line-height: 1.5;
 }
 .status { margin: 0; min-height: 1lh; color: var(--ink-muted); font-size: var(--text-xs); }
+.job summary { cursor: pointer; color: var(--ink-muted); }
+.job[hidden] { display: none; }
+.job .settings { margin-top: var(--space-2); }

@@ -15,6 +15,7 @@ const options = {
   entryPoints: {
     background: "src/background.ts",
     youtube: "src/youtube.ts",
+    linkedin: "src/linkedin.ts",
     panel: "src/panel.ts",
     "panel-style": "src/panel.css",
     "youtube-style": "src/youtube.css",
