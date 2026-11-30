@@ -2,9 +2,11 @@
 import { createHash, randomBytes } from "node:crypto";
 
 export const TOKEN_PREFIX = "hubx_";
+/** Agent tokens (cloud routines, the email-tracker): scoped, same storage rules. */
+export const AGENT_PREFIX = "huba_";
 
-export function newToken(): string {
-  return TOKEN_PREFIX + randomBytes(32).toString("base64url");
+export function newToken(prefix = TOKEN_PREFIX): string {
+  return prefix + randomBytes(32).toString("base64url");
 }
 
 export function hashToken(token: string): string {
@@ -12,9 +14,17 @@ export function hashToken(token: string): string {
 }
 
 /** The bearer token from an Authorization header, if it looks like an extension token. */
-export function bearer(header: string | null): string | null {
+export function bearer(header: string | null, prefix = TOKEN_PREFIX): string | null {
   const t = header?.match(/^Bearer\s+(\S+)$/i)?.[1];
-  return t && t.startsWith(TOKEN_PREFIX) ? t : null;
+  return t && t.startsWith(prefix) ? t : null;
+}
+
+export const AGENT_SCOPES = ["jobs", "cold-email", "brief"] as const;
+export type AgentScope = (typeof AGENT_SCOPES)[number];
+
+/** A token may act only within the scopes it was created with. */
+export function hasScope(scopes: string[] | null | undefined, needed: AgentScope): boolean {
+  return !!scopes?.includes(needed);
 }
 
 /** CORS: only Chrome extension pages may call /api/ext (and only the configured one, when set). */

@@ -19,7 +19,8 @@
     "token:rotate": "tsx src/token-rotate.ts",
     "rebuild": "tsx src/rebuild.ts",
     "design:health": "tsx src/design-health.ts",
-    "design-picks": "tsx src/design-picks.ts"
+    "design-picks": "tsx src/design-picks.ts",
+    "jobs:import": "tsx src/jobs-import.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1000.0",

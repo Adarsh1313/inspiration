@@ -31,9 +31,9 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** Extension API: the route itself checks the scoped extension token (hashed in the database). */
+/** Extension, agent and cron APIs: each route checks its own token (hashed in the database, or CRON_SECRET). */
 export function isExtensionRoute(pathname: string): boolean {
-  return pathname.startsWith("/api/ext/");
+  return pathname.startsWith("/api/ext/") || pathname.startsWith("/api/agent/") || pathname.startsWith("/api/cron/");
 }
 
 export function decideAccess({ pathname, hasSession, token, readToken }: AccessInput): AccessDecision {
