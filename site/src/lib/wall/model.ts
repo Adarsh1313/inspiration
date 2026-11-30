@@ -21,9 +21,6 @@ export type WallGroup = {
   created_at: string;
 };
 
-/** Logical wall size in pixels. Notes and frames are positioned in these units. */
-export const WALL = { width: 1600, height: 1000 } as const;
-
 export const NOTE_COLUMNS = "id,text,colour,pinned,x,y,rotation,z,group_id,created_at";
 
 /** Stacking order: pinned notes above the rest, then by z. */

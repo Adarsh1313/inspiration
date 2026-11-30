@@ -82,6 +82,7 @@
 
   /* Thoughts wall */
   --note-size: 8rem;
+  --wall-grid: 2rem; /* dot grid pitch at 100% zoom */
   --pcard-h: 26rem;
   --drawer-w: 36rem;
   --font-hand: var(--font-kalam), "Segoe Print", "Bradley Hand", cursive;

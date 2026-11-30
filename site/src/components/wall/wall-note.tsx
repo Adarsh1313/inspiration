@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Pin, Trash2 } from "lucide-react";
 import { WALL_COLOURS } from "@/lib/wall/colour";
-import { clampToWall, type Point } from "@/lib/wall/placement";
-import { WALL, type WallNote } from "@/lib/wall/model";
+import type { Point } from "@/lib/wall/placement";
+import type { WallNote } from "@/lib/wall/model";
 
 const DEBOUNCE_MS = 500;
 const DRAG_THRESHOLD = 4;
@@ -13,6 +13,8 @@ export type Flight = { x: number; y: number; rotation: number; scale: number };
 
 type Props = {
   note: WallNote;
+  /** Camera zoom: screen pixels per canvas unit. */
+  zoom: number;
   isNew: boolean;
   flight?: Flight;
   onPatch: (id: string, changes: Partial<WallNote>) => void;
@@ -21,7 +23,7 @@ type Props = {
   onEditing: (editing: boolean) => void;
 };
 
-export function WallNoteView({ note, isNew, flight, onPatch, onDelete, onMoved, onEditing }: Props) {
+export function WallNoteView({ note, zoom, isNew, flight, onPatch, onDelete, onMoved, onEditing }: Props) {
   const [text, setText] = useState(note.text);
   const [pos, setPos] = useState<Point>({ x: note.x, y: note.y });
   const [dragging, setDragging] = useState(false);
@@ -85,7 +87,7 @@ export function WallNoteView({ note, isNew, flight, onPatch, onDelete, onMoved, 
     if (!d.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     d.moved = true;
     setDragging(true);
-    setPos(clampToWall({ x: d.origX + dx, y: d.origY + dy }, WALL));
+    setPos({ x: Math.round(d.origX + dx / zoom), y: Math.round(d.origY + dy / zoom) });
   }
 
   function up() {

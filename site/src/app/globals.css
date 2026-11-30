@@ -152,18 +152,32 @@ button { cursor: pointer; }
 .wall-add { margin-top: 0; flex: none; display: inline-flex; align-items: center; gap: var(--space-2); }
 .kbd { margin-left: var(--space-2); padding: 0 var(--space-1); border: var(--hairline) solid currentColor; border-radius: var(--radius-sm); opacity: 0.7; }
 .wall {
+  position: relative;
   margin-top: var(--space-6);
   height: 70dvh; min-height: 24rem;
-  overflow: auto;
-  background: var(--surface-sunken);
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
+  background-color: var(--surface-sunken);
+  /* Dot grid follows the camera: pitch scales with zoom, origin moves with pan. */
+  background-image: radial-gradient(circle, var(--line-strong) calc(0.0625rem * var(--cam-z, 1)), transparent calc(0.0625rem * var(--cam-z, 1)));
+  background-size: calc(var(--wall-grid) * var(--cam-z, 1)) calc(var(--wall-grid) * var(--cam-z, 1));
+  background-position: var(--cam-x, 0) var(--cam-y, 0);
   border: var(--hairline) solid var(--line);
   border-radius: var(--radius-lg);
 }
-.wall-canvas {
-  position: relative;
-  background-image: radial-gradient(circle, var(--line-strong) 0.0625rem, transparent 0.0625rem);
-  background-size: 2rem 2rem;
+.wall[data-panning="true"], .wall[data-panning="true"] * { cursor: grab; }
+.wall-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.wall-zoom {
+  position: absolute; right: var(--space-3); bottom: var(--space-3);
+  display: flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lift);
 }
+.wall-zoom .icon-btn { width: var(--space-6); height: var(--space-6); }
+.wall-zoom-pct { min-width: 3.25rem; height: var(--space-6); padding: 0 var(--space-1); border: 0; background: transparent; color: var(--ink-muted); font-size: var(--text-xs); border-radius: var(--radius-sm); }
+.wall-zoom-pct:hover { color: var(--ink); background: var(--pill); }
 .wall-hint { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--ink-faint); font-size: var(--text-sm); pointer-events: none; }
 
 .note { position: absolute; left: 0; top: 0; width: var(--note-size); height: var(--note-size); touch-action: none; cursor: grab; }

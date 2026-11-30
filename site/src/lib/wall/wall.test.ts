@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mulberry32 } from "./rng";
 import { nextColour, WALL_COLOURS } from "./colour";
-import { clampToWall, freeSpot, NOTE_SIZE, snapIntoGroup, type Box } from "./placement";
+import { freeSpot, NOTE_SIZE, snapIntoGroup, type Box } from "./placement";
 
 describe("nextColour", () => {
   it("never repeats either of the last two colours", () => {
@@ -32,39 +32,27 @@ describe("nextColour", () => {
   });
 });
 
-const wall = { width: 1200, height: 800 };
 const overlaps = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.abs(a.x - b.x) < NOTE_SIZE && Math.abs(a.y - b.y) < NOTE_SIZE;
 
 describe("freeSpot", () => {
-  it("returns a spot on the wall that overlaps no existing note", () => {
+  it("returns a spot near the centre that overlaps no existing note", () => {
     const notes: Box[] = [
       { x: 600, y: 400 },
       { x: 740, y: 400 },
       { x: 460, y: 400 },
     ];
-    const spot = freeSpot(notes, wall, mulberry32(2));
-    expect(spot.x).toBeGreaterThanOrEqual(0);
-    expect(spot.y).toBeGreaterThanOrEqual(0);
-    expect(spot.x).toBeLessThanOrEqual(wall.width - NOTE_SIZE);
-    expect(spot.y).toBeLessThanOrEqual(wall.height - NOTE_SIZE);
+    const spot = freeSpot(notes, { x: 600, y: 400 }, mulberry32(2));
+    expect(Math.abs(spot.x - 600)).toBeLessThanOrEqual(NOTE_SIZE * 3);
+    expect(Math.abs(spot.y - 400)).toBeLessThanOrEqual(NOTE_SIZE * 3);
     for (const n of notes) expect(overlaps(spot, n)).toBe(false);
   });
 
-  it("still returns an on-wall spot when the wall is full", () => {
-    const full: Box[] = [];
-    for (let x = 0; x <= wall.width - NOTE_SIZE; x += NOTE_SIZE / 2)
-      for (let y = 0; y <= wall.height - NOTE_SIZE; y += NOTE_SIZE / 2) full.push({ x, y });
-    const spot = freeSpot(full, wall, mulberry32(4));
-    expect(spot.x).toBeGreaterThanOrEqual(0);
-    expect(spot.x).toBeLessThanOrEqual(wall.width - NOTE_SIZE);
-  });
-});
-
-describe("clampToWall", () => {
-  it("keeps a note fully on the wall", () => {
-    expect(clampToWall({ x: -50, y: 5000 }, wall)).toEqual({ x: 0, y: wall.height - NOTE_SIZE });
-    expect(clampToWall({ x: 100, y: 100 }, wall)).toEqual({ x: 100, y: 100 });
+  it("respects resized notes", () => {
+    const big: Box[] = [{ x: 0, y: 0, w: 384, h: 384 }];
+    const spot = freeSpot(big, { x: 100, y: 100 }, mulberry32(9));
+    const inside = spot.x < 384 && spot.x + NOTE_SIZE > 0 && spot.y < 384 && spot.y + NOTE_SIZE > 0;
+    expect(inside).toBe(false);
   });
 });
 
@@ -82,5 +70,9 @@ describe("snapIntoGroup", () => {
   it("returns null when the centre is outside every frame", () => {
     expect(snapIntoGroup({ x: 20, y: 20 }, groups)).toBeNull();
     expect(snapIntoGroup({ x: 720, y: 450 }, groups)).toBeNull();
+  });
+
+  it("uses a resized note's real centre", () => {
+    expect(snapIntoGroup({ x: 0, y: 0, w: 384, h: 384 }, [{ id: "c", x: 150, y: 150, w: 100, h: 100 }])).toBe("c");
   });
 });

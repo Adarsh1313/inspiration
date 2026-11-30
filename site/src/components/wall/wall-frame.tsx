@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { Point } from "@/lib/wall/placement";
-import { WALL, type WallGroup } from "@/lib/wall/model";
+import type { WallGroup } from "@/lib/wall/model";
 
 const MIN_W = 596; // room for a row of four notes (matches the tidy layout)
 const MIN_H = 200;
@@ -11,6 +11,7 @@ const DRAG_THRESHOLD = 4;
 
 type Props = {
   group: WallGroup;
+  zoom: number;
   /** Live offset while this frame or its notes are being moved by a drag. */
   offset: Point | null;
   autoFocus: boolean;
@@ -25,7 +26,7 @@ type Props = {
   onDelete: (id: string) => void;
 };
 
-export function WallFrame({ group, offset, autoFocus, typedChars, traceKey, onDragStart, onDrag, onDragEnd, onResize, onRename, onDelete }: Props) {
+export function WallFrame({ group, zoom, offset, autoFocus, typedChars, traceKey, onDragStart, onDrag, onDragEnd, onResize, onRename, onDelete }: Props) {
   const [name, setName] = useState(group.name);
   const [size, setSize] = useState({ w: group.w, h: group.h });
   const [confirming, setConfirming] = useState(false);
@@ -53,13 +54,13 @@ export function WallFrame({ group, offset, autoFocus, typedChars, traceKey, onDr
     if (!d.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     if (!d.moved) onDragStart(group.id);
     d.moved = true;
-    onDrag(group.id, dx, dy);
+    onDrag(group.id, dx / zoom, dy / zoom);
   }
 
   function barUp(e: React.PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     drag.current = null;
-    if (d?.moved) onDragEnd(group.id, e.clientX - d.x, e.clientY - d.y);
+    if (d?.moved) onDragEnd(group.id, (e.clientX - d.x) / zoom, (e.clientY - d.y) / zoom);
   }
 
   function grip(e: React.PointerEvent<HTMLDivElement>) {
@@ -73,8 +74,8 @@ export function WallFrame({ group, offset, autoFocus, typedChars, traceKey, onDr
     const r = resize.current;
     if (!r) return;
     setSize({
-      w: Math.min(Math.max(MIN_W, r.w + e.clientX - r.x), WALL.width - group.x),
-      h: Math.min(Math.max(MIN_H, r.h + e.clientY - r.y), WALL.height - group.y),
+      w: Math.max(MIN_W, r.w + (e.clientX - r.x) / zoom),
+      h: Math.max(MIN_H, r.h + (e.clientY - r.y) / zoom),
     });
   }
 
