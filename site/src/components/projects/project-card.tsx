@@ -5,10 +5,11 @@ import { ChevronRight, ExternalLink, GripVertical, Play } from "lucide-react";
 import { archiveProject, deleteEntry, editEntry, setProjectLinks } from "@/app/(app)/projects/actions";
 import { allFilename, blockFilename, blockMarkdown, blockText, cardView, toMarkdown, type Block } from "@/lib/projects/day-blocks";
 import { copyText, downloadFile } from "@/lib/projects/download";
-import type { Project, ProjectEntry } from "@/lib/projects/store";
+import type { DesignPick, Project, ProjectEntry } from "@/lib/projects/store";
 import { EntryEditor } from "./entry-editor";
 import { ListTextarea } from "./list-textarea";
 import { Menu } from "./menu";
+import { DesignPicks, WantsAvoidSheet } from "./design-picks";
 
 type DragProps = {
   onDragStart: () => void;
@@ -19,9 +20,11 @@ type DragProps = {
 };
 
 export function ProjectCard({
-  project, entries, now, onEntry, onGone, onChange, drag,
+  project, entries, picks, onPicks, now, onEntry, onGone, onChange, drag,
 }: {
   project: Project;
+  picks: DesignPick[];
+  onPicks: (next: DesignPick[]) => void;
   entries: ProjectEntry[];
   now: Date;
   onEntry: (e: ProjectEntry) => void;
@@ -31,6 +34,7 @@ export function ProjectCard({
 }) {
   const { open, blocks } = cardView(entries, now);
   const [editingRepo, setEditingRepo] = useState(false);
+  const [editingDesign, setEditingDesign] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   async function archive() {
@@ -62,6 +66,7 @@ export function ProjectCard({
             items={[
               { label: "Download all", onSelect: () => downloadFile(allFilename(project.slug), toMarkdown(project, entries), "text/markdown"), disabled: entries.length === 0 },
               { label: "Edit links", onSelect: () => setEditingRepo(true) },
+              { label: "Design wants / avoid", onSelect: () => setEditingDesign(true) },
               { label: "Move earlier", onSelect: () => drag.onMove(-1) },
               { label: "Move later", onSelect: () => drag.onMove(1) },
               { label: "Archive", onSelect: () => void archive(), danger: true },
@@ -94,7 +99,9 @@ export function ProjectCard({
         )}
         {message && <p className="error" role="alert">{message}</p>}
       </header>
+      <WantsAvoidSheet project={project} open={editingDesign} onClose={() => setEditingDesign(false)} onSaved={onChange} />
       <div className="pcard-body">
+        <DesignPicks picks={picks} onPicks={onPicks} onProject={onChange} />
         <EntryEditor projectId={project.id} slug={project.slug} name={project.name} open={open} onEntry={onEntry} onGone={onGone} />
         {blocks.length > 0 && (
           <ul className="pblocks">

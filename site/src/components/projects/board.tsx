@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { reorderProjects, restoreProject } from "@/app/(app)/projects/actions";
 import { browserClient } from "@/lib/supabase-browser";
-import type { Project, ProjectEntry } from "@/lib/projects/store";
+import type { DesignPick, Project, ProjectEntry } from "@/lib/projects/store";
 import { ProjectCard } from "./project-card";
 
 const TICK_MS = 30_000;
 
 type Change = { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> };
 
-export function ProjectsBoard({ initialProjects, initialEntries }: { initialProjects: Project[]; initialEntries: ProjectEntry[] }) {
+export function ProjectsBoard({ initialProjects, initialEntries, initialPicks }: { initialProjects: Project[]; initialEntries: ProjectEntry[]; initialPicks: DesignPick[] }) {
+  const [picks, setPicks] = useState(initialPicks);
   const [projects, setProjects] = useState(initialProjects);
   const [entries, setEntries] = useState(initialEntries);
   const [now, setNow] = useState(() => new Date());
@@ -92,6 +93,8 @@ export function ProjectsBoard({ initialProjects, initialEntries }: { initialProj
               key={p.id}
               project={p}
               entries={entries.filter((e) => e.project_id === p.id)}
+              picks={picks.filter((k) => k.project_id === p.id)}
+              onPicks={(next) => setPicks((all) => [...all.filter((k) => k.project_id !== p.id), ...next])}
               now={now}
               onEntry={upsertEntry}
               onGone={removeEntry}

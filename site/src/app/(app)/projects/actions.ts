@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { parseLocalUrl, parseRepo } from "@/lib/projects/day-blocks";
+import { addAvoid, parseLines } from "@/lib/projects/design";
 import { serverClient } from "@/lib/supabase";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -59,4 +60,29 @@ export async function setProjectLinks(id: string, repoInput: string, localInput:
   if (localInput.trim() !== "" && !local_url) return { ok: false, error: "Use a local address like localhost:3000." };
   const { error } = await (await serverClient()).from("projects").update({ repo, local_url }).eq("id", id);
   return error ? FAIL : { ok: true, repo, local_url };
+}
+
+/** Approve or reject a design pick. A reject reason joins the project's avoid list (deduped). */
+export async function decidePick(id: string, status: "approved" | "rejected", rejectReason?: string): Promise<ActionResult & { avoid?: string[] }> {
+  const supabase = await serverClient();
+  const reason = rejectReason?.trim().slice(0, 200) || null;
+  const { data: pick, error } = await supabase
+    .from("design_picks")
+    .update({ status, reject_reason: status === "rejected" ? reason : null, decided_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("project_id")
+    .single();
+  if (error || !pick) return FAIL;
+  if (status !== "rejected" || !reason) return { ok: true };
+  const { data: project } = await supabase.from("projects").select("design_avoid").eq("id", pick.project_id).single();
+  const avoid = addAvoid((project?.design_avoid as string[] | undefined) ?? [], reason);
+  const { error: e2 } = await supabase.from("projects").update({ design_avoid: avoid }).eq("id", pick.project_id);
+  return e2 ? FAIL : { ok: true, avoid };
+}
+
+export async function setWantsAvoid(id: string, wantsText: string, avoidText: string): Promise<{ ok: true; wants: string[]; avoid: string[] } | { ok: false; error: string }> {
+  const wants = parseLines(wantsText).slice(0, 50);
+  const avoid = parseLines(avoidText).slice(0, 50);
+  const { error } = await (await serverClient()).from("projects").update({ design_wants: wants, design_avoid: avoid }).eq("id", id);
+  return error ? { ok: false, error: "That did not save. Try again." } : { ok: true, wants, avoid };
 }

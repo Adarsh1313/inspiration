@@ -10,10 +10,14 @@ export type Project = {
   colour: string;
   position: number;
   archived_at: string | null;
+  design_wants: string[];
+  design_avoid: string[];
 };
+
+export type DesignPick = { id: string; project_id: string; card_slug: string; reason: string; status: "pending" | "approved" | "rejected"; title: string | null };
 export type ProjectEntry = Entry & { project_id: string };
 
-export const PROJECT_COLUMNS = "id,slug,name,repo,local_url,colour,position,archived_at";
+export const PROJECT_COLUMNS = "id,slug,name,repo,local_url,colour,position,archived_at,design_wants,design_avoid";
 export const ENTRY_COLUMNS = "id,project_id,day,seq,text,rev,ticketed_at,issues";
 
 /** Every project (active and archived, in board order) with all their entries. */
@@ -24,6 +28,16 @@ export async function readProjects(supabase: SupabaseClient): Promise<{ projects
   ]);
   if (projects.error) throw new Error(projects.error.message);
   return { projects: (projects.data ?? []) as Project[], entries: (entries.data ?? []) as ProjectEntry[] };
+}
+
+/** Pending and approved design picks with their card titles. */
+export async function readPicks(supabase: SupabaseClient): Promise<DesignPick[]> {
+  const { data } = await supabase.from("design_picks").select("id,project_id,card_slug,reason,status").neq("status", "rejected").order("created_at");
+  const picks = (data ?? []) as Omit<DesignPick, "title">[];
+  if (picks.length === 0) return [];
+  const { data: cards } = await supabase.from("cards").select("slug,title").in("slug", [...new Set(picks.map((p) => p.card_slug))]);
+  const titles = new Map((cards ?? []).map((c) => [c.slug as string, c.title as string]));
+  return picks.map((p) => ({ ...p, title: titles.get(p.card_slug) ?? null }));
 }
 
 export async function countActiveProjects(supabase: SupabaseClient): Promise<number> {

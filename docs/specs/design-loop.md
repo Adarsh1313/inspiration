@@ -65,4 +65,4 @@ The design library has no way to tell Adarsh which cards are broken (dead links,
 
 - [x] **A. Health**: migration (all three schema changes), `cardIssues` + tests, `pnpm design:health` runner, hook after capture save, /design issues chip and list.
 - [x] **B. Picks data + command**: `pnpm design-picks context|add|--approved`, `/design-picks` command, wants / avoid block helpers + tests, DESIGN.md sync (also in `/hub-tickets`).
-- [ ] **C. Picks on /projects**: pending strip with Approve / Reject (reject reason → avoid), approved list, wants / avoid sheet.
+- [x] **C. Picks on /projects**: pending strip with Approve / Reject (reject reason → avoid), approved list, wants / avoid sheet.

@@ -726,3 +726,17 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .health-list li { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: var(--space-2); }
 .health-kind { color: var(--ink-muted); }
 .health-detail { grid-column: 1 / -1; color: var(--ink-faint); font-size: var(--text-xs); }
+
+/* Project card: design picks */
+.dpicks { display: grid; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: var(--hairline) solid color-mix(in oklch, var(--note-ink) 15%, transparent); }
+.dpicks-label { margin: 0; font-size: var(--text-xs); color: color-mix(in oklch, var(--note-ink) 70%, transparent); }
+.dpicks-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.dpick { display: grid; gap: var(--space-1); }
+.dpick-title { font-weight: var(--weight-medium); color: inherit; }
+.dpick-reason { color: color-mix(in oklch, var(--note-ink) 75%, transparent); }
+.dpick-actions, .dpick-reject { display: flex; align-items: center; gap: var(--space-2); }
+.dpick-actions .btn, .dpick-reject .btn { margin-top: 0; padding: var(--space-1) var(--space-3); font-size: var(--text-xs); }
+.dpick-actions .link, .dpick-reject .link { padding: 0; border: 0; background: transparent; font-size: var(--text-xs); color: inherit; }
+.dpick-reject .input { flex: 1; min-width: 0; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); }
+.dpicks-approved summary { cursor: pointer; font-size: var(--text-xs); color: color-mix(in oklch, var(--note-ink) 70%, transparent); }
+.wa-area { min-height: 7rem; resize: vertical; font-family: inherit; }
