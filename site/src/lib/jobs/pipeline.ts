@@ -102,20 +102,23 @@ export type ImportRow = {
   emails: string[];
   subject: string | null;
   draft: string | null;
+  /** The sheet's Approve tickbox: true / false, or null when the tab has none. */
+  approved: boolean | null;
   reachedOut: boolean;
 };
 
 const HEADER: Record<keyof Omit<ImportRow, "emails" | "reachedOut">, RegExp> = {
   company: /^(company( name)?|organisation|organization)$/,
-  role: /^(role|title|position|job( title)?)$/,
-  url: /^(role link|link|url|job (url|link)|jd( link)?)$/,
-  date: /^(date|found|posted|added)$/,
+  role: /^(role|title|position|job( title)?|role \/ subject)$/,
+  url: /^(role link|link|url|job (url|link)|jd( link)?|apply link)$/,
+  date: /^(date|found( on)?|added|first sent)$/,
   fitNote: /^(fit.*|notes?)$/,
   subject: /^subject( line)?$/,
   draft: /^(draft.*|email( body)?|body)$/,
+  approved: /^approved?$/,
 };
 
-const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 
 /**
  * Map one sheet tab (header row + rows) into import rows. Any column named like an email/contact holds addresses.
@@ -145,6 +148,7 @@ export function csvRowsToImport(table: string[][], opts: { reachedOut?: boolean 
         emails: [...new Set(emails)],
         subject: get(r, idx.subject),
         draft: get(r, idx.draft),
+        approved: idx.approved >= 0 ? /^(true|yes|1|x)$/i.test(get(r, idx.approved) ?? "") : null,
         reachedOut: !!opts.reachedOut,
       },
     ];

@@ -33,9 +33,10 @@ async function importRow(client: pg.Client, r: ImportRow, yc: boolean): Promise<
   const stage = r.reachedOut ? "reached-out" : r.emails.length ? "ready" : "people";
   const ins = await client.query<{ id: string }>(
     `insert into public.job_postings (canonical_key, company, company_id, role, source_url, source, fit_note, triage, stage, found_at)
-     values ($1, $2, $3, $4, $5, 'import', $6, 'yes', $7, coalesce($8::timestamptz, now()))
+     values ($1, $2, $3, $4, $5, 'import', $6, $7, $8, coalesce($9::timestamptz, now()))
      on conflict (canonical_key) do nothing returning id`,
-    [key, r.company.replace(/\s*\(YC\s+[A-Z]\d{2}\)/i, "").trim(), companyId, r.role, r.url, r.fitNote, stage, foundAt(r.date)],
+    // Unticked rows from a tab with an Approve column were never approved: they land in the Inbox.
+    [key, r.company.replace(/\s*\(YC\s+[A-Z]\d{2}\)/i, "").trim(), companyId, r.role, r.url, r.fitNote, r.approved === false && !r.reachedOut ? "new" : "yes", stage, foundAt(r.date)],
   );
   const jobId = ins.rows[0]?.id ?? (await client.query<{ id: string }>("select id from public.job_postings where canonical_key = $1", [key])).rows[0].id;
   if (r.reachedOut && !ins.rows[0]) await client.query("update public.job_postings set stage = 'reached-out' where id = $1 and stage in ('people','ready','drafted')", [jobId]);
@@ -59,6 +60,45 @@ async function importRow(client: pg.Client, r: ImportRow, yc: boolean): Promise<
   return { role: !!ins.rows[0], contacts, draft };
 }
 
+/** A YC companies tab: one company per row (no roles), kept for pitching without an open role. */
+type YcCompany = { name: string; batch: string | null; domain: string | null; size: string | null; notes: string };
+
+function ycCompanies(table: string[][]): YcCompany[] {
+  const [header, ...rows] = table;
+  if (!header) return [];
+  const names = header.map((h) => h.trim().toLowerCase());
+  const at = (re: RegExp) => names.findIndex((n) => re.test(n));
+  const i = { name: at(/^company$/), batch: at(/^yc batch$/), what: at(/^what they do$/), size: at(/^team size$/), hiring: at(/^hiring on yc$/),
+    open: at(/role open$/), roles: at(/^relevant roles/), founders: at(/^founders$/), site: at(/^website$/), hq: at(/^hq$/), status: at(/^outreach status$/) };
+  const get = (r: string[], k: number) => (k >= 0 ? r[k]?.trim() || "" : "");
+  return rows.flatMap((r) => {
+    const name = get(r, i.name);
+    if (!name) return [];
+    const notes = [
+      get(r, i.what),
+      get(r, i.hq) && `HQ: ${get(r, i.hq)}`,
+      get(r, i.hiring) && `Hiring on YC: ${get(r, i.hiring)}`,
+      get(r, i.open) && `Product/FO role open: ${get(r, i.open)}`,
+      get(r, i.roles) && `Roles: ${get(r, i.roles)}`,
+      get(r, i.founders) && `Founders: ${get(r, i.founders)}`,
+      get(r, i.status) && `Outreach: ${get(r, i.status)}`,
+    ].filter(Boolean).join("\n");
+    return [{ name, batch: get(r, i.batch).toUpperCase() || null, domain: get(r, i.site) || null, size: get(r, i.size) || null, notes }];
+  });
+}
+
+async function importYcCompany(client: pg.Client, c: YcCompany): Promise<boolean> {
+  const { rows } = await client.query<{ inserted: boolean }>(
+    `insert into public.companies (name, name_key, sources, yc, yc_batch, domain, size, notes) values ($1, $2, '{yc}', true, $3, $4, $5, $6)
+     on conflict (name_key) do update set sources = (select array(select distinct unnest(companies.sources || '{yc}'))), yc = true,
+       yc_batch = coalesce(companies.yc_batch, excluded.yc_batch), domain = coalesce(companies.domain, excluded.domain),
+       size = coalesce(companies.size, excluded.size), notes = coalesce(companies.notes, excluded.notes)
+     returning (xmax = 0) as inserted`,
+    [c.name, companyKey(c.name), c.batch, c.domain, c.size, c.notes || null],
+  );
+  return rows[0].inserted;
+}
+
 cli(async () => {
   const args = process.argv.slice(2);
   const dry = args.includes("--dry-run");
@@ -69,18 +109,20 @@ cli(async () => {
     const name = basename(f).toLowerCase();
     const reachedOut = /reached|sent/.test(name);
     const yc = /\byc\b|yc[-_ ]/.test(name);
-    return { f, yc, rows: csvRowsToImport(parseCsv(readFileSync(f, "utf8")), { reachedOut }) };
+    const table = parseCsv(readFileSync(f, "utf8"));
+    return { f, yc, rows: csvRowsToImport(table, { reachedOut }), companies: yc ? ycCompanies(table) : [] };
   });
   for (const p of plan) {
     const contacts = p.rows.reduce((n, r) => n + r.emails.length, 0);
     const drafts = p.rows.filter((r) => r.draft).length;
-    console.log(`${basename(p.f)}: ${p.rows.length} roles, ${contacts} contact emails, ${drafts} drafts${p.yc ? " (YC)" : ""}${p.rows[0]?.reachedOut ? " (reached out)" : ""}`);
+    console.log(`${basename(p.f)}: ${p.rows.length} roles, ${contacts} contact emails, ${drafts} drafts${p.yc ? " (YC)" : ""}${p.rows[0]?.reachedOut ? " (reached out)" : ""}${p.companies.length ? `, ${p.companies.length} companies` : ""}`);
   }
   if (dry) return console.log("Dry run: nothing written.");
 
   const client = await connect();
   try {
-    let roles = 0, contacts = 0, drafts = 0;
+    let roles = 0, contacts = 0, drafts = 0, companies = 0;
+    for (const p of plan) for (const c of p.companies) companies += Number(await importYcCompany(client, c));
     for (const p of plan)
       for (const r of p.rows) {
         const x = await importRow(client, r, p.yc);
@@ -88,7 +130,7 @@ cli(async () => {
         contacts += x.contacts;
         drafts += Number(x.draft);
       }
-    console.log(`Imported ${roles} new roles, ${contacts} contacts, ${drafts} drafts (existing ones kept).`);
+    console.log(`Imported ${roles} new roles, ${contacts} contacts, ${drafts} drafts, ${companies} new companies (existing ones kept).`);
   } finally {
     await client.end();
   }
