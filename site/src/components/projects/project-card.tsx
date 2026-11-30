@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronRight, ExternalLink, GripVertical, Play } from "lucide-react";
-import { archiveProject, deleteEntry, editEntry, setProjectLinks } from "@/app/(app)/projects/actions";
+import { archiveProject, deleteEntry, editEntry, sendBlockToClaude, setProjectLinks } from "@/app/(app)/projects/actions";
 import { allFilename, blockFilename, blockMarkdown, blockText, cardView, toMarkdown, type Block } from "@/lib/projects/day-blocks";
 import { copyText, downloadFile } from "@/lib/projects/download";
 import type { DesignPick, Project, ProjectEntry } from "@/lib/projects/store";
@@ -145,7 +146,10 @@ function LinksForm({ project, onDone }: { project: Project; onDone: (patch?: Par
 
 function BlockRow({ block, slug, onEntry, onGone }: { block: Block; slug: string; onEntry: (e: ProjectEntry) => void; onGone: (id: string) => void }) {
   const [expanded, setExpanded] = useState(false);
-  const [mode, setMode] = useState<"view" | "edit" | "confirm">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "confirm" | "send">("view");
+  const [ask, setAsk] = useState("");
+  const [sent, setSent] = useState(false);
+  const router = useRouter();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -180,6 +184,7 @@ function BlockRow({ block, slug, onEntry, onGone }: { block: Block; slug: string
             { label: copied ? "Copied" : "Copy", onSelect: () => void copyText(blockText(entry)).then((ok) => { setCopied(ok); setTimeout(() => setCopied(false), 1500); }) },
             { label: "Download .md", onSelect: () => downloadFile(blockFilename(slug, entry, "md"), blockMarkdown(entry), "text/markdown") },
             { label: "Download .txt", onSelect: () => downloadFile(blockFilename(slug, entry, "txt"), blockText(entry), "text/plain") },
+            { label: sent ? "Sent to Claude" : "Send to Claude", onSelect: () => { setAsk(""); setMode("send"); setExpanded(true); }, disabled: sent || !!entry.ticketed_at },
             { label: "Delete", onSelect: () => { setMode("confirm"); setExpanded(true); }, danger: true },
           ]}
         />
@@ -196,6 +201,28 @@ function BlockRow({ block, slug, onEntry, onGone }: { block: Block; slug: string
             </>
           ) : (
             <p className="pblock-text">{entry.text}</p>
+          )}
+          {mode === "send" && (
+            <form
+              className="pblock-confirm"
+              aria-label={`Send ${label} to Claude`}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const r = await sendBlockToClaude(entry.id, ask);
+                if (!r.ok) return setError(r.error);
+                setError(null);
+                setSent(true);
+                setMode("view");
+                router.refresh(); // the Claude queue above picks it up
+              }}
+            >
+              <p>Queue this block for Claude. Nothing runs until you approve it in the Claude queue.</p>
+              <input className="input" value={ask} maxLength={500} placeholder="Ask (optional): what should Claude do?" aria-label="Ask" onChange={(e) => setAsk(e.target.value)} autoFocus />
+              <div className="row">
+                <button type="submit" className="btn bar-btn">Send</button>
+                <button type="button" className="btn secondary bar-btn" onClick={() => setMode("view")}>Cancel</button>
+              </div>
+            </form>
           )}
           {mode === "confirm" && (
             <div className="pblock-confirm" role="alertdialog" aria-label={`Delete ${label}`}>

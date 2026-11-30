@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { parseLocalUrl, parseRepo } from "@/lib/projects/day-blocks";
+import { parseLocalUrl, parseRepo, todayIST } from "@/lib/projects/day-blocks";
+import { AGENT_LABEL, approveBlocker, issueFromRequest, type ClaudeRequest, type PrState } from "@/lib/projects/requests";
+import { GitHubError, createIssue, githubToken, issuePrState } from "@/lib/github";
 import { addAvoid, parseLines } from "@/lib/projects/design";
 import { serverClient } from "@/lib/supabase";
 
@@ -85,4 +87,91 @@ export async function setWantsAvoid(id: string, wantsText: string, avoidText: st
   const avoid = parseLines(avoidText).slice(0, 50);
   const { error } = await (await serverClient()).from("projects").update({ design_wants: wants, design_avoid: avoid }).eq("id", id);
   return error ? { ok: false, error: "That did not save. Try again." } : { ok: true, wants, avoid };
+}
+
+// ---- Claude queue (projects agent) ----
+
+const REQUEST_COLUMNS = "id,source,project_id,entry_id,ask,payload,status,issue_url,issue_number,created_at";
+
+export async function setRequestProject(id: string, projectId: string | null): Promise<ActionResult> {
+  const { error } = await (await serverClient()).from("claude_requests").update({ project_id: projectId }).eq("id", id).eq("status", "pending");
+  return error ? FAIL : { ok: true };
+}
+
+export async function rejectRequest(id: string): Promise<ActionResult> {
+  const { error } = await (await serverClient())
+    .from("claude_requests")
+    .update({ status: "rejected", decided_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "pending");
+  if (error) return FAIL;
+  nav();
+  return { ok: true };
+}
+
+/** Approve: create the GitHub issue now (idempotent), mark the request approved and a day block ticketed. */
+export async function approveRequest(id: string, projectId: string | null): Promise<ActionResult & { issue_url?: string; issue_number?: number }> {
+  const supabase = await serverClient();
+  const { data: req } = await supabase.from("claude_requests").select(REQUEST_COLUMNS).eq("id", id).single();
+  if (!req) return { ok: false, error: "That request is gone." };
+  const r = req as ClaudeRequest;
+  if (r.issue_url) return { ok: true, issue_url: r.issue_url, issue_number: r.issue_number ?? undefined };
+
+  const pid = projectId ?? r.project_id;
+  const { data: project } = pid ? await supabase.from("projects").select("id,repo").eq("id", pid).single() : { data: null };
+  const blocker = approveBlocker(project as { repo: string | null } | null);
+  if (blocker) return { ok: false, error: blocker };
+
+  let issue: { number: number; url: string };
+  try {
+    const { title, body } = issueFromRequest(r, todayIST(new Date()));
+    issue = await createIssue((project as { repo: string }).repo, title, body, [AGENT_LABEL], githubToken());
+  } catch (e) {
+    return { ok: false, error: e instanceof GitHubError ? e.message : "Could not reach GitHub." };
+  }
+
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from("claude_requests")
+    .update({ status: "approved", project_id: pid, issue_url: issue.url, issue_number: issue.number, decided_at: now })
+    .eq("id", id);
+  if (error) return { ok: false, error: `Issue #${issue.number} was created, but the hub did not save it. Refresh before approving again.` };
+
+  if (r.entry_id) {
+    const { data: entry } = await supabase.from("project_entries").select("issues").eq("id", r.entry_id).single();
+    const issues = [...((entry?.issues as unknown[]) ?? []), { number: issue.number, title: issueFromRequest(r, "").title, url: issue.url }];
+    await supabase.from("project_entries").update({ ticketed_at: now, issues }).eq("id", r.entry_id);
+  }
+  nav();
+  return { ok: true, issue_url: issue.url, issue_number: issue.number };
+}
+
+/** A day block → a pending request for its project. */
+export async function sendBlockToClaude(entryId: string, ask: string): Promise<ActionResult> {
+  const supabase = await serverClient();
+  const { data: entry } = await supabase.from("project_entries").select("project_id,text").eq("id", entryId).single();
+  if (!entry) return { ok: false, error: "That block is gone." };
+  const { error } = await supabase.from("claude_requests").insert({
+    source: "projects",
+    project_id: entry.project_id,
+    entry_id: entryId,
+    ask: ask.trim().slice(0, 500) || null,
+    payload: { text: entry.text },
+  });
+  if (error) return FAIL;
+  nav();
+  return { ok: true };
+}
+
+/** Live PR state for approved requests, read from GitHub. */
+export async function requestPrStates(items: { id: string; repo: string; issue: number }[]): Promise<Record<string, { state: PrState; url: string | null }>> {
+  let token: string;
+  try {
+    token = githubToken();
+  } catch {
+    return {};
+  }
+  const out: Record<string, { state: PrState; url: string | null }> = {};
+  await Promise.all(items.slice(0, 20).map(async (i) => (out[i.id] = await issuePrState(i.repo, i.issue, token))));
+  return out;
 }

@@ -57,6 +57,11 @@ export function AppShell({ children, counts }: { children: React.ReactNode; coun
                   <Link href={item.href} className="navlink" aria-current={isActive(pathname, item) ? "page" : undefined}>
                     <Icon size={16} strokeWidth={1.5} />
                     <span className="label">{item.label}</span>
+                    {!!item.pending && (
+                      <span className="count nav-pending" title={`${item.pending} waiting for your approval`}>
+                        {item.pending} new
+                      </span>
+                    )}
                     <span className="count">{item.count}</span>
                   </Link>
                   {item.href === "/design" && showsShelves(pathname) && (

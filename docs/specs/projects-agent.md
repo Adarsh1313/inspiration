@@ -40,7 +40,7 @@ Ideas for a project live in day blocks on /projects and, since Thoughts v2, in p
 - Server actions: `approveRequest(id, projectId)`, `rejectRequest(id)`, `setRequestProject(id, projectId)`. Approve is idempotent: if `issue_url` is set it returns it.
 
 **Routine**
-- `docs/routines/projects-agent.md`: the routine's prompt (repos come from `pnpm projects list --linked` in the hub repo or a list in the prompt; rules: one PR per issue, branch name, never merge, never push to default, skip with a comment when blocked, stop if nothing is open). Adarsh creates it once with `/schedule` (12:00 am IST daily); this spec only ships the prompt and the README line.
+- `docs/routines/projects-agent.md`: the routine's prompt (work is found with `gh search issues --label hub-agent`, which only exists on linked repos; rules: one PR per issue, branch name, never merge, never push to default, skip with a comment when blocked, stop if nothing is open). Adarsh creates it once with `/schedule` (12:00 am IST daily); this spec only ships the prompt (setup notes are at its top).
 - `/hub-tickets` stays for the terminal flow; it ignores requests (it reads entries only) and still marks blocks ticketed.
 
 **UI**
@@ -67,6 +67,6 @@ Ideas for a project live in day blocks on /projects and, since Thoughts v2, in p
 
 ## Progress
 
-- [ ] **A. Queue and approve**: migration, `issueFromRequest` + tests, `github.ts` + tests, Claude queue on /projects (pending, approve, reject, change project), nav count.
-- [ ] **B. Day block Send to Claude**: block menu item and sheet, `entry_id` link, ticketed on approve.
-- [ ] **C. Approved tab + routine**: issue / PR state from GitHub, `docs/routines/projects-agent.md`, README line for `/schedule`.
+- [x] **A. Queue and approve**: migration, `issueFromRequest` + tests, `github.ts` + tests, Claude queue on /projects (pending, approve, reject, change project), nav count.
+- [x] **B. Day block Send to Claude**: block menu item and sheet, `entry_id` link, ticketed on approve.
+- [x] **C. Approved tab + routine**: issue / PR state from GitHub, `docs/routines/projects-agent.md` with `/schedule` setup notes.

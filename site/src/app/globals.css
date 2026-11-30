@@ -740,3 +740,23 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .dpick-reject .input { flex: 1; min-width: 0; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); }
 .dpicks-approved summary { cursor: pointer; font-size: var(--text-xs); color: color-mix(in oklch, var(--note-ink) 70%, transparent); }
 .wa-area { min-height: 7rem; resize: vertical; font-family: inherit; }
+.nav-pending { margin-left: auto; margin-right: var(--space-1); color: var(--accent); }
+
+/* Projects: Claude queue */
+.cqueue { display: grid; gap: var(--space-3); margin-top: var(--space-6); padding: var(--space-4); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); }
+.cqueue-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.cqueue-title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-medium); }
+.cqueue .filter-row { margin: 0; }
+.cqueue > .hint { margin: 0; }
+.cqueue-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.creq { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
+.creq-meta, .creq-actions, .creq-links { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.creq-project { width: auto; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); }
+.creq-title { margin: 0; font-weight: var(--weight-medium); }
+.creq-text { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.creq-actions .btn { margin-top: 0; }
+.creq-actions .link { padding: 0; border: 0; background: transparent; font-size: var(--text-sm); color: var(--ink-muted); }
+.creq-project-name { font-size: var(--text-xs); color: var(--ink-muted); }
+.creq-links .link { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); }
+.creq-links .link[data-state="merged"] { color: var(--accent); }
+.creq-pr { margin: 0; }

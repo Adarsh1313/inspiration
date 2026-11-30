@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ClaudeRequest } from "./requests";
 import type { Entry } from "./day-blocks";
 
 export type Project = {
@@ -43,4 +44,14 @@ export async function readPicks(supabase: SupabaseClient): Promise<DesignPick[]>
 export async function countActiveProjects(supabase: SupabaseClient): Promise<number> {
   const { count } = await supabase.from("projects").select("id", { count: "exact", head: true }).is("archived_at", null);
   return count ?? 0;
+}
+
+/** Pending requests, plus the 30 most recent approved ones. */
+export async function readRequests(supabase: SupabaseClient): Promise<ClaudeRequest[]> {
+  const cols = "id,source,project_id,entry_id,ask,payload,status,issue_url,issue_number,created_at";
+  const [pending, approved] = await Promise.all([
+    supabase.from("claude_requests").select(cols).eq("status", "pending").order("created_at"),
+    supabase.from("claude_requests").select(cols).in("status", ["approved", "done"]).order("decided_at", { ascending: false }).limit(30),
+  ]);
+  return [...((pending.data ?? []) as ClaudeRequest[]), ...((approved.data ?? []) as ClaudeRequest[])];
 }
