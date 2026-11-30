@@ -56,6 +56,10 @@ pnpm --dir C:\Users\Adarsh\inspiration projects ticket <entryId> <entryId> --iss
 
 If creating issues failed part-way, ticket only the entries whose bullets are fully covered by issues that exist, and tell Adarsh which bullets are not covered. Entries you leave unticketed are picked up on the next run. Do not mark entries ticketed if nothing was created.
 
+## 4b. Sync design wants / avoid
+
+If you are inside a project's repo and it has `design/DESIGN.md`, run `pnpm --dir C:\Users\Adarsh\inspiration design-picks sync <slug> "<repo>/design/DESIGN.md"`. It only rewrites the block between the `<!-- hub:wants-avoid -->` markers. Mention it in the summary if the file changed.
+
 ## 5. Summarise
 
 Print one table per project: `#`, title, size (S, M or L by your estimate of the work), link. Then ask Adarsh for priorities in one line, for example: "Reply with priorities, like `P1: 12, 14; P2: 13`."

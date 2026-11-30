@@ -19,6 +19,7 @@
     "install:commands": "pnpm --filter tools install:commands",
     "token:rotate": "pnpm --filter tools token:rotate",
     "rebuild": "pnpm --filter tools rebuild",
-    "design:health": "pnpm --filter tools design:health"
+    "design:health": "pnpm --filter tools design:health",
+    "design-picks": "pnpm --filter tools design-picks"
   }
 }
