@@ -45,3 +45,15 @@ Then redeploy. Add the same keys to `site/.env.local` for local use.
 ## 6. Check by hand
 
 Thoughts zoom / resize / multi-select / Send to Claude → approve it on /projects → issue on GitHub. YouTube Alt+N in fullscreen → line in /watch. Find jobs on /jobs → Runs. /today → Build now; then the 7:15 email.
+
+## 7. Tokens: where each one goes (redo after the token fix deploys)
+
+Make each from its button; a new one replaces (revokes) the old one with the same name, and the list shows the last 4 characters so you can match them.
+
+| Token | Make it on | Paste it into |
+|---|---|---|
+| Chrome (extension) | /watch → Extension → Create token | Hub extension side panel → Settings → Extension token |
+| Cloud sync (`jobs`, `cold-email`) | /jobs → Settings → New Cloud sync token | claude.ai/code → Environments → Default → ⋯ → Edit → env var `HUB_AGENT_TOKEN` |
+| Email tracker (`cold-email`) | /jobs → Settings → New Email tracker token | Email-tracker extension → Settings → Inspiration hub (hub address + token) → Test hub |
+
+Then revoke any leftover token in the lists that isn't one of these three.

@@ -22,6 +22,7 @@ export function ExtensionSheet() {
   }
 
   async function create() {
+    if (busy) return; // one click, one token
     setBusy(true);
     const r = await createExtensionToken("Chrome");
     setBusy(false);
@@ -29,13 +30,16 @@ export function ExtensionSheet() {
     setError(null);
     setCopied(false);
     setFresh(r.token);
-    setTokens(await listExtensionTokens());
+    setTokens(r.tokens);
   }
 
   async function revoke(id: string) {
+    setTokens((list) => list?.map((t) => (t.id === id ? { ...t, revoked_at: new Date().toISOString() } : t)) ?? null);
     const r = await revokeExtensionToken(id);
-    if (!r.ok) return setError(r.error);
-    setTokens(await listExtensionTokens());
+    if (!r.ok) {
+      setError(r.error);
+      setTokens(await listExtensionTokens());
+    }
   }
 
   return (
@@ -56,7 +60,7 @@ export function ExtensionSheet() {
               <X size={14} strokeWidth={1.5} />
             </button>
           </div>
-          <p className="send-note">A token lets the Chrome extension read and write Watch notes, nothing else. Paste it into the extension once.</p>
+          <p className="send-note">A token lets the Chrome extension read and write Watch notes, nothing else. Paste it into the extension once. A new token replaces the old one.</p>
 
           {fresh ? (
             <div className="ext-fresh">
@@ -71,7 +75,7 @@ export function ExtensionSheet() {
               >
                 <Copy size={14} strokeWidth={1.5} /> {copied ? "Copied" : "Copy"}
               </button>
-              <p className="hint">Shown once. Revoke it here if a device is lost.</p>
+              <p className="hint">Ends …{fresh.slice(-4)}. Shown once; any older Chrome token was revoked.</p>
             </div>
           ) : (
             <button type="button" className="btn ext-create" onClick={create} disabled={busy}>
@@ -80,11 +84,13 @@ export function ExtensionSheet() {
           )}
           {error && <p className="error" role="alert">{error}</p>}
 
-          {tokens && tokens.length > 0 && (
+          {tokens && tokens.some((t) => !t.revoked_at) && (
             <ul className="ext-list">
-              {tokens.map((t) => (
-                <li key={t.id} data-revoked={!!t.revoked_at}>
-                  <span>{t.name}</span>
+              {tokens.filter((t) => !t.revoked_at).map((t) => (
+                <li key={t.id}>
+                  <span>
+                    {t.name} <span className="mono ext-meta">…{t.hint ?? "????"}</span>
+                  </span>
                   <span className="mono ext-meta">
                     made {formatDate(t.created_at)}
                     {t.revoked_at ? " · revoked" : t.last_used_at ? ` · used ${formatDate(t.last_used_at)}` : " · never used"}

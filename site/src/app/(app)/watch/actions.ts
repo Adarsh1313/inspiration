@@ -26,21 +26,26 @@ export async function deleteWatchItem(id: string): Promise<WatchActionResult> {
   return { ok: true };
 }
 
-export type ExtensionToken = { id: string; name: string; created_at: string; last_used_at: string | null; revoked_at: string | null };
+export type ExtensionToken = { id: string; name: string; hint: string | null; created_at: string; last_used_at: string | null; revoked_at: string | null };
 
 export async function listExtensionTokens(): Promise<ExtensionToken[]> {
   const supabase = await serverClient();
-  const { data } = await supabase.from("extension_tokens").select("id,name,created_at,last_used_at,revoked_at").order("created_at", { ascending: false });
+  const { data } = await supabase.from("extension_tokens").select("id,name,hint,created_at,last_used_at,revoked_at").order("created_at", { ascending: false });
   return (data ?? []) as ExtensionToken[];
 }
 
-/** A new extension token. The plain token is returned once and never stored. */
-export async function createExtensionToken(name: string): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+/**
+ * A new extension token, replacing (revoking) any live token with the same name so only one is ever in use.
+ * The plain token is returned once and never stored; the fresh list comes back in the same round trip.
+ */
+export async function createExtensionToken(name: string): Promise<{ ok: true; token: string; tokens: ExtensionToken[] } | { ok: false; error: string }> {
   const token = newToken();
+  const clean = name.trim().slice(0, 60) || "Chrome";
   const supabase = await serverClient();
-  const { error } = await supabase.from("extension_tokens").insert({ name: name.trim().slice(0, 60) || "Chrome", token_hash: hashToken(token) });
+  await supabase.from("extension_tokens").update({ revoked_at: new Date().toISOString() }).eq("name", clean).is("revoked_at", null);
+  const { error } = await supabase.from("extension_tokens").insert({ name: clean, token_hash: hashToken(token), hint: token.slice(-4) });
   if (error) return { ok: false, error: "Could not create a token." };
-  return { ok: true, token };
+  return { ok: true, token, tokens: await listExtensionTokens() };
 }
 
 export async function revokeExtensionToken(id: string): Promise<WatchActionResult> {

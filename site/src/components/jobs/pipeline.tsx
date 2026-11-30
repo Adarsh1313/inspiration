@@ -242,19 +242,48 @@ export function Runs({ runs }: { runs: Run[] }) {
   );
 }
 
+/** The two places an agent token goes. A new one with the same name replaces the old. */
+const TOKEN_PRESETS = [
+  { name: "Cloud sync", scopes: ["jobs", "cold-email"], use: "Claude cloud environment → HUB_AGENT_TOKEN" },
+  { name: "Email tracker", scopes: ["cold-email"], use: "Email-tracker extension → Settings → Inspiration hub" },
+] as const;
+
 /** Resume upload and agent tokens (for the cloud sync and the email-tracker). */
 export function JobsSettings({ resume }: { resume: { name: string; uploaded_at: string } | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [tokens, setTokens] = useState<AgentToken[]>([]);
-  const [fresh, setFresh] = useState<string | null>(null);
-  const [scopes, setScopes] = useState<string[]>(["jobs"]);
-  const [name, setName] = useState("cloud sync");
+  const [fresh, setFresh] = useState<{ name: string; token: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [creating, setCreating] = useState<string | null>(null);
+  const [tokenError, setTokenError] = useState<string | null>(null);
   const { act, pending, error } = useAct();
 
   async function open() {
     setFresh(null);
+    setTokenError(null);
     dialog.current?.showModal();
     setTokens(await listAgentTokens());
+  }
+
+  async function create(preset: (typeof TOKEN_PRESETS)[number]) {
+    if (creating) return; // one click, one token
+    setCreating(preset.name);
+    setTokenError(null);
+    const r = await createAgentToken(preset.name, [...preset.scopes]);
+    setCreating(null);
+    if (!r.ok) return setTokenError(r.error);
+    setCopied(false);
+    setFresh({ name: preset.name, token: r.token });
+    setTokens(r.tokens);
+  }
+
+  async function revoke(id: string) {
+    setTokens((list) => list.map((t) => (t.id === id ? { ...t, revoked_at: new Date().toISOString() } : t)));
+    const r = await revokeAgentToken(id);
+    if (!r.ok) {
+      setTokenError(r.error);
+      setTokens(await listAgentTokens());
+    }
   }
 
   return (
@@ -276,36 +305,41 @@ export function JobsSettings({ resume }: { resume: { name: string; uploaded_at: 
           </form>
           <div className="field">
             <span className="send-label">Agent tokens</span>
-            <p className="hint">For the 12am cloud sync (jobs) and the email-tracker (cold-email). Shown once.</p>
-            {fresh ? <code className="mono ext-token">{fresh}</code> : (
+            <p className="hint">One per place. Making a new one replaces (revokes) the old one with the same name. Shown once.</p>
+            {fresh ? (
+              <div className="ext-fresh">
+                <span className="hint">{fresh.name} token (ends …{fresh.token.slice(-4)})</span>
+                <code className="mono ext-token">{fresh.token}</code>
+                <div className="row">
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(fresh.token);
+                      setCopied(true);
+                    }}
+                  >
+                    {copied ? "Copied" : "Copy"}
+                  </button>
+                  <button type="button" className="link" onClick={() => setFresh(null)}>Done</button>
+                </div>
+              </div>
+            ) : (
               <div className="row">
-                <input className="input" value={name} aria-label="Token name" onChange={(e) => setName(e.target.value)} />
-                {["jobs", "cold-email", "brief"].map((s) => (
-                  <label key={s} className="jscope">
-                    <input type="checkbox" checked={scopes.includes(s)} onChange={(e) => setScopes((v) => (e.target.checked ? [...v, s] : v.filter((x) => x !== s)))} /> {s}
-                  </label>
+                {TOKEN_PRESETS.map((p) => (
+                  <button key={p.name} type="button" className="btn secondary" disabled={!!creating} onClick={() => create(p)} title={p.use}>
+                    {creating === p.name ? "Creating…" : `New ${p.name} token`}
+                  </button>
                 ))}
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={async () => {
-                    const r = await createAgentToken(name, scopes);
-                    if (r.ok) {
-                      setFresh(r.token);
-                      setTokens(await listAgentTokens());
-                    }
-                  }}
-                >
-                  Create
-                </button>
               </div>
             )}
+            {tokenError && <p className="error" role="alert">{tokenError}</p>}
             <ul className="ext-list">
-              {tokens.map((t) => (
-                <li key={t.id} data-revoked={!!t.revoked_at}>
-                  <span>{t.name}</span>
-                  <span className="mono ext-meta">{t.scopes.join(", ")}{t.revoked_at ? " · revoked" : t.last_used_at ? ` · used ${formatDate(t.last_used_at)}` : " · never used"}</span>
-                  {!t.revoked_at && <button type="button" className="link danger" onClick={async () => { await revokeAgentToken(t.id); setTokens(await listAgentTokens()); }}>Revoke</button>}
+              {tokens.filter((t) => !t.revoked_at).map((t) => (
+                <li key={t.id}>
+                  <span>{t.name} <span className="mono ext-meta">…{t.hint ?? "????"}</span></span>
+                  <span className="mono ext-meta">{t.scopes.join(", ")} · made {formatDate(t.created_at)}{t.last_used_at ? ` · used ${formatDate(t.last_used_at)}` : " · never used"}</span>
+                  <button type="button" className="link danger" onClick={() => revoke(t.id)}>Revoke</button>
                 </li>
               ))}
             </ul>

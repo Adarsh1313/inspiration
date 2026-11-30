@@ -104,19 +104,26 @@ export async function uploadResume(form: FormData): Promise<JobActionResult> {
   return { ok: true };
 }
 
-export type AgentToken = { id: string; name: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked_at: string | null };
+export type AgentToken = { id: string; name: string; hint: string | null; scopes: string[]; created_at: string; last_used_at: string | null; revoked_at: string | null };
 
 export async function listAgentTokens(): Promise<AgentToken[]> {
-  const { data } = await (await serverClient()).from("agent_tokens").select("id,name,scopes,created_at,last_used_at,revoked_at").order("created_at", { ascending: false });
+  const { data } = await (await serverClient()).from("agent_tokens").select("id,name,hint,scopes,created_at,last_used_at,revoked_at").order("created_at", { ascending: false });
   return (data ?? []) as AgentToken[];
 }
 
-export async function createAgentToken(name: string, scopes: string[]): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+/**
+ * A new agent token, replacing (revoking) any live token with the same name, so "Cloud sync" and "Email tracker"
+ * each have exactly one. Returns the plain token once, plus the fresh list in the same round trip.
+ */
+export async function createAgentToken(name: string, scopes: string[]): Promise<{ ok: true; token: string; tokens: AgentToken[] } | { ok: false; error: string }> {
   const valid = scopes.filter((s): s is AgentScope => (AGENT_SCOPES as readonly string[]).includes(s));
   if (!valid.length) return { ok: false, error: "Pick at least one scope." };
   const token = newToken(AGENT_PREFIX);
-  const { error } = await (await serverClient()).from("agent_tokens").insert({ name: name.trim().slice(0, 60) || "agent", scopes: valid, token_hash: hashToken(token) });
-  return error ? { ok: false, error: "Could not create a token." } : { ok: true, token };
+  const clean = name.trim().slice(0, 60) || "agent";
+  const supabase = await serverClient();
+  await supabase.from("agent_tokens").update({ revoked_at: new Date().toISOString() }).eq("name", clean).is("revoked_at", null);
+  const { error } = await supabase.from("agent_tokens").insert({ name: clean, scopes: valid, token_hash: hashToken(token), hint: token.slice(-4) });
+  return error ? { ok: false, error: "Could not create a token." } : { ok: true, token, tokens: await listAgentTokens() };
 }
 
 export async function revokeAgentToken(id: string): Promise<JobActionResult> {
