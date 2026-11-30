@@ -788,3 +788,66 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .chip[data-status="failed"] { color: var(--danger); }
 .chip[data-status="running"], .chip[data-status="queued"] { color: var(--accent); }
 .jscope { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); }
+
+/* Today: brief */
+.today-brief { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); margin-top: var(--space-4); }
+.today-brief-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.today-day { margin: 0; font-size: var(--text-md); font-weight: var(--weight-medium); }
+.brief-sec { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
+.brief-sec summary { cursor: pointer; font-weight: var(--weight-medium); }
+.brief-sec summary .mono { color: var(--ink-faint); font-size: var(--text-xs); font-weight: normal; }
+.brief-sec .hint { margin: var(--space-2) 0 0; }
+.brief-items { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding-left: var(--space-4); font-size: var(--text-sm); }
+.brief-items li[data-tone="warn"], .brief-items li[data-tone="warn"] .link { color: var(--danger); }
+.brief-items li[data-tone="good"], .brief-items li[data-tone="good"] .link { color: var(--accent); }
+.brief-history ul { display: grid; gap: var(--space-1); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.brief-history .link[aria-current="page"] { font-weight: var(--weight-medium); }
+@media (max-width: 48rem) { .today-brief { grid-template-columns: minmax(0, 1fr); } }
+
+/* Today: actions calendar */
+.cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-top: var(--space-4); }
+.cal-wrap[data-panel="true"] { grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); }
+.cal-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2); }
+.cal-head .btn { margin-top: 0; }
+.cal-title { margin: 0 var(--space-2); font-size: var(--text-md); font-weight: var(--weight-medium); }
+.cal-modes { margin: 0 0 0 auto; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: var(--space-3); border-top: var(--hairline) solid var(--line); border-left: var(--hairline) solid var(--line); }
+.cal-dow { padding: var(--space-1) var(--space-2); font-size: var(--text-xs); color: var(--ink-faint); border-right: var(--hairline) solid var(--line); border-bottom: var(--hairline) solid var(--line); }
+.cal-cell { display: flex; flex-direction: column; gap: var(--space-1); min-height: 6.5rem; min-width: 0; padding: var(--space-1); border-right: var(--hairline) solid var(--line); border-bottom: var(--hairline) solid var(--line); background: var(--surface); }
+.cal-week .cal-cell { min-height: 20rem; }
+.cal-cell[data-out="true"] { background: var(--surface-sunken); }
+.cal-cell[data-out="true"] .cal-date { color: var(--ink-faint); }
+.cal-cell[data-sel="true"] { box-shadow: inset 0 0 0 var(--select-stroke) var(--accent); }
+.cal-date { align-self: flex-start; padding: 0 var(--space-1); border-radius: var(--radius-full); font-size: var(--text-xs); color: var(--ink-muted); text-decoration: none; }
+.cal-date:hover { background: var(--pill); }
+.cal-cell[data-today="true"] .cal-date { background: var(--accent); color: var(--accent-ink); }
+.cal-chip { position: relative; min-width: 0; }
+.cal-chip summary { list-style: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 var(--space-1); border-radius: var(--radius-sm); background: var(--cat-runs); color: var(--note-ink); font-size: var(--text-xs); cursor: pointer; }
+.cal-chip summary::-webkit-details-marker { display: none; }
+.cal-chip[data-cat="jobs"] summary, .chip[data-cat="jobs"] { background: var(--cat-jobs); }
+.cal-chip[data-cat="cold-email"] summary, .chip[data-cat="cold-email"] { background: var(--cat-cold-email); }
+.cal-chip[data-cat="projects"] summary, .chip[data-cat="projects"] { background: var(--cat-projects); }
+.cal-chip[data-cat="design"] summary, .chip[data-cat="design"] { background: var(--cat-design); }
+.cal-chip[data-cat="watch"] summary, .chip[data-cat="watch"] { background: var(--cat-watch); }
+.cal-chip[data-cat="thoughts"] summary, .chip[data-cat="thoughts"] { background: var(--cat-thoughts); }
+.chip[data-cat] { color: var(--note-ink); }
+.cal-chip[data-status="failed"] summary { box-shadow: inset var(--select-stroke) 0 0 var(--danger); }
+.cal-chip[data-status="queued"] summary, .cal-chip[data-status="pending"] summary { opacity: 0.75; }
+.cal-pop { position: absolute; z-index: 30; left: 0; top: calc(100% + var(--space-1)); width: min(18rem, 80vw); display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-lift); }
+.cal-pop-title { margin: 0; font-weight: var(--weight-medium); font-size: var(--text-sm); }
+.cal-more { font-size: var(--text-xs); color: var(--ink-muted); }
+.cal-panel { align-self: start; position: sticky; top: calc(var(--topbar-h) + var(--space-4)); display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); }
+.cal-groups { display: grid; gap: var(--space-4); }
+.cal-group { padding-left: var(--space-3); border-left: var(--select-stroke) solid var(--cat-runs); }
+.cal-group[data-cat="jobs"] { border-color: var(--cat-jobs); }
+.cal-group[data-cat="cold-email"] { border-color: var(--cat-cold-email); }
+.cal-group[data-cat="projects"] { border-color: var(--cat-projects); }
+.cal-group[data-cat="design"] { border-color: var(--cat-design); }
+.cal-group[data-cat="watch"] { border-color: var(--cat-watch); }
+.cal-group[data-cat="thoughts"] { border-color: var(--cat-thoughts); }
+.cal-group-title { margin: 0 0 var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+@media (max-width: 48rem) {
+  .cal-wrap[data-panel="true"] { grid-template-columns: minmax(0, 1fr); }
+  .cal-cell { min-height: 4rem; }
+  .cal-chip summary { font-size: 0; height: var(--space-2); }
+}

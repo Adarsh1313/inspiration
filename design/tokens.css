@@ -87,6 +87,14 @@
   --select-stroke: 0.125rem;
   --select-gap: 0.1875rem;
   --notice-hold: 4s; /* how long a status line stays before fading */
+  /* Today calendar: one fill per action category, reusing the note colours */
+  --cat-jobs: var(--note-blue);
+  --cat-cold-email: var(--note-apricot);
+  --cat-projects: var(--note-green);
+  --cat-design: var(--note-pink);
+  --cat-watch: var(--note-yellow);
+  --cat-thoughts: var(--note-grey);
+  --cat-runs: var(--pill);
   --pcard-h: 26rem;
   --drawer-w: 36rem;
   --font-hand: var(--font-kalam), "Segoe Print", "Bradley Hand", cursive;

@@ -59,5 +59,5 @@ Adarsh has to visit every page to know what happened overnight and what needs hi
 ## Progress
 
 - [x] **A. Action events**: migration, `logAction`, wired into existing writes.
-- [ ] **B. Brief**: `buildBrief` + tests, data gatherer, cron route + Resend + `vercel.json`, Brief view with history and Build now.
-- [ ] **C. Actions calendar**: calendar helpers + tests, Month / Week / Day views, chips, day panel, filter, nav item.
+- [x] **B. Brief**: `buildBrief` + tests, data gatherer, cron route + Resend + `vercel.json`, Brief view with history and Build now.
+- [x] **C. Actions calendar**: calendar helpers + tests, Month / Week / Day views, chips, day panel, filter, nav item.
