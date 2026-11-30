@@ -91,7 +91,7 @@ export async function sendNow(draftId: string): Promise<JobActionResult> {
 export async function uploadResume(form: FormData): Promise<JobActionResult> {
   const file = form.get("resume");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a PDF." };
-  if (file.size > 5 * 1024 * 1024) return { ok: false, error: "That PDF is over 5 MB." };
+  if (file.size > 3.5 * 1024 * 1024) return { ok: false, error: "That PDF is over 3.5 MB." };
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") return { ok: false, error: "That file isn't a PDF." };
   const supabase = await serverClient();

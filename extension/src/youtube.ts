@@ -54,7 +54,7 @@ function open() {
   box.className = "hubx-box";
   box.innerHTML = `<label class="hubx-label" for="hubx-input">Note at <span class="hubx-time"></span></label>
     <input id="hubx-input" class="hubx-input" autocomplete="off" spellcheck="true" />
-    <span class="hubx-hint">Enter to save · Esc to cancel</span>`;
+    <span class="hubx-hint">Enter to save · Esc or Alt+N to cancel</span>`;
   box.querySelector(".hubx-time")!.textContent = stamp;
   const input = box.querySelector<HTMLInputElement>("input")!;
   input.value = `${stamp} `;
@@ -112,10 +112,17 @@ window.addEventListener(
     if (t && (t.isContentEditable || ((t.tagName === "INPUT" || t.tagName === "TEXTAREA") && t.id !== "hubx-input"))) return;
     e.preventDefault();
     e.stopPropagation();
-    open();
+    // Alt+N toggles: in fullscreen Chrome keeps Esc for itself, so this is the reliable way to cancel there.
+    if (document.getElementById(BOX_ID)) close(true);
+    else open();
   },
   true,
 );
+
+// Esc in fullscreen exits fullscreen before the page sees it; treat leaving fullscreen as cancel.
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && document.getElementById(BOX_ID)) close(true);
+});
 
 // YouTube is a single-page app: re-add the button after each navigation, and drop a box left from the last video.
 document.addEventListener("yt-navigate-finish", () => {
