@@ -90,5 +90,5 @@ The hub becomes the one place for the pipeline; the sheet is imported and retire
 
 - [x] **A. Schema, importer, agent tokens**: migration, `pnpm jobs:import` + tests, agent token helpers + `/api/agent/*` + tests (resume upload moved to B, with the agent token sheet).
 - [x] **B. /jobs tabs**: Inbox (Yes/No), Pipeline stages with contacts and drafts, Companies (filters, contacts form), Runs (buttons, list).
-- [ ] **C. Local runner**: `pnpm runner tick|schedule`, pure helpers + tests, step prompts, Task Scheduler entries.
+- [x] **C. Local runner**: `pnpm runner tick|schedule`, pure helpers + tests, step prompts, Task Scheduler entries.
 - [ ] **D. Save job + cloud sync**: extension Save job (LinkedIn button + panel), `/api/ext/jobs`, `docs/routines/action-sync.md`.

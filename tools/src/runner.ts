@@ -1,0 +1,214 @@
+// The laptop runner for the jobs pipeline (Task Scheduler). Runs as hub_worker; Claude never touches the database:
+// each step's JSON answer is validated here and written by this script.
+//   pnpm runner tick       claim the oldest queued run (not nudges: the cloud sync does those) and run it
+//   pnpm runner schedule   queue a scheduled Find jobs unless a manual one ran in the last 2 days
+import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type pg from "pg";
+import { apolloBudget, parseFoundRoles, roleKey, shouldSchedule, companyKey, ycBatch, type FoundRole } from "../../site/src/lib/jobs/pipeline";
+import { cli, connect, repoRoot } from "./env";
+import { cliResult, extractJson, modelFor, parseContacts, parseDrafts, stepPrompt, stepsFor, toolsFor, type RunKind, type Step } from "./runner-core";
+import { S3MediaStore } from "./worker/media-store";
+
+type Run = { id: string; kind: RunKind; payload: Record<string, unknown> };
+const STEP_TIMEOUT_MS = 25 * 60_000;
+
+function prompt(step: Step): string {
+  return readFileSync(join(repoRoot, "docs", "routines", "jobs", `${step}.md`), "utf8");
+}
+
+/** Run one Claude step headless in Chrome-enabled mode and return its JSON answer. */
+function claude(step: Step, context: unknown, draftModel: "haiku" | "sonnet"): Promise<{ json: unknown; costUsd: number | null }> {
+  const gmail = (process.env.RUNNER_GMAIL_TOOLS ?? "").split(/[\s,]+/).filter(Boolean);
+  const args = ["-p", "--output-format", "json", "--model", modelFor(step, draftModel), "--chrome", "--allowedTools", toolsFor(step, gmail).join(",")];
+  return new Promise((resolve, reject) => {
+    const child = spawn("claude", args, { cwd: repoRoot, shell: process.platform === "win32", stdio: ["pipe", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    const timer = setTimeout(() => child.kill(), STEP_TIMEOUT_MS);
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      try {
+        const r = cliResult(out);
+        if (r.isError || code !== 0) return reject(new Error(`claude exited ${code}: ${(r.text || err).slice(0, 500)}`));
+        resolve({ json: extractJson(r.text), costUsd: r.costUsd });
+      } catch (e) {
+        reject(new Error(`${e instanceof Error ? e.message : e} ${err.slice(0, 300)}`));
+      }
+    });
+    child.stdin.end(stepPrompt(prompt(step), context));
+  });
+}
+
+async function setting<T>(client: pg.Client, key: string, fallback: T): Promise<T> {
+  const { rows } = await client.query<{ value: T }>("select value from public.hub_settings where key = $1", [key]);
+  return rows[0]?.value ?? fallback;
+}
+
+async function log(client: pg.Client, id: string, line: string) {
+  console.log(line);
+  await client.query("update public.run_requests set log = log || $2 where id = $1", [id, `${new Date().toISOString().slice(11, 19)} ${line}\n`]);
+}
+
+/** Best effort: the today spec's action log (skipped if the table isn't there yet). */
+async function action(client: pg.Client, title: string, status: "done" | "failed", detail = "") {
+  await client.query("insert into public.action_events (category, kind, title, detail, status) values ('runs', 'run', $1, $2, $3)", [title, detail, status]).catch(() => undefined);
+}
+
+async function companyId(client: pg.Client, r: FoundRole): Promise<string> {
+  const batch = ycBatch(r.company);
+  const { rows } = await client.query<{ id: string }>(
+    `insert into public.companies (name, name_key, sources, yc, yc_batch) values ($1, $2, array[$3], $4, $5)
+     on conflict (name_key) do update set sources = (select array(select distinct unnest(companies.sources || array[$3]))), yc = companies.yc or excluded.yc
+     returning id`,
+    [r.company.replace(/\s*\(YC\s+[A-Z]\d{2}\)/i, "").trim(), companyKey(r.company), r.source, !!r.yc || !!batch, batch],
+  );
+  return rows[0].id;
+}
+
+// ---- Steps ----
+
+async function findJobs(client: pg.Client, run: Run, draftModel: "haiku" | "sonnet") {
+  const { rows: known } = await client.query<{ canonical_key: string }>("select canonical_key from public.job_postings where found_at > now() - interval '60 days'");
+  const { json, costUsd } = await claude("find-jobs", { known_keys: known.map((k) => k.canonical_key), max_pages_per_search: 5, max_age_days: 5 }, draftModel);
+  const roles = parseFoundRoles(json).filter((r) => r.fit === "high");
+  let created = 0;
+  for (const r of roles) {
+    const key = `role:${roleKey(r.company, r.role)}`;
+    const cid = await companyId(client, r);
+    const ins = await client.query(
+      `insert into public.job_postings (canonical_key, company, company_id, role, source_url, source, fit, fit_note, jd_text, triage, stage)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'new', 'people') on conflict (canonical_key) do nothing`,
+      [key, r.company.replace(/\s*\(YC\s+[A-Z]\d{2}\)/i, "").trim(), cid, r.role, r.url, r.source, r.fit, r.fit_note || null, r.jd_text ?? null],
+    );
+    created += ins.rowCount ?? 0;
+  }
+  await log(client, run.id, `Find jobs: ${roles.length} high-fit roles returned, ${created} new in the Inbox${costUsd ? ` ($${costUsd.toFixed(2)})` : ""}.`);
+}
+
+async function findPeople(client: pg.Client, run: Run, draftModel: "haiku" | "sonnet") {
+  const { rows: roles } = await client.query(
+    `select j.id, j.company_id, j.company, j.role, j.source_url, c.domain, c.linkedin_url,
+            coalesce((select json_agg(json_build_object('name', p.name, 'email', p.email, 'linkedin_url', p.linkedin_url)) from public.contacts p where p.company_id = j.company_id), '[]') as contacts
+       from public.job_postings j join public.companies c on c.id = j.company_id
+      where j.triage = 'yes' and j.stage = 'people' order by j.found_at limit 15`,
+  );
+  if (!roles.length) return log(client, run.id, "Find people: nobody needed.");
+  const cap = await setting(client, "apollo_cap", 20);
+  const { json, costUsd } = await claude("find-people", { roles, apollo_reveals_left: apolloBudget(0, cap), people_per_company: "2-5" }, draftModel);
+  const contacts = parseContacts(json, new Set(roles.map((r) => r.company_id as string)));
+  let added = 0;
+  for (const c of contacts) {
+    const ins = await client.query(
+      `insert into public.contacts (company_id, name, title, linkedin_url, email, email_source) values ($1, $2, $3, $4, $5, $6)
+       on conflict do nothing`,
+      [c.company_id, c.name, c.title ?? null, c.linkedin_url ?? null, c.email ?? null, c.email_source ?? null],
+    );
+    added += ins.rowCount ?? 0;
+  }
+  await client.query(
+    "update public.job_postings j set stage = 'ready' where j.stage = 'people' and j.triage = 'yes' and exists (select 1 from public.contacts p where p.company_id = j.company_id and p.email is not null)",
+  );
+  await log(client, run.id, `Find people: ${added} new contacts${costUsd ? ` ($${costUsd.toFixed(2)})` : ""}.`);
+}
+
+async function resumeFile(client: pg.Client): Promise<string | null> {
+  const r = await setting<{ path?: string } | null>(client, "resume", null);
+  const store = S3MediaStore.fromEnv();
+  if (!r?.path || !store) return null;
+  const dir = mkdtempSync(join(tmpdir(), "hub-resume-"));
+  const file = join(dir, "resume.pdf");
+  writeFileSync(file, await store.get(r.path));
+  return file;
+}
+
+async function draftAll(client: pg.Client, run: Run, draftModel: "haiku" | "sonnet") {
+  const { rows: targets } = await client.query(
+    `select j.id as job_id, j.company, j.role, j.source_url, left(coalesce(j.jd_text, ''), 6000) as jd_text, j.fit_note,
+            p.id as contact_id, p.name, p.title, p.email, p.linkedin_url
+       from public.job_postings j join public.contacts p on p.company_id = j.company_id
+      where j.triage = 'yes' and j.stage = 'ready' and p.email is not null
+        and not exists (select 1 from public.drafts d where d.job_id = j.id and d.contact_id = p.id)
+      order by j.found_at limit 20`,
+  );
+  if (!targets.length) return log(client, run.id, "Draft all: nothing ready to draft.");
+  const briefs = await claude("brief", { targets }, draftModel);
+  const resume = await resumeFile(client);
+  const { json, costUsd } = await claude("draft", { briefs: briefs.json, resume_path: resume, skill: "founder or HR outreach (pick by the contact's title)" }, draftModel);
+  const drafts = parseDrafts(json, new Set(targets.map((t) => t.job_id as string)));
+  for (const d of drafts) {
+    await client.query(
+      "insert into public.drafts (job_id, contact_id, subject, body, brief, model, gmail_draft_id, gmail_url) values ($1, $2, $3, $4, $5, $6, $7, $8)",
+      [d.job_id, d.contact_id, d.subject, d.body, JSON.stringify(d.brief ?? null), draftModel, d.gmail_draft_id ?? null, d.gmail_url ?? null],
+    );
+    await client.query("update public.job_postings set stage = 'drafted' where id = $1 and stage in ('people', 'ready')", [d.job_id]);
+  }
+  await log(client, run.id, `Draft all: ${drafts.length} Gmail drafts for ${targets.length} people${resume ? "" : " (no resume uploaded)"}${costUsd ? ` ($${costUsd.toFixed(2)})` : ""}.`);
+}
+
+async function sendDraft(client: pg.Client, run: Run, draftModel: "haiku" | "sonnet") {
+  const { rows } = await client.query("select id, job_id, subject, gmail_draft_id, gmail_url from public.drafts where id = $1 and status = 'send-queued'", [run.payload.draft_id]);
+  if (!rows[0]) return log(client, run.id, "Send now: that draft is no longer waiting to send.");
+  const { json } = await claude("send-now", { draft: rows[0] }, draftModel);
+  const sent = (json as { sent?: boolean }).sent === true;
+  await client.query("update public.drafts set status = $2, sent_at = case when $2 = 'sent' then now() end where id = $1", [rows[0].id, sent ? "sent" : "failed"]);
+  if (sent) await client.query("update public.job_postings set stage = 'reached-out' where id = $1 and stage in ('people','ready','drafted')", [rows[0].job_id]);
+  await log(client, run.id, sent ? `Sent "${rows[0].subject}".` : "Send now: Claude could not send it; it is marked failed.");
+}
+
+const STEP: Record<Step, ((c: pg.Client, r: Run, m: "haiku" | "sonnet") => Promise<unknown>) | null> = {
+  "find-jobs": findJobs,
+  "find-people": findPeople,
+  brief: null, // runs inside draftAll, with "draft"
+  draft: draftAll,
+  "send-now": sendDraft,
+};
+
+async function tick() {
+  const client = await connect();
+  try {
+    const { rows } = await client.query<Run>(
+      `update public.run_requests set status = 'running', started_at = now()
+        where id = (select id from public.run_requests where status = 'queued' and kind <> 'nudge' order by created_at limit 1 for update skip locked)
+        returning id, kind, payload`,
+    );
+    const run = rows[0];
+    if (!run) return;
+    const draftModel = await setting<"haiku" | "sonnet">(client, "draft_model", "haiku");
+    try {
+      for (const step of stepsFor(run.kind)) await STEP[step]?.(client, run, draftModel);
+      await client.query("update public.run_requests set status = 'done', finished_at = now() where id = $1", [run.id]);
+      await action(client, `${run.kind} finished`, "done");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      await log(client, run.id, `Failed: ${msg}`);
+      await client.query("update public.run_requests set status = 'failed', finished_at = now() where id = $1", [run.id]);
+      await action(client, `${run.kind} failed`, "failed", msg.slice(0, 300));
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+async function schedule() {
+  const client = await connect();
+  try {
+    const { rows } = await client.query("select kind, trigger, status, created_at::text from public.run_requests where created_at > now() - interval '3 days'");
+    if (!shouldSchedule(rows, new Date())) return console.log("Skipped: a manual Find ran in the last 2 days.");
+    await client.query("insert into public.run_requests (kind, trigger) values ('find-jobs', 'schedule')");
+    console.log("Queued a scheduled Find jobs.");
+  } finally {
+    await client.end();
+  }
+}
+
+cli(async () => {
+  const cmd = process.argv[2];
+  if (cmd === "tick") await tick();
+  else if (cmd === "schedule") await schedule();
+  else throw new Error("Usage: pnpm runner tick|schedule");
+});
