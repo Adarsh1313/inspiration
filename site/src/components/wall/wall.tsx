@@ -1,18 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Frame, LayoutGrid, Maximize, Minus, Plus } from "lucide-react";
+import { Frame, LayoutGrid, Maximize, Minus, Plus, Send } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { browserClient } from "@/lib/supabase-browser";
 import { nextColour } from "@/lib/wall/colour";
 import { easeInOutCubic, prefersReducedMotion } from "@/lib/wall/motion";
-import { HOME, fitBounds, lerpCamera, panBy, screenToCanvas, zoomAt, type Camera } from "@/lib/wall/camera";
+import { HOME, bounds, fitBounds, lerpCamera, panBy, screenToCanvas, zoomAt, type Camera, type Rect } from "@/lib/wall/camera";
+import { EMPTY, MAX_SEND_NOTES, canSend, isEmpty, marqueeHits, rectFrom, sendPayload, toggle, type Selection, type SendPayload } from "@/lib/wall/selection";
 import { NOTE_COLUMNS, type WallGroup, type WallNote } from "@/lib/wall/model";
 import { NOTE_SIZE, freeSpot, noteH, noteW, snapIntoGroup, type Point } from "@/lib/wall/placement";
 import { mulberry32 } from "@/lib/wall/rng";
 import { flightAt, planDuration, planTidy, type FlightState } from "@/lib/wall/tidy";
 import { WallFrame } from "./wall-frame";
 import { WallNoteView } from "./wall-note";
+import { SendSheet, type ProjectOption } from "./send-sheet";
 
 const NEW_GROUP = { w: 596, h: 368 };
 const TRACE_S = 0.5; // frame outline trace
@@ -24,16 +26,23 @@ const FIT_PAD = 48;
 
 type Gesture =
   | { kind: "pan"; id: number; x: number; y: number }
-  | { kind: "press"; id: number; x: number; y: number; moved: boolean }
+  | { kind: "press"; id: number; x: number; y: number; moved: boolean; shift: boolean; from: Point }
   | { kind: "pinch" };
 
-export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]; initialGroups: WallGroup[] }) {
+export function Wall({ initialNotes, initialGroups, projects }: { initialNotes: WallNote[]; initialGroups: WallGroup[]; projects: ProjectOption[] }) {
   const [notes, setNotes] = useState<WallNote[]>(initialNotes);
   const [groups, setGroups] = useState<WallGroup[]>(initialGroups);
   const [newId, setNewId] = useState<string | null>(null);
   const [newGroupId, setNewGroupId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [frameDrag, setFrameDrag] = useState<{ id: string; dx: number; dy: number } | null>(null);
+  const [selection, setSelection] = useState<Selection>(EMPTY);
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
+  const [noteDrag, setNoteDrag] = useState<Point | null>(null);
+  const [marquee, setMarquee] = useState<Rect | null>(null); // canvas units
+  const [sending, setSending] = useState<SendPayload | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [flights, setFlights] = useState<Record<string, FlightState> | null>(null);
   const [tidyTime, setTidyTime] = useState<number | null>(null);
   const [traceKey, setTraceKey] = useState(0);
@@ -210,16 +219,32 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
     setNewId(data.id);
   }, [frames, viewportSize]);
 
-  const remove = useCallback(async (id: string) => {
-    const { error } = await browserClient().from("notes").delete().eq("id", id);
-    if (error) return setError("Could not delete that note.");
-    setNotes((prev) => prev.filter((n) => n.id !== id));
+  const removeMany = useCallback(async (ids: string[]) => {
+    if (ids.length === 0) return;
+    const { error } = await browserClient().from("notes").delete().in("id", ids);
+    if (error) return setError(ids.length > 1 ? "Could not delete those notes." : "Could not delete that note.");
+    setNotes((prev) => prev.filter((n) => !ids.includes(n.id)));
+    setSelection((s) => ({ ...s, notes: s.notes.filter((n) => !ids.includes(n)) }));
   }, []);
 
-  const moved = useCallback(
-    (id: string, p: Point) => {
-      const z = Math.max(0, ...notesRef.current.map((n) => n.z)) + 1;
-      void patch(id, { x: p.x, y: p.y, z, group_id: snapIntoGroup(p, frames()) });
+  const remove = useCallback((id: string) => void removeMany([id]), [removeMany]);
+
+  const selectNote = useCallback((id: string, additive: boolean) => setSelection((s) => toggle(s, id, additive)), []);
+
+  /** A note drag moves every selected note (or just the dragged one if it is not selected). */
+  const noteDragEnd = useCallback(
+    (id: string, d: Point) => {
+      setNoteDrag(null);
+      if (d.x === 0 && d.y === 0) return;
+      const sel = selectionRef.current.notes;
+      const ids = sel.includes(id) ? sel : [id];
+      const base = Math.max(0, ...notesRef.current.map((n) => n.z)) + 1;
+      notesRef.current
+        .filter((n) => ids.includes(n.id))
+        .forEach((n, i) => {
+          const p = { x: Math.round(n.x + d.x), y: Math.round(n.y + d.y) };
+          void patch(n.id, { ...p, z: base + i, group_id: snapIntoGroup({ ...p, w: n.w, h: n.h }, frames()) });
+        });
     },
     [patch, frames],
   );
@@ -267,7 +292,19 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
     if (error) return setError("Could not delete that group.");
     setGroups((prev) => prev.filter((g) => g.id !== id));
     setNotes((prev) => prev.map((n) => (n.group_id === id ? { ...n, group_id: null } : n)));
+    setSelection((s) => (s.group === id ? EMPTY : s));
   }, []);
+
+  /** Delete key: the selected notes, or the selected group (its notes stay). One confirm with the count. */
+  const deleteSelection = useCallback(() => {
+    const sel = selectionRef.current;
+    if (sel.group) {
+      if (window.confirm("Delete this group? Its notes stay on the wall.")) void deleteGroup(sel.group);
+    } else if (sel.notes.length > 0) {
+      const n = sel.notes.length;
+      if (window.confirm(n === 1 ? "Delete this note?" : "Delete " + n + " notes?")) void removeMany(sel.notes);
+    }
+  }, [deleteGroup, removeMany]);
 
   const frameDragEnd = useCallback(
     (id: string, dx: number, dy: number) => {
@@ -283,9 +320,9 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
   );
 
   const resizeGroup = useCallback(
-    async (id: string, w: number, h: number) => {
+    async (id: string, box: Rect) => {
       const before = frames();
-      await patchGroup(id, { w, h });
+      await patchGroup(id, box);
       refreshMembership(before, frames());
     },
     [patchGroup, refreshMembership, frames],
@@ -344,7 +381,9 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
         return;
       }
       if (e.repeat) return;
-      if (e.shiftKey && e.code === "Digit1") fitAll();
+      if (e.key === "Escape") setSelection(EMPTY);
+      else if (e.key === "Delete" || e.key === "Backspace") deleteSelection();
+      else if (e.shiftKey && e.code === "Digit1") fitAll();
       else if (e.shiftKey && e.code === "Digit0") resetZoom();
       else if (e.key === "+" || e.key === "=") centreZoom(1.25);
       else if (e.key === "-" || e.key === "_") centreZoom(0.8);
@@ -363,7 +402,7 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [add, fitAll, resetZoom, centreZoom]);
+  }, [add, fitAll, resetZoom, centreZoom, deleteSelection]);
 
   // ---- Background gestures: pan (middle mouse, Space+drag, one finger), pinch zoom, click to add. ----
 
@@ -399,7 +438,8 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
     }
     if (e.button !== 0) return;
     viewport.current?.setPointerCapture(e.pointerId);
-    gesture.current = { kind: "press", id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    const from = screenToCanvas(cameraRef.current, local(e.clientX, e.clientY));
+    gesture.current = { kind: "press", id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, shift: e.shiftKey, from };
   }
 
   function onMove(e: React.PointerEvent<HTMLDivElement>) {
@@ -418,8 +458,11 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
       const prev = pinch.current;
       pinch.current = { dist, mid };
       jump((c) => zoomAt(panBy(c, mid.x - prev.mid.x, mid.y - prev.mid.y), local(mid.x, mid.y), dist / (prev.dist || dist)));
-    } else if (g.kind === "press" && g.id === e.pointerId && !g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) >= CLICK_SLOP) {
-      gesture.current = { ...g, moved: true };
+    } else if (g.kind === "press" && g.id === e.pointerId) {
+      if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < CLICK_SLOP) return;
+      if (!g.moved) gesture.current = { ...g, moved: true };
+      // A drag on empty canvas draws a marquee.
+      setMarquee(rectFrom(g.from, screenToCanvas(cameraRef.current, local(e.clientX, e.clientY))));
     }
   }
 
@@ -445,13 +488,23 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
       setPanning(spaceHeld.current);
       return;
     }
-    if (g.kind === "press" && !g.moved && !ignoreNextClick.current) {
-      const p = screenToCanvas(cameraRef.current, local(e.clientX, e.clientY));
-      void add({ x: Math.round(p.x - NOTE_SIZE / 2), y: Math.round(p.y - NOTE_SIZE / 2) });
+    if (g.kind !== "press") return;
+    if (g.moved) {
+      const m = rectFrom(g.from, screenToCanvas(cameraRef.current, local(e.clientX, e.clientY)));
+      setMarquee(null);
+      const hits = marqueeHits(m, notesRef.current.map((n) => ({ id: n.id, x: n.x, y: n.y, w: noteW(n), h: noteH(n) })));
+      setSelection((s) => (g.shift ? { notes: [...new Set([...s.notes, ...hits])], group: null } : { notes: hits, group: null }));
+      return;
     }
+    if (ignoreNextClick.current) return;
+    // A click on empty canvas first clears a selection; with nothing selected it drops a note.
+    if (!isEmpty(selectionRef.current)) return setSelection(EMPTY);
+    const p = screenToCanvas(cameraRef.current, local(e.clientX, e.clientY));
+    void add({ x: Math.round(p.x - NOTE_SIZE / 2), y: Math.round(p.y - NOTE_SIZE / 2) });
   }
 
   function onCancel(e: React.PointerEvent<HTMLDivElement>) {
+    setMarquee(null);
     touches.current.delete(e.pointerId);
     gesture.current = null;
     pinch.current = null;
@@ -468,6 +521,61 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
   }
 
   const zoom = camera.z;
+
+  const openSend = () => setSending(sendPayload(selection, notes, groups));
+
+  /** Queue a pending request and mark its notes sent. Nothing runs. */
+  async function send(projectId: string | null, ask: string): Promise<boolean> {
+    if (!sending) return false;
+    const { error } = await browserClient()
+      .from("claude_requests")
+      .insert({ source: "thoughts", project_id: projectId, ask: ask || null, payload: sending });
+    if (error) {
+      setError("Could not send that to Claude.");
+      return false;
+    }
+    setError(null);
+    const at = new Date().toISOString();
+    const ids = sending.note_ids;
+    setNotes((prev) => prev.map((n) => (ids.includes(n.id) ? { ...n, sent_at: at } : n)));
+    await browserClient().from("notes").update({ sent_at: at }).in("id", ids);
+    setSelection(EMPTY);
+    setNotice("Queued for Claude. Approve it in Projects.");
+    return true;
+  }
+
+  /** The floating Send bar sits under the selection, in screen space, while nothing is moving. */
+  function sendBar() {
+    if (isEmpty(selection) || noteDrag || frameDrag || marquee || panning || busy) return null;
+    const g = selection.group ? groups.find((f) => f.id === selection.group) : null;
+    const picked = notes.filter((n) => selection.notes.includes(n.id));
+    const boxes = g ? [g] : picked.map((n) => ({ x: n.x, y: n.y, w: noteW(n), h: noteH(n) }));
+    if (boxes.length === 0) return null;
+    const b = bounds(boxes);
+    const v = viewportSize();
+    const left = Math.min(Math.max((b.x + b.w / 2) * zoom + camera.x, 0), v.width);
+    const top = Math.min((b.y + b.h) * zoom + camera.y, v.height - 48);
+    const ok = canSend(selection);
+    const label = g ? g.name || "Group" : picked.length === 1 ? "1 note" : `${picked.length} notes`;
+    return (
+      <div className="send-bar" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
+        <span className="send-bar-label">{label}</span>
+        {ok ? (
+          <button type="button" className="btn bar-btn" onClick={openSend}>
+            <Send size={14} strokeWidth={1.5} /> Send to Claude
+          </button>
+        ) : (
+          <span className="send-bar-hint">Send takes up to {MAX_SEND_NOTES} notes</span>
+        )}
+      </div>
+    );
+  }
+
+  /** The box a frame cannot shrink past: its notes that sit inside it. */
+  function containFor(g: WallGroup): Rect | null {
+    const inside = notes.filter((n) => n.group_id === g.id && snapIntoGroup(n, [g]) === g.id);
+    return inside.length ? bounds(inside.map((n) => ({ x: n.x, y: n.y, w: noteW(n), h: noteH(n) }))) : null;
+  }
 
   return (
     <>
@@ -488,6 +596,11 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
         </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
+      {notice && !error && (
+        <p className="notice" role="status" onAnimationEnd={() => setNotice(null)}>
+          {notice}
+        </p>
+      )}
 
       <div
         ref={viewport}
@@ -508,6 +621,9 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
               key={g.id}
               group={g}
               zoom={zoom}
+              selected={selection.group === g.id}
+              contain={containFor(g)}
+              onSelect={(id) => setSelection({ notes: [], group: id })}
               offset={frameDrag?.id === g.id ? { x: frameDrag.dx, y: frameDrag.dy } : null}
               autoFocus={g.id === newGroupId}
               traceKey={busy ? traceKey : undefined}
@@ -515,15 +631,38 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
               onDragStart={(id) => setFrameDrag({ id, dx: 0, dy: 0 })}
               onDrag={(id, dx, dy) => setFrameDrag({ id, dx, dy })}
               onDragEnd={frameDragEnd}
-              onResize={(id, w, h) => void resizeGroup(id, w, h)}
+              onResize={(id, box) => void resizeGroup(id, box)}
               onRename={(id, name) => void patchGroup(id, { name })}
               onDelete={(id) => void deleteGroup(id)}
             />
           ))}
           {notes.map((n) => (
-            <WallNoteView key={n.id} note={n} zoom={zoom} isNew={n.id === newId} flight={offsetFor(n)} onPatch={patch} onDelete={remove} onMoved={moved} onEditing={onEditing} />
+            <WallNoteView
+              key={n.id}
+              note={n}
+              zoom={zoom}
+              isNew={n.id === newId}
+              selected={selection.notes.includes(n.id)}
+              showHandles={selection.notes.length === 1 && selection.notes[0] === n.id && !busy}
+              flight={offsetFor(n)}
+              dragOffset={noteDrag && selection.notes.includes(n.id) ? noteDrag : null}
+              onPatch={patch}
+              onDelete={remove}
+              onSelect={selectNote}
+              onDragMove={(_, d) => setNoteDrag(d)}
+              onDragEnd={noteDragEnd}
+              onEditing={onEditing}
+            />
           ))}
         </div>
+        {marquee && (
+          <div
+            className="wall-marquee"
+            aria-hidden="true"
+            style={{ left: marquee.x * zoom + camera.x, top: marquee.y * zoom + camera.y, width: marquee.w * zoom, height: marquee.h * zoom }}
+          />
+        )}
+        {sendBar()}
         {notes.length === 0 && groups.length === 0 && <p className="wall-hint">Click anywhere to add a note.</p>}
         <div className="wall-zoom" role="group" aria-label="Zoom" onPointerDown={(e) => e.stopPropagation()}>
           <button type="button" className="icon-btn" aria-label="Zoom out" title="Zoom out (-)" onClick={() => centreZoom(0.8)}>
@@ -540,6 +679,7 @@ export function Wall({ initialNotes, initialGroups }: { initialNotes: WallNote[]
           </button>
         </div>
       </div>
+      <SendSheet payload={sending} projects={projects} onClose={() => setSending(null)} onSend={send} />
     </>
   );
 }

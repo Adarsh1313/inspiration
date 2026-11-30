@@ -83,6 +83,10 @@
   /* Thoughts wall */
   --note-size: 8rem;
   --wall-grid: 2rem; /* dot grid pitch at 100% zoom */
+  --handle-size: 0.625rem; /* resize handle, constant on screen */
+  --select-stroke: 0.125rem;
+  --select-gap: 0.1875rem;
+  --notice-hold: 4s; /* how long a status line stays before fading */
   --pcard-h: 26rem;
   --drawer-w: 36rem;
   --font-hand: var(--font-kalam), "Segoe Print", "Bradley Hand", cursive;

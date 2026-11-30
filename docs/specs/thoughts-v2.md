@@ -82,7 +82,7 @@ Research (tldraw, FigJam), what was kept:
 ## Progress
 
 - [x] **A. Infinite canvas**: Camera module + tests, transformed layer, pan/zoom gestures (wheel, Ctrl+wheel, pinch, Space/middle drag, touch), zoom control, `Shift+1`/`Shift+0`, saved view, dot grid follows camera, placement off the fixed wall. Done when existing notes and frames work unchanged at any zoom.
-- [ ] **B. Note resize + in-note icons**: migration (`w`, `h`), Resize module + tests, eight handles on a selected note, icon row inside the note, Tidy and snap using real sizes.
-- [ ] **C. Frame edge resize**: eight handles on frames with the contain rule, replacing the corner grip.
-- [ ] **D. Multi-select**: Selection module + tests, Shift+click, marquee, group select by label, move and delete together, `Esc`.
-- [ ] **E. Send to Claude**: `claude_requests` migration, floating bar, project sheet, pending row on send, `sent_at` mark; DESIGN.md section updated; version bump.
+- [x] **B. Note resize + in-note icons**: migration (`w`, `h`), Resize module + tests, eight handles on a selected note, icon row inside the note, Tidy and snap using real sizes.
+- [x] **C. Frame edge resize**: eight handles on frames with the contain rule, replacing the corner grip.
+- [x] **D. Multi-select**: Selection module + tests, Shift+click, marquee, group select by label, move and delete together, `Esc`.
+- [x] **E. Send to Claude**: `claude_requests` migration, floating bar, project sheet, pending row on send, `sent_at` mark; DESIGN.md section updated; version bump.

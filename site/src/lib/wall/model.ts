@@ -8,6 +8,9 @@ export type WallNote = {
   rotation: number;
   z: number;
   group_id: string | null;
+  w: number | null;
+  h: number | null;
+  sent_at: string | null;
   created_at: string;
 };
 
@@ -21,7 +24,7 @@ export type WallGroup = {
   created_at: string;
 };
 
-export const NOTE_COLUMNS = "id,text,colour,pinned,x,y,rotation,z,group_id,created_at";
+export const NOTE_COLUMNS = "id,text,colour,pinned,x,y,rotation,z,group_id,w,h,sent_at,created_at";
 
 /** Stacking order: pinned notes above the rest, then by z. */
 export function stackOrder(a: WallNote, b: WallNote): number {

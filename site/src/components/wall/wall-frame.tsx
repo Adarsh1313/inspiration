@@ -3,45 +3,53 @@
 import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { Point } from "@/lib/wall/placement";
+import type { Rect } from "@/lib/wall/camera";
+import { HANDLES, HANDLE_CURSOR, resizeBox, type Handle } from "@/lib/wall/resize";
 import type { WallGroup } from "@/lib/wall/model";
 
-const MIN_W = 596; // room for a row of four notes (matches the tidy layout)
-const MIN_H = 200;
+const MIN_W = 240;
+const MIN_H = 160;
 const DRAG_THRESHOLD = 4;
 
 type Props = {
   group: WallGroup;
   zoom: number;
+  selected: boolean;
+  /** Bounding box of this group's notes: the frame cannot shrink past it. */
+  contain: Rect | null;
   /** Live offset while this frame or its notes are being moved by a drag. */
   offset: Point | null;
   autoFocus: boolean;
   /** While a tidy runs: how many label characters to show, and a key that restarts the outline trace. */
   typedChars?: number;
   traceKey?: number;
+  onSelect: (id: string) => void;
   onDragStart: (id: string) => void;
   onDrag: (id: string, dx: number, dy: number) => void;
   onDragEnd: (id: string, dx: number, dy: number) => void;
-  onResize: (id: string, w: number, h: number) => void;
+  onResize: (id: string, box: Rect) => void;
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
 };
 
-export function WallFrame({ group, zoom, offset, autoFocus, typedChars, traceKey, onDragStart, onDrag, onDragEnd, onResize, onRename, onDelete }: Props) {
+export function WallFrame({ group, zoom, selected, contain, offset, autoFocus, typedChars, traceKey, onSelect, onDragStart, onDrag, onDragEnd, onResize, onRename, onDelete }: Props) {
   const [name, setName] = useState(group.name);
-  const [size, setSize] = useState({ w: group.w, h: group.h });
+  const [box, setBox] = useState<Rect | null>(null); // live box while resizing
   const [confirming, setConfirming] = useState(false);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const resize = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+  const resize = useRef<{ handle: Handle; x: number; y: number; from: Rect } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => setSize({ w: group.w, h: group.h }), [group.w, group.h]);
   useEffect(() => setName(group.name), [group.name]);
   useEffect(() => {
     if (autoFocus) input.current?.focus();
   }, [autoFocus]);
 
   function bar(e: React.PointerEvent<HTMLDivElement>) {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("input, button")) return;
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    // The name field edits on a press only once the group is selected; until then a press selects or drags.
+    if ((e.target as HTMLElement).closest("input") && selected) return;
+    e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { x: e.clientX, y: e.clientY, moved: false };
   }
@@ -60,37 +68,43 @@ export function WallFrame({ group, zoom, offset, autoFocus, typedChars, traceKey
   function barUp(e: React.PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     drag.current = null;
-    if (d?.moved) onDragEnd(group.id, (e.clientX - d.x) / zoom, (e.clientY - d.y) / zoom);
+    if (!d) return;
+    if (d.moved) onDragEnd(group.id, (e.clientX - d.x) / zoom, (e.clientY - d.y) / zoom);
+    else if (selected) input.current?.focus();
+    else onSelect(group.id);
   }
 
-  function grip(e: React.PointerEvent<HTMLDivElement>) {
+  function handleDown(e: React.PointerEvent<HTMLDivElement>, handle: Handle) {
     if (e.button !== 0) return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
-    resize.current = { x: e.clientX, y: e.clientY, w: size.w, h: size.h };
+    resize.current = { handle, x: e.clientX, y: e.clientY, from: { x: group.x, y: group.y, w: group.w, h: group.h } };
   }
 
-  function gripMove(e: React.PointerEvent<HTMLDivElement>) {
+  function handleMove(e: React.PointerEvent<HTMLDivElement>) {
     const r = resize.current;
     if (!r) return;
-    setSize({
-      w: Math.max(MIN_W, r.w + (e.clientX - r.x) / zoom),
-      h: Math.max(MIN_H, r.h + (e.clientY - r.y) / zoom),
-    });
+    const d = { x: (e.clientX - r.x) / zoom, y: (e.clientY - r.y) / zoom };
+    setBox(resizeBox(r.from, r.handle, d, { minW: MIN_W, minH: MIN_H, contain }));
   }
 
-  function gripUp() {
-    if (!resize.current) return;
+  function handleUp() {
+    const r = resize.current;
     resize.current = null;
-    onResize(group.id, size.w, size.h);
+    if (!r || !box) return;
+    const b = box;
+    setBox(null);
+    onResize(group.id, { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) });
   }
 
-  const x = group.x + (offset?.x ?? 0);
-  const y = group.y + (offset?.y ?? 0);
+  const x = box?.x ?? group.x + (offset?.x ?? 0);
+  const y = box?.y ?? group.y + (offset?.y ?? 0);
+  const w = box?.w ?? group.w;
+  const h = box?.h ?? group.h;
   const shown = typedChars === undefined ? name : name.slice(0, typedChars);
 
   return (
-    <div className="wall-frame" data-moving={offset !== null} style={{ left: x, top: y, width: size.w, height: size.h }}>
+    <div className="wall-frame" data-moving={offset !== null} data-selected={selected} style={{ left: x, top: y, width: w, height: h }}>
       {traceKey !== undefined && (
         <svg key={traceKey} className="frame-trace" aria-hidden="true">
           <rect x="0" y="0" width="100%" height="100%" rx="12" pathLength="1" />
@@ -121,7 +135,22 @@ export function WallFrame({ group, zoom, offset, autoFocus, typedChars, traceKey
           </button>
         )}
       </div>
-      <div className="wall-frame-grip" onPointerDown={grip} onPointerMove={gripMove} onPointerUp={gripUp} aria-label="Resize group" />
+      {HANDLES.map((hd) => (
+        <div
+          key={hd}
+          className="frame-handle"
+          data-handle={hd}
+          style={{ cursor: HANDLE_CURSOR[hd] }}
+          aria-hidden="true"
+          onPointerDown={(e) => handleDown(e, hd)}
+          onPointerMove={handleMove}
+          onPointerUp={handleUp}
+          onPointerCancel={() => {
+            resize.current = null;
+            setBox(null);
+          }}
+        />
+      ))}
     </div>
   );
 }

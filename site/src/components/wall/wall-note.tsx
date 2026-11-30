@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pin, Trash2 } from "lucide-react";
+import { Pin, Send, Trash2 } from "lucide-react";
 import { WALL_COLOURS } from "@/lib/wall/colour";
-import type { Point } from "@/lib/wall/placement";
+import { NOTE_MAX, NOTE_MIN, noteH, noteW, type Point } from "@/lib/wall/placement";
+import { HANDLES, HANDLE_CURSOR, resizeBox, type Handle } from "@/lib/wall/resize";
+import type { Rect } from "@/lib/wall/camera";
 import type { WallNote } from "@/lib/wall/model";
 
 const DEBOUNCE_MS = 500;
@@ -16,22 +18,31 @@ type Props = {
   /** Camera zoom: screen pixels per canvas unit. */
   zoom: number;
   isNew: boolean;
+  selected: boolean;
+  /** Only one selected note shows resize handles. */
+  showHandles: boolean;
   flight?: Flight;
+  /** Live offset while the selection this note belongs to is dragged by another note. */
+  dragOffset?: Point | null;
   onPatch: (id: string, changes: Partial<WallNote>) => void;
   onDelete: (id: string) => void;
-  onMoved: (id: string, p: Point) => void;
+  onSelect: (id: string, additive: boolean) => void;
+  onDragMove: (id: string, d: Point) => void;
+  onDragEnd: (id: string, d: Point) => void;
   onEditing: (editing: boolean) => void;
 };
 
-export function WallNoteView({ note, zoom, isNew, flight, onPatch, onDelete, onMoved, onEditing }: Props) {
+export function WallNoteView({ note, zoom, isNew, selected, showHandles, flight, dragOffset, onPatch, onDelete, onSelect, onDragMove, onDragEnd, onEditing }: Props) {
   const [text, setText] = useState(note.text);
-  const [pos, setPos] = useState<Point>({ x: note.x, y: note.y });
   const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState(isNew);
   const [confirming, setConfirming] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [box, setBox] = useState<Rect | null>(null); // live box while resizing
 
   const area = useRef<HTMLTextAreaElement>(null);
-  const drag = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
+  const drag = useRef<{ startX: number; startY: number; moved: boolean; additive: boolean; wasSelected: boolean } | null>(null);
+  const resize = useRef<{ handle: Handle; startX: number; startY: number; from: Rect } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const unsaved = useRef<string | null>(null);
   const patchRef = useRef(onPatch);
@@ -43,6 +54,10 @@ export function WallNoteView({ note, zoom, isNew, flight, onPatch, onDelete, onM
       area.current?.focus();
     }
   }, [editing, onEditing]);
+
+  useEffect(() => {
+    if (!selected) setPicking(false);
+  }, [selected]);
 
   // Flush text typed in the last debounce window if this note unmounts.
   useEffect(
@@ -74,9 +89,12 @@ export function WallNoteView({ note, zoom, isNew, flight, onPatch, onDelete, onM
   }
 
   function down(e: React.PointerEvent<HTMLDivElement>) {
-    if (editing || e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    if (editing || e.button !== 0 || (e.target as HTMLElement).closest("button, .note-handle")) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y, moved: false };
+    const additive = e.shiftKey;
+    drag.current = { startX: e.clientX, startY: e.clientY, moved: false, additive, wasSelected: selected };
+    // Pressing an unselected note selects it now, so a drag moves just it (or adds it with Shift).
+    if (!selected) onSelect(note.id, additive);
   }
 
   function move(e: React.PointerEvent<HTMLDivElement>) {
@@ -87,34 +105,64 @@ export function WallNoteView({ note, zoom, isNew, flight, onPatch, onDelete, onM
     if (!d.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     d.moved = true;
     setDragging(true);
-    setPos({ x: Math.round(d.origX + dx / zoom), y: Math.round(d.origY + dy / zoom) });
+    onDragMove(note.id, { x: dx / zoom, y: dy / zoom });
   }
 
-  function up() {
+  function up(e: React.PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     drag.current = null;
     if (!d) return;
     setDragging(false);
-    if (d.moved) onMoved(note.id, pos);
-    else setEditing(true); // a plain click edits the text
+    if (d.moved) onDragEnd(note.id, { x: (e.clientX - d.startX) / zoom, y: (e.clientY - d.startY) / zoom });
+    // A click on an already selected note: Shift removes it, otherwise it becomes the only selection.
+    else if (d.wasSelected) onSelect(note.id, d.additive);
   }
 
-  // Position comes from props except while this note is being dragged, so nothing blinks back after a drop or a tidy.
-  const x = flight?.x ?? (dragging ? pos.x : note.x);
-  const y = flight?.y ?? (dragging ? pos.y : note.y);
+  function handleDown(e: React.PointerEvent<HTMLDivElement>, handle: Handle) {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    resize.current = { handle, startX: e.clientX, startY: e.clientY, from: { x: note.x, y: note.y, w: noteW(note), h: noteH(note) } };
+  }
+
+  function handleMove(e: React.PointerEvent<HTMLDivElement>) {
+    const r = resize.current;
+    if (!r) return;
+    const d = { x: (e.clientX - r.startX) / zoom, y: (e.clientY - r.startY) / zoom };
+    setBox(resizeBox(r.from, r.handle, d, { minW: NOTE_MIN, minH: NOTE_MIN, maxW: NOTE_MAX, maxH: NOTE_MAX }));
+  }
+
+  function handleUp() {
+    const r = resize.current;
+    resize.current = null;
+    if (!r || !box) return;
+    const b = box;
+    setBox(null);
+    onPatch(note.id, { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) });
+  }
+
+  // Position comes from props except while dragging or resizing, so nothing blinks back after a drop or a tidy.
+  const x = flight?.x ?? box?.x ?? note.x + (dragOffset?.x ?? 0);
+  const y = flight?.y ?? box?.y ?? note.y + (dragOffset?.y ?? 0);
+  const w = box?.w ?? noteW(note);
+  const h = box?.h ?? noteH(note);
   const rotation = flight?.rotation ?? note.rotation;
   const scale = flight?.scale ?? 1;
-  const lifted = dragging || (flight !== undefined && scale > 1);
+  const moving = dragging || !!dragOffset;
+  const lifted = moving || (flight !== undefined && scale > 1);
 
   return (
     <div
       className="note"
-      data-dragging={dragging}
+      data-dragging={moving}
       data-editing={editing}
+      data-selected={selected}
       data-flying={flight !== undefined}
       style={{
+        width: w,
+        height: h,
         transform: `translate(${x}px, ${y}px) rotate(${rotation}deg)`,
-        zIndex: (note.pinned ? 10000 : 0) + note.z + (dragging ? 100000 : 0),
+        zIndex: (note.pinned ? 10000 : 0) + note.z + (moving ? 100000 : 0),
       }}
       tabIndex={0}
       onKeyDown={(e) => {
@@ -123,12 +171,14 @@ export function WallNoteView({ note, zoom, isNew, flight, onPatch, onDelete, onM
           setEditing(true);
         }
       }}
+      onDoubleClick={() => !editing && setEditing(true)}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={() => {
         drag.current = null;
         setDragging(false);
+        onDragEnd(note.id, { x: 0, y: 0 });
       }}
     >
       <div
@@ -150,27 +200,67 @@ export function WallNoteView({ note, zoom, isNew, flight, onPatch, onDelete, onM
           aria-label="Note text"
         />
         <div className="note-actions">
-          <div className="swatches" role="group" aria-label="Colour">
-            {WALL_COLOURS.map((c) => (
-              <button key={c} type="button" className="swatch" data-colour={c} aria-label={c} aria-pressed={note.colour === c} onClick={() => onPatch(note.id, { colour: c })} />
-            ))}
-          </div>
-          <div className="row">
-            <button type="button" className="icon-btn" aria-label={note.pinned ? "Unpin" : "Pin"} aria-pressed={note.pinned} onClick={() => onPatch(note.id, { pinned: !note.pinned })}>
-              <Pin size={14} strokeWidth={1.5} />
-            </button>
-            {confirming ? (
-              <button type="button" className="icon-btn danger" onClick={() => onDelete(note.id)} onBlur={() => setConfirming(false)} autoFocus>
-                Delete?
+          {picking ? (
+            <div className="swatches" role="group" aria-label="Colour">
+              {WALL_COLOURS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className="swatch"
+                  data-colour={c}
+                  aria-label={c}
+                  aria-pressed={note.colour === c}
+                  onClick={() => {
+                    onPatch(note.id, { colour: c });
+                    setPicking(false);
+                  }}
+                />
+              ))}
+            </div>
+          ) : (
+            <>
+              <button type="button" className="icon-btn" aria-label="Colour" aria-expanded={false} onClick={() => setPicking(true)}>
+                <span className="swatch" data-colour={note.colour} aria-hidden="true" />
               </button>
-            ) : (
-              <button type="button" className="icon-btn" aria-label="Delete" onClick={() => setConfirming(true)}>
-                <Trash2 size={14} strokeWidth={1.5} />
+              <button type="button" className="icon-btn" aria-label={note.pinned ? "Unpin" : "Pin"} aria-pressed={note.pinned} onClick={() => onPatch(note.id, { pinned: !note.pinned })}>
+                <Pin size={14} strokeWidth={1.5} />
               </button>
-            )}
-          </div>
+              {confirming ? (
+                <button type="button" className="icon-btn danger" onClick={() => onDelete(note.id)} onBlur={() => setConfirming(false)} autoFocus>
+                  Delete?
+                </button>
+              ) : (
+                <button type="button" className="icon-btn" aria-label="Delete" onClick={() => setConfirming(true)}>
+                  <Trash2 size={14} strokeWidth={1.5} />
+                </button>
+              )}
+              {note.sent_at && (
+                <span className="note-sent" title="Sent to Claude">
+                  <Send size={12} strokeWidth={1.5} aria-hidden="true" /> Sent
+                </span>
+              )}
+            </>
+          )}
         </div>
       </div>
+      {showHandles &&
+        !editing &&
+        HANDLES.map((hd) => (
+          <div
+            key={hd}
+            className="note-handle"
+            data-handle={hd}
+            style={{ cursor: HANDLE_CURSOR[hd] }}
+            aria-hidden="true"
+            onPointerDown={(e) => handleDown(e, hd)}
+            onPointerMove={handleMove}
+            onPointerUp={handleUp}
+            onPointerCancel={() => {
+              resize.current = null;
+              setBox(null);
+            }}
+          />
+        ))}
     </div>
   );
 }
