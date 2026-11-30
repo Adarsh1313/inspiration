@@ -25,7 +25,7 @@ Then redeploy. Add the same keys to `site/.env.local` for local use.
 ## 3. Laptop
 
 - [ ] `pnpm install:commands` (installs `/design-picks` and the updated `/hub-tickets`).
-- [ ] `powershell -ExecutionPolicy Bypass -File tools\scripts\install-runner.ps1` (runner every minute + Tue/Thu 6:30, Wed/Fri 9:00).
+- [ ] `powershell -ExecutionPolicy Bypass -File tools\scripts\install-runner.ps1` (runner every minute + Wed/Fri 9:00).
 - [ ] Chrome stays signed in to LinkedIn and Apollo; `claude --chrome` works.
 - [ ] `pnpm --filter extension build`, then load `extension/dist` unpacked at chrome://extensions.
 - [ ] Hub → /watch → Extension → Create token; extension side panel → Settings: hub URL + token.

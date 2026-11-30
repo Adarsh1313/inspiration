@@ -30,9 +30,8 @@ Register-ScheduledTask -TaskName "HubRunnerTick" -Action $tick -Trigger $t1 -Set
 
 # Schedule: the fallback Find jobs slots (IST, the laptop's local time).
 $sched = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"`"$pnpm`" runner schedule >> `"$log`" 2>&1`"" -WorkingDirectory $Repo
-$a = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Tuesday, Thursday -At "06:30"
 $b = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Wednesday, Friday -At "09:00"
-Register-ScheduledTask -TaskName "HubRunnerSchedule" -Action $sched -Trigger @($a, $b) -Settings $settings `
+Register-ScheduledTask -TaskName "HubRunnerSchedule" -Action $sched -Trigger @($b) -Settings $settings `
   -Description "Queues a fallback Find jobs unless one ran manually in the last 2 days." -Force | Out-Null
 
-Write-Host "Installed HubRunnerTick (every minute) and HubRunnerSchedule (Tue/Thu 6:30, Wed/Fri 9:00). Log: $log"
+Write-Host "Installed HubRunnerTick (every minute) and HubRunnerSchedule (Wed/Fri 9:00). Log: $log"
