@@ -2,6 +2,7 @@ import { json, preflight } from "@/lib/ext-auth";
 import { withAgent } from "@/lib/agent-auth";
 import type { Stage } from "@/lib/jobs/pipeline";
 import { matchOutreach, parseSummaries, stageFromOutreach } from "@/lib/outreach";
+import { logAction } from "@/lib/actions-log";
 
 export const OPTIONS = preflight;
 
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
         moved++;
       }
     }
+    if (moved) await logAction(db, { category: "cold-email", kind: "sync", title: `${moved} ${moved === 1 ? "role" : "roles"} moved by email activity`, url: "/jobs?tab=pipeline" });
     return json(req, { upserted: rows.length, moved });
   });
 }

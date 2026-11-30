@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { json, preflight, withExtension } from "@/lib/ext-auth";
 import { acceptLink } from "@/lib/watch/link";
 import { quoteBlock } from "@/lib/watch/notes";
+import { logAction } from "@/lib/actions-log";
 
 const ITEM = "id,source_url,source_type,title,notes,rev";
 
@@ -81,6 +82,7 @@ export async function POST(req: Request) {
       const row = (data as { new_text: string; new_rev: number }[] | null)?.[0];
       if (row) item = { ...item, notes: row.new_text, rev: row.new_rev };
     }
+    if (created) await logAction(db, { category: "watch", kind: "save", title: `Saved: ${item.title}`, url: `/watch?item=${item.id}`, ref_id: item.id });
     return json(req, { item, created }, created ? 201 : 200);
   });
 }

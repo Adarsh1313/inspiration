@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { serverClient } from "@/lib/supabase";
+import { logAction } from "@/lib/actions-log";
 
 /** Queue a follow-up draft for the nightly sync. It writes a Gmail draft in the same thread and never sends. */
 export async function nudge(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -16,6 +17,7 @@ export async function nudge(id: string): Promise<{ ok: true } | { ok: false; err
   });
   if (error) return { ok: false, error: "Could not queue the nudge." };
   await supabase.from("outreach_emails").update({ nudge_status: "queued" }).eq("id", id);
+  await logAction(supabase, { category: "cold-email", kind: "nudge", title: `Nudge queued: ${e.recipient}`, detail: e.subject, status: "queued", url: "/jobs/cold-email" });
   revalidatePath("/jobs/cold-email");
   return { ok: true };
 }

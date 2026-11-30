@@ -6,6 +6,7 @@ import { AGENT_LABEL, approveBlocker, issueFromRequest, type ClaudeRequest, type
 import { GitHubError, createIssue, githubToken, issuePrState } from "@/lib/github";
 import { addAvoid, parseLines } from "@/lib/projects/design";
 import { serverClient } from "@/lib/supabase";
+import { logAction } from "@/lib/actions-log";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -75,6 +76,7 @@ export async function decidePick(id: string, status: "approved" | "rejected", re
     .select("project_id")
     .single();
   if (error || !pick) return FAIL;
+  await logAction(supabase, { category: "design", kind: "pick", title: status === "approved" ? "Design pick approved" : "Design pick rejected", detail: reason, url: "/projects" });
   if (status !== "rejected" || !reason) return { ok: true };
   const { data: project } = await supabase.from("projects").select("design_avoid").eq("id", pick.project_id).single();
   const avoid = addAvoid((project?.design_avoid as string[] | undefined) ?? [], reason);
@@ -99,12 +101,14 @@ export async function setRequestProject(id: string, projectId: string | null): P
 }
 
 export async function rejectRequest(id: string): Promise<ActionResult> {
-  const { error } = await (await serverClient())
+  const supabase = await serverClient();
+  const { error } = await supabase
     .from("claude_requests")
     .update({ status: "rejected", decided_at: new Date().toISOString() })
     .eq("id", id)
     .eq("status", "pending");
   if (error) return FAIL;
+  await logAction(supabase, { category: "projects", kind: "reject", title: "Rejected a Claude request", ref_id: id });
   nav();
   return { ok: true };
 }
@@ -142,6 +146,7 @@ export async function approveRequest(id: string, projectId: string | null): Prom
     const issues = [...((entry?.issues as unknown[]) ?? []), { number: issue.number, title: issueFromRequest(r, "").title, url: issue.url }];
     await supabase.from("project_entries").update({ ticketed_at: now, issues }).eq("id", r.entry_id);
   }
+  await logAction(supabase, { category: "projects", kind: "issue", title: `Approved: issue #${issue.number} created`, url: issue.url, ref_id: id });
   nav();
   return { ok: true, issue_url: issue.url, issue_number: issue.number };
 }
@@ -159,6 +164,7 @@ export async function sendBlockToClaude(entryId: string, ask: string): Promise<A
     payload: { text: entry.text },
   });
   if (error) return FAIL;
+  await logAction(supabase, { category: "projects", kind: "send", title: "Day block sent to Claude", detail: entry.text.slice(0, 120), status: "pending", url: "/projects" });
   nav();
   return { ok: true };
 }

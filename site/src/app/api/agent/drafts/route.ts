@@ -1,5 +1,6 @@
 import { json, preflight } from "@/lib/ext-auth";
 import { withAgent } from "@/lib/agent-auth";
+import { logAction } from "@/lib/actions-log";
 
 export const OPTIONS = preflight;
 const STATUSES = new Set(["drafted", "sent", "failed"]);
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
     if (!clean.job_id) return json(req, { error: "job_id is required." }, 400);
     const { data, error } = await db.from("drafts").insert([clean] as never).select("id").single();
     if (error) throw new Error(error.message);
+    await logAction(db, { category: "jobs", kind: "draft", title: `Gmail draft: ${clean.subject ?? "untitled"}`, url: clean.gmail_url ?? "/jobs?tab=pipeline", ref_id: data.id });
     await db.from("job_postings").update({ stage: "drafted" }).eq("id", clean.job_id).in("stage", ["people", "ready"]);
     return json(req, { id: data.id }, 201);
   });

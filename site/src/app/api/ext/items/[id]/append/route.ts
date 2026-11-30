@@ -1,4 +1,5 @@
 import { json, preflight, withExtension } from "@/lib/ext-auth";
+import { logAction } from "@/lib/actions-log";
 
 export const OPTIONS = preflight;
 
@@ -13,6 +14,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (error) throw new Error(error.message);
     const row = (data as { new_text: string; new_rev: number }[] | null)?.[0];
     if (!row) return json(req, { error: "That item is gone." }, 404);
+    await logAction(db, { category: "watch", kind: "note", title: "Note added from the extension", detail: line.slice(0, 120), url: `/watch?item=${id}`, ref_id: id });
     return json(req, { notes: row.new_text, rev: row.new_rev });
   });
 }

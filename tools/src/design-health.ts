@@ -43,6 +43,12 @@ export async function runHealth(slug?: string): Promise<{ checked: number; issue
     const statuses = await pool(rows, PARALLEL, (c) => (c.source_url ? linkStatus(c.source_url) : Promise.resolve(null)));
     const issues = rows.flatMap((c, i) => cardIssues(c, { linkStatus: statuses[i] }));
     await client.query("insert into public.design_health (scope, checked, issues) values ($1, $2, $3::jsonb)", [slug ?? "all", rows.length, JSON.stringify(issues)]);
+    await client
+      .query("insert into public.action_events (category, kind, title, status, url) values ('design', 'health', $1, $2, '/design')", [
+        `Health check: ${issues.length} ${issues.length === 1 ? "issue" : "issues"} in ${rows.length} ${rows.length === 1 ? "card" : "cards"}`,
+        issues.length ? "pending" : "done",
+      ])
+      .catch(() => undefined);
     return { checked: rows.length, issues };
   } finally {
     await client.end();

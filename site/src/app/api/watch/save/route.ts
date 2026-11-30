@@ -6,6 +6,7 @@ import { MAX_IMAGE_BYTES, sniffImage } from "@/lib/image";
 import { acceptLink } from "@/lib/watch/link";
 import { findWatchByKey, insertWatchItem } from "@/lib/watch/store";
 import { serverClient } from "@/lib/supabase";
+import { logAction } from "@/lib/actions-log";
 
 export const maxDuration = 15;
 
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
       const dup = await findWatchByKey(supabase, link.key);
       return NextResponse.json({ duplicate: dup }, { status: 409 });
     }
+    await logAction(supabase, { category: "watch", kind: "save", title: `Saved: ${title}`, url: `/watch?item=${result.id}`, ref_id: result.id });
     return NextResponse.json({ id: result.id }, { status: 201 });
   } catch (e) {
     if (e instanceof CaptureError) return NextResponse.json({ error: e.message }, { status: 400 });

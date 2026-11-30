@@ -6,6 +6,7 @@ import { removeJob, updateJobStatus } from "@/lib/jobs-store";
 import { serverClient } from "@/lib/supabase";
 import { AGENT_PREFIX, AGENT_SCOPES, hashToken, newToken, type AgentScope } from "@/lib/ext-token";
 import { RUN_LABEL, STAGES, type RunKind, type Stage } from "@/lib/jobs/pipeline";
+import { logAction } from "@/lib/actions-log";
 
 export type JobActionResult = { ok: true } | { ok: false; error: string };
 
@@ -29,8 +30,10 @@ export async function deleteJob(id: string): Promise<JobActionResult> {
 const FAILED: JobActionResult = { ok: false, error: "That did not save. Try again." };
 
 export async function triageRole(id: string, decision: "yes" | "no"): Promise<JobActionResult> {
-  const { error } = await (await serverClient()).from("job_postings").update({ triage: decision }).eq("id", id);
+  const supabase = await serverClient();
+  const { data, error } = await supabase.from("job_postings").update({ triage: decision }).eq("id", id).select("company,role").single();
   if (error) return FAILED;
+  await logAction(supabase, { category: "jobs", kind: "triage", title: `${decision === "yes" ? "Approved" : "Discarded"}: ${data?.company} · ${data?.role}`, url: "/jobs", ref_id: id });
   revalidatePath("/jobs");
   return { ok: true };
 }
@@ -56,6 +59,7 @@ export async function addContact(companyId: string, input: string): Promise<JobA
   const { error } = await supabase.from("contacts").insert({ company_id: companyId, name, linkedin_url: linkedin, email, email_source: email ? "manual" : null });
   if (error) return { ok: false, error: error.code === "23505" ? "That person is already listed." : "That did not save. Try again." };
   // Roles at this company waiting for people can be drafted once someone has an email.
+  await logAction(supabase, { category: "jobs", kind: "contact", title: `Contact added${name ? `: ${name}` : ""}`, url: "/jobs?tab=companies" });
   if (email) await supabase.from("job_postings").update({ stage: "ready" }).eq("company_id", companyId).eq("stage", "people").eq("triage", "yes");
   revalidatePath("/jobs");
   return { ok: true };
@@ -67,6 +71,7 @@ export async function queueRun(kind: RunKind, payload: Record<string, unknown> =
   if (running?.length) return { ok: false, error: `${RUN_LABEL[kind]} is already queued.` };
   const { error } = await supabase.from("run_requests").insert({ kind, payload, trigger: "manual" });
   if (error) return FAILED;
+  await logAction(supabase, { category: "runs", kind, title: `${RUN_LABEL[kind]} queued`, status: "queued", url: "/jobs?tab=runs" });
   revalidatePath("/jobs");
   return { ok: true };
 }
@@ -78,6 +83,7 @@ export async function sendNow(draftId: string): Promise<JobActionResult> {
   if (error) return FAILED;
   const { error: e2 } = await supabase.from("run_requests").insert({ kind: "send-now", payload: { draft_id: draftId }, trigger: "manual" });
   if (e2) return FAILED;
+  await logAction(supabase, { category: "jobs", kind: "send-now", title: "Draft queued to send", status: "queued", url: "/jobs?tab=pipeline", ref_id: draftId });
   revalidatePath("/jobs");
   return { ok: true };
 }

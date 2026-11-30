@@ -15,6 +15,7 @@ import { flightAt, planDuration, planTidy, type FlightState } from "@/lib/wall/t
 import { WallFrame } from "./wall-frame";
 import { WallNoteView } from "./wall-note";
 import { SendSheet, type ProjectOption } from "./send-sheet";
+import { logAction } from "@/lib/actions-log";
 
 const NEW_GROUP = { w: 596, h: 368 };
 const TRACE_S = 0.5; // frame outline trace
@@ -540,6 +541,7 @@ export function Wall({ initialNotes, initialGroups, projects }: { initialNotes: 
     setNotes((prev) => prev.map((n) => (ids.includes(n.id) ? { ...n, sent_at: at } : n)));
     await browserClient().from("notes").update({ sent_at: at }).in("id", ids);
     setSelection(EMPTY);
+    await logAction(browserClient(), { category: "thoughts", kind: "send", title: `Sent ${ids.length} ${ids.length === 1 ? "note" : "notes"} to Claude`, status: "pending", url: "/projects" });
     setNotice("Queued for Claude. Approve it in Projects.");
     return true;
   }
