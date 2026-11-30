@@ -55,5 +55,5 @@ Sent cold emails and their opens live only inside the email-tracker extension. T
 
 ## Progress
 
-- [ ] **A. Hub side**: migration, outreach module + tests, `/api/agent/outreach` (+ nudged), /jobs/cold-email page with filters and Nudge, Pipeline links.
+- [x] **A. Hub side**: migration, outreach module + tests, `/api/agent/outreach` (+ nudged), /jobs/cold-email page with filters and Nudge, Pipeline links.
 - [ ] **B. Tracker push**: email-tracker Hub sync settings, summary builder + tests, push after sync and send.

@@ -1,0 +1,145 @@
+// Pure logic for cold email: follow-up rules, filters, linking to roles and contacts. No I/O.
+import { companyKey, type Stage } from "./jobs/pipeline";
+
+export type Outreach = {
+  id: string;
+  tracker_id: string;
+  recipient: string;
+  recipient_name: string | null;
+  company: string | null;
+  subject: string;
+  thread_id: string | null;
+  sent_at: string;
+  first_open_at: string | null;
+  last_activity_at: string | null;
+  opens: number;
+  replied: boolean;
+  bounced: boolean;
+  job_id: string | null;
+  contact_id: string | null;
+  nudge_status: "none" | "queued" | "drafted";
+};
+
+export type OutreachFilter = "follow-up" | "opened" | "unopened" | "replied" | "linked" | "all";
+export const OUTREACH_FILTERS: [OutreachFilter, string][] = [
+  ["follow-up", "Needs follow-up"],
+  ["opened", "Opened"],
+  ["unopened", "Not opened"],
+  ["replied", "Replied"],
+  ["linked", "Linked to a role"],
+  ["all", "All"],
+];
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Opened, no reply, not bounced, and the last activity (or send) is at least `days` old, and not nudged yet. */
+export function needsFollowUp(e: Pick<Outreach, "first_open_at" | "last_activity_at" | "sent_at" | "replied" | "bounced" | "nudge_status">, days: number, now: Date): boolean {
+  if (e.replied || e.bounced || !e.first_open_at || e.nudge_status !== "none") return false;
+  const last = new Date(e.last_activity_at ?? e.first_open_at ?? e.sent_at).getTime();
+  return now.getTime() - last >= days * DAY;
+}
+
+export function filterOutreach<T extends Outreach>(list: T[], filter: OutreachFilter, now: Date, days = 3): T[] {
+  const keep = (e: T) => {
+    switch (filter) {
+      case "follow-up":
+        return needsFollowUp(e, days, now);
+      case "opened":
+        return !!e.first_open_at;
+      case "unopened":
+        return !e.first_open_at && !e.bounced;
+      case "replied":
+        return e.replied;
+      case "linked":
+        return !!e.job_id;
+      case "all":
+        return true;
+    }
+  };
+  return list.filter(keep).sort((a, b) => b.sent_at.localeCompare(a.sent_at));
+}
+
+const FREE_MAIL = new Set(["gmail", "googlemail", "yahoo", "outlook", "hotmail", "icloud", "proton", "protonmail", "live", "aol"]);
+
+/** A company name guessed from an address ("asha@superkalam.com" → "Superkalam"), or null for personal mail. */
+export function companyFromDomain(address: string): string | null {
+  const host = address.split("@")[1]?.toLowerCase();
+  if (!host) return null;
+  const parts = host.split(".");
+  const name = parts.length > 2 && /^(co|com|org|net|ac)$/.test(parts[parts.length - 2]) ? parts[parts.length - 3] : parts[parts.length - 2];
+  if (!name || FREE_MAIL.has(name)) return null;
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/**
+ * Link an email to a contact (by address) and a role: the contact's company's open role, else a company name match
+ * with exactly one open role. Roles that are closed are never linked.
+ */
+export function matchOutreach(
+  e: Pick<Outreach, "recipient" | "company">,
+  contacts: { id: string; company_id: string; email: string | null }[],
+  companies: { id: string; name: string }[],
+  roles: { id: string; company_id: string | null; stage: Stage; triage: string }[],
+): { contact_id: string | null; job_id: string | null } {
+  const open = (companyId: string) => roles.filter((r) => r.company_id === companyId && r.stage !== "closed" && r.triage === "yes");
+  const contact = contacts.find((c) => c.email && c.email.toLowerCase() === e.recipient.toLowerCase());
+  if (contact) {
+    const rs = open(contact.company_id);
+    return { contact_id: contact.id, job_id: rs.length === 1 ? rs[0].id : (rs[0]?.id ?? null) };
+  }
+  const name = e.company ?? companyFromDomain(e.recipient);
+  if (!name) return { contact_id: null, job_id: null };
+  const company = companies.find((c) => companyKey(c.name) === companyKey(name));
+  const rs = company ? open(company.id) : [];
+  return { contact_id: null, job_id: rs.length === 1 ? rs[0].id : null };
+}
+
+/** Where a linked role should be after this email, or null to leave it. */
+export function stageFromOutreach(e: Pick<Outreach, "replied" | "bounced">, current: Stage): Stage | null {
+  if (current === "closed") return null;
+  if (e.replied) return current === "replied" ? null : "replied";
+  if (e.bounced) return null;
+  return current === "people" || current === "ready" || current === "drafted" ? "reached-out" : null;
+}
+
+export type IncomingSummary = {
+  tracker_id: string;
+  recipient: string;
+  recipient_name?: string;
+  company?: string;
+  subject?: string;
+  thread_id?: string;
+  sent_at: string;
+  first_open_at?: string | null;
+  last_activity_at?: string | null;
+  opens?: number;
+  replied?: boolean;
+  bounced?: boolean;
+};
+
+const iso = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+
+/** Validate the tracker's batch; malformed rows are dropped. */
+export function parseSummaries(raw: unknown): IncomingSummary[] {
+  const list = Array.isArray((raw as { emails?: unknown })?.emails) ? (raw as { emails: unknown[] }).emails : [];
+  return list.slice(0, 200).flatMap((x) => {
+    const s = x as Record<string, unknown>;
+    const sent = iso(s.sent_at);
+    if (typeof s.tracker_id !== "string" || typeof s.recipient !== "string" || !s.recipient.includes("@") || !sent) return [];
+    const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
+    return [{
+      tracker_id: s.tracker_id.slice(0, 100),
+      recipient: s.recipient.trim().toLowerCase().slice(0, 254),
+      recipient_name: str(s.recipient_name, 120),
+      company: str(s.company, 120),
+      subject: str(s.subject, 300),
+      thread_id: str(s.thread_id, 100),
+      sent_at: sent,
+      first_open_at: iso(s.first_open_at),
+      last_activity_at: iso(s.last_activity_at),
+      opens: typeof s.opens === "number" && s.opens >= 0 ? Math.floor(s.opens) : 0,
+      replied: s.replied === true,
+      bounced: s.bounced === true,
+    }];
+  });
+}

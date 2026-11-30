@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { companyFromDomain, filterOutreach, matchOutreach, needsFollowUp, parseSummaries, stageFromOutreach, type Outreach } from "./outreach";
+
+const now = new Date("2026-12-05T10:00:00Z");
+const base: Outreach = {
+  id: "1", tracker_id: "t1", recipient: "asha@superkalam.com", recipient_name: null, company: null, subject: "Hi", thread_id: null,
+  sent_at: "2026-12-01T10:00:00Z", first_open_at: "2026-12-01T12:00:00Z", last_activity_at: "2026-12-01T12:00:00Z",
+  opens: 1, replied: false, bounced: false, job_id: null, contact_id: null, nudge_status: "none",
+};
+
+describe("needsFollowUp", () => {
+  it("is true for an opened, unanswered email with no activity for 3 days", () => {
+    expect(needsFollowUp(base, 3, now)).toBe(true);
+    expect(needsFollowUp({ ...base, last_activity_at: "2026-12-04T10:00:00Z" }, 3, now)).toBe(false);
+    expect(needsFollowUp({ ...base, replied: true }, 3, now)).toBe(false);
+    expect(needsFollowUp({ ...base, first_open_at: null }, 3, now)).toBe(false);
+    expect(needsFollowUp({ ...base, nudge_status: "queued" }, 3, now)).toBe(false);
+  });
+  it("filters and sorts newest first", () => {
+    const list = [base, { ...base, id: "2", sent_at: "2026-12-03T00:00:00Z", first_open_at: null }];
+    expect(filterOutreach(list, "unopened", now).map((e) => e.id)).toEqual(["2"]);
+    expect(filterOutreach(list, "all", now).map((e) => e.id)).toEqual(["2", "1"]);
+  });
+});
+
+describe("matching", () => {
+  it("guesses companies from work domains only", () => {
+    expect(companyFromDomain("asha@superkalam.com")).toBe("Superkalam");
+    expect(companyFromDomain("x@frnd.co.in")).toBe("Frnd");
+    expect(companyFromDomain("me@gmail.com")).toBeNull();
+  });
+  const contacts = [{ id: "k1", company_id: "c1", email: "asha@superkalam.com" }];
+  const companies = [{ id: "c1", name: "SuperKalam" }, { id: "c2", name: "Swym" }];
+  const roles = [
+    { id: "j1", company_id: "c1", stage: "drafted" as const, triage: "yes" },
+    { id: "j2", company_id: "c2", stage: "ready" as const, triage: "yes" },
+  ];
+  it("links by contact email first, then by company name", () => {
+    expect(matchOutreach(base, contacts, companies, roles)).toEqual({ contact_id: "k1", job_id: "j1" });
+    expect(matchOutreach({ recipient: "hr@swym.it", company: null }, contacts, companies, roles)).toEqual({ contact_id: null, job_id: "j2" });
+    expect(matchOutreach({ recipient: "me@gmail.com", company: null }, contacts, companies, roles)).toEqual({ contact_id: null, job_id: null });
+  });
+  it("moves linked roles forward only", () => {
+    expect(stageFromOutreach({ replied: false, bounced: false }, "drafted")).toBe("reached-out");
+    expect(stageFromOutreach({ replied: true, bounced: false }, "reached-out")).toBe("replied");
+    expect(stageFromOutreach({ replied: false, bounced: false }, "replied")).toBeNull();
+    expect(stageFromOutreach({ replied: true, bounced: false }, "closed")).toBeNull();
+  });
+});
+
+describe("parseSummaries", () => {
+  it("keeps valid rows and normalises them", () => {
+    const out = parseSummaries({ emails: [
+      { tracker_id: "a", recipient: "Asha@X.co", sent_at: "2026-12-01T10:00:00Z", opens: 2, replied: true },
+      { tracker_id: "b", recipient: "nope", sent_at: "2026-12-01T10:00:00Z" },
+      { tracker_id: "c", recipient: "c@x.co", sent_at: "yesterday" },
+    ] });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ recipient: "asha@x.co", opens: 2, replied: true, bounced: false });
+  });
+});
