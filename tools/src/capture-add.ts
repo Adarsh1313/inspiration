@@ -2,6 +2,7 @@
 import { draft, saveCard } from "@hub/capture";
 import { cli, connect } from "./env";
 import { capturePending } from "./capture-pending";
+import { runHealth } from "./design-health";
 import { S3MediaStore } from "./worker/media-store";
 import { PgCardStore } from "./worker/pg-card-store";
 
@@ -27,4 +28,7 @@ cli(async () => {
   }
   console.log(`Saved draft "${preview.title || preview.canonicalUrl}" as ${result.slug} on the ${preview.suggestedShelf} shelf.`);
   if (!args.includes("--no-run")) await capturePending();
+  // Checked after capture so media issues are real, not just "still pending".
+  const health = await runHealth(result.slug).catch(() => null);
+  if (health?.issues.length) console.log(`Health: ${health.issues.map((x) => x.kind).join(", ")}`);
 });

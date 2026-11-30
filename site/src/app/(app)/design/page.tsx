@@ -7,20 +7,29 @@ import { ShelfSection } from "@/components/gallery/shelf-section";
 import { readGalleryCards } from "@/lib/cards-store";
 import { applyFilters, groupByShelf, isFiltered, parseFilters, shelfCounts, toSearchParams, topTags, visibleCards } from "@/lib/gallery";
 import { serverClient } from "@/lib/supabase";
+import { HealthChip } from "@/components/gallery/health-chip";
+import { currentHealth } from "@/lib/design-health";
 
 export const metadata: Metadata = { title: "Design" };
 export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filters = parseFilters(toSearchParams(await searchParams));
-  const all = await readGalleryCards(await serverClient()).catch(() => null);
+  const supabase = await serverClient();
+  const [all, health] = await Promise.all([
+    readGalleryCards(supabase).catch(() => null),
+    currentHealth(supabase).catch(() => ({ ranAt: null, issues: [] })),
+  ]);
 
   const base = all ? visibleCards(all, filters.archived) : [];
   const groups = all ? groupByShelf(all, applyFilters(all, filters), filters.archived) : [];
 
   return (
     <>
-      <PageHeader title="Design" lede="A private library of design references: motion clips, layouts, components and the people behind them." />
+      <div className="watch-head">
+        <PageHeader title="Design" lede="A private library of design references: motion clips, layouts, components and the people behind them." />
+        <HealthChip issues={health.issues} ranAt={health.ranAt} />
+      </div>
       <PasteBar />
       {all && <ShelfChips counts={shelfCounts(all)} />}
       {all && (

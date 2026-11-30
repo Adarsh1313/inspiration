@@ -32,7 +32,7 @@ export function WatchCard({ item, onOpen, onDelete }: { item: WatchItem; onOpen:
         <span className="wcard-body">
           <span className="wcard-title">{item.title}</span>
           <span className="wcard-meta">
-            <SourceIcon type={item.source_type === "page" ? "site" : item.source_type} />
+            <SourceIcon type={item.source_type} />
             {item.author && <span className="wcard-author">{item.author}</span>}
             <span className="mono wcard-count">{words === 0 ? "No notes yet" : `${words} ${words === 1 ? "word" : "words"}`}</span>
           </span>

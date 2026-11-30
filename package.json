@@ -18,6 +18,7 @@
     "projects": "pnpm --filter tools projects",
     "install:commands": "pnpm --filter tools install:commands",
     "token:rotate": "pnpm --filter tools token:rotate",
-    "rebuild": "pnpm --filter tools rebuild"
+    "rebuild": "pnpm --filter tools rebuild",
+    "design:health": "pnpm --filter tools design:health"
   }
 }

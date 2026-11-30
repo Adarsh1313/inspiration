@@ -35,7 +35,7 @@ The design library has no way to tell Adarsh which cards are broken (dead links,
 
 **Health (`tools/src/design-health.ts` + pure `tools/src/health.ts`)**
 - Pure `cardIssues(card, facts)` → issues for one card from facts gathered by the runner (`linkStatus`, `hasPoster`, `hasClip`); tested.
-- Runner: reads cards via `HUB_DATABASE_URL`, HEAD-requests source links (5 s timeout, 4 at a time, a 401/403/429 counts as alive since many sites block bots), checks storage objects exist, writes one run. `--slug` checks one card. `pnpm design:health` in the root package.
+- Runner: reads cards via `HUB_DATABASE_URL`, HEAD-requests source links (5 s timeout, 4 at a time, a 401/403/429 counts as alive since many sites block bots), checks the poster and clip columns (storage objects are not listed), writes one run. `--slug` checks one card. `pnpm design:health` in the root package.
 - The capture pipeline calls the runner for the new slug after a successful save (fire and forget; failures only log).
 
 **Picks**
@@ -63,6 +63,6 @@ The design library has no way to tell Adarsh which cards are broken (dead links,
 
 ## Progress
 
-- [ ] **A. Health**: migration (all three schema changes), `cardIssues` + tests, `pnpm design:health` runner, hook after capture save, /design issues chip and list.
+- [x] **A. Health**: migration (all three schema changes), `cardIssues` + tests, `pnpm design:health` runner, hook after capture save, /design issues chip and list.
 - [ ] **B. Picks data + command**: `pnpm design-picks context|add|--approved`, `/design-picks` command, wants / avoid block helpers + tests, DESIGN.md sync (also in `/hub-tickets`).
 - [ ] **C. Picks on /projects**: pending strip with Approve / Reject (reject reason → avoid), approved list, wants / avoid sheet.

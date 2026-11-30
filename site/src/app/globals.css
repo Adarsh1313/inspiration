@@ -709,3 +709,20 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .ext-list li[data-revoked="true"] { color: var(--ink-faint); }
 .ext-meta { flex: 1; font-size: var(--text-xs); color: var(--ink-muted); }
 .ext-list .link.danger { padding: 0; border: 0; background: transparent; color: var(--danger); font-size: var(--text-xs); }
+
+/* Design health chip */
+.health { position: relative; flex: none; margin-top: var(--space-2); }
+.health summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-1); }
+.health summary::-webkit-details-marker { display: none; }
+.health-chip[data-clean="false"] .mono { color: var(--danger); }
+.health-panel {
+  position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 20;
+  width: min(28rem, 90vw); max-height: 60dvh; overflow: auto;
+  display: grid; gap: var(--space-2); padding: var(--space-3);
+  background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lift);
+}
+.health-panel .hint { margin: 0; }
+.health-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.health-list li { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: var(--space-2); }
+.health-kind { color: var(--ink-muted); }
+.health-detail { grid-column: 1 / -1; color: var(--ink-faint); font-size: var(--text-xs); }

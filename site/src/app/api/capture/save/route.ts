@@ -1,9 +1,10 @@
 import { lookup } from "node:dns/promises";
 import { CaptureError, KINDS, SHELVES, draft, normalise, saveCard, type SaveOverrides } from "@hub/capture";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { supabaseCardStore } from "@/lib/cards-store";
 import { MAX_IMAGE_BYTES, sniffImage } from "@/lib/image";
 import { serverClient } from "@/lib/supabase";
+import { checkCardHealth } from "@/lib/design-health";
 
 export const maxDuration = 15;
 
@@ -42,13 +43,16 @@ export async function POST(req: Request) {
 
   try {
     // Check the normalised key first so a duplicate costs no network fetches.
-    const store = supabaseCardStore(await serverClient());
+    const supabase = await serverClient();
+    const store = supabaseCardStore(supabase);
     const existing = await store.findByKey(normalise(payload.url).canonicalKey);
     if (existing) return NextResponse.json({ duplicate: existing }, { status: 409 });
 
     const d = await draft(payload.url, { fetch, resolveHost });
     const result = await saveCard(store, { draft: d, overrides: overridesFrom(payload), image });
     if (!result.ok) return NextResponse.json({ duplicate: result.duplicate }, { status: 409 });
+    // Check the new card once the response is sent; a failure here only means no health row.
+    after(() => checkCardHealth(supabase, result.slug).catch(() => undefined));
     return NextResponse.json({ slug: result.slug }, { status: 201 });
   } catch (e) {
     if (e instanceof CaptureError) return NextResponse.json({ error: e.message }, { status: 400 });

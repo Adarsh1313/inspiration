@@ -10,3 +10,4 @@ export { saveCard, DuplicateKeyError, type CardStore, type CardRow, type Existin
 export { validateEnrichment, type Enrichment, type EnrichmentCheck } from "./enrich";
 export { cardMarkdown, oneLine, type MirrorCard, type Mood } from "./card-markdown";
 export { jobDraft, jobFromText, jobKey, contentKey, toIsoDate, parseJobTitle, parseJobPostingLd, type JobDraft } from "./job";
+export { cardIssues, isDead, type HealthCard, type HealthFacts, type Issue, type IssueKind } from "./health";
