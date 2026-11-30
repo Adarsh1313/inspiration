@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { acceptLink } from "./link";
-import { filterItems, linkifyTimestamps, newestFirst, timeHref, withConflictCopy, type NotePart } from "./notes";
+import { appendLine, filterItems, linkifyTimestamps, newestFirst, quoteBlock, timeHref, withConflictCopy, type NotePart } from "./notes";
 
 const VIDEO = "https://www.youtube.com/watch?v=abcdefghijk";
 const times = (parts: NotePart[]) => parts.filter((p) => p.type === "time").map((p) => p.text);
@@ -94,5 +94,36 @@ describe("withConflictCopy", () => {
   it("adds nothing when the copies match or mine is blank", () => {
     expect(withConflictCopy("same", "same")).toBe("same");
     expect(withConflictCopy("theirs", "  ")).toBe("theirs");
+  });
+});
+
+describe("acceptLink with pages", () => {
+  it("accepts public pages as `page` and strips tracking params", () => {
+    const r = acceptLink("https://example.com/post?utm_source=x&id=3", { pages: true });
+    expect(r).toMatchObject({ ok: true, source: "page" });
+    if (r.ok) expect(r.url).not.toContain("utm_source");
+  });
+  it("still treats YouTube and X as their own types", () => {
+    expect(acceptLink("https://youtu.be/abcdefghijk", { pages: true })).toMatchObject({ ok: true, source: "youtube" });
+  });
+  it("refuses private hosts, X profiles and pages without the flag", () => {
+    expect(acceptLink("http://192.168.1.4/admin", { pages: true }).ok).toBe(false);
+    expect(acceptLink("http://localhost:3000/", { pages: true }).ok).toBe(false);
+    expect(acceptLink("https://x.com/someone", { pages: true }).ok).toBe(false);
+    expect(acceptLink("https://example.com/post").ok).toBe(false);
+  });
+});
+
+describe("appendLine and quoteBlock", () => {
+  it("appends on a new line", () => {
+    expect(appendLine("", "12:34 hi")).toBe("12:34 hi");
+    expect(appendLine("a", "b")).toBe("a\nb");
+    expect(appendLine("a\n", "b")).toBe("a\nb");
+    expect(appendLine("a", "   ")).toBe("a");
+  });
+  it("quotes each line of a selection", () => {
+    expect(quoteBlock("  one\ntwo  ")).toBe("> one\n> two");
+    expect(quoteBlock("   ")).toBe("");
+    expect(quoteBlock("x".repeat(2000)).length).toBe(1002);
   });
 });

@@ -1,7 +1,7 @@
 // Pure logic for the Watch notes page: timestamp links, filtering and ordering. No I/O.
 
-export type WatchSource = "youtube" | "x-post";
-export type WatchFilter = "all" | "youtube" | "x";
+export type WatchSource = "youtube" | "x-post" | "page";
+export type WatchFilter = "all" | "youtube" | "x" | "pages";
 
 export type WatchItem = {
   id: string;
@@ -17,12 +17,13 @@ export type WatchItem = {
   thumb: string | null;
 };
 
-export const FILTER_LABEL: Record<WatchFilter, string> = { all: "All", youtube: "YouTube", x: "X" };
+export const FILTER_LABEL: Record<WatchFilter, string> = { all: "All", youtube: "YouTube", x: "X", pages: "Pages" };
 export const FILTERS = Object.keys(FILTER_LABEL) as WatchFilter[];
 
 export function filterItems<T extends { source_type: WatchSource }>(items: T[], filter: WatchFilter): T[] {
   if (filter === "all") return items;
-  return items.filter((i) => i.source_type === (filter === "x" ? "x-post" : "youtube"));
+  const source: WatchSource = filter === "x" ? "x-post" : filter === "pages" ? "page" : "youtube";
+  return items.filter((i) => i.source_type === source);
 }
 
 export function newestFirst<T extends { created_at: string }>(items: T[]): T[] {
@@ -65,4 +66,22 @@ export function linkifyTimestamps(text: string, source: WatchSource, videoUrl: s
 export function withConflictCopy(serverText: string, mine: string): string {
   if (mine === serverText || mine.trim() === "") return serverText;
   return `${serverText.replace(/\s+$/, "")}\n\n--- copy from another device ---\n${mine}`;
+}
+
+/** Notes with one more line at the end (what the extension's note box sends). */
+export function appendLine(notes: string, line: string): string {
+  const clean = line.replace(/\r?\n+$/, "");
+  if (!clean.trim()) return notes;
+  if (notes === "") return clean;
+  return notes.endsWith("\n") ? notes + clean : `${notes}\n${clean}`;
+}
+
+/** Selected page text as a markdown quote block, trimmed and capped. */
+export function quoteBlock(selection: string, max = 1000): string {
+  const text = selection.replace(/\s+\n/g, "\n").trim().slice(0, max);
+  if (!text) return "";
+  return text
+    .split(/\r?\n/)
+    .map((l) => (l.trim() ? `> ${l.trim()}` : ">"))
+    .join("\n");
 }

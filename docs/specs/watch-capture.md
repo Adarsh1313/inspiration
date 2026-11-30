@@ -92,7 +92,7 @@ A hub Chrome extension (MV3) that writes to Watch notes.
 
 ## Progress
 
-- [ ] **A. Token and API**: migration (`page` type, `site_name`, `extension_tokens`, `append_watch_note`), token helpers + tests, `/api/ext/*` routes with token check and CORS + tests, Extension sheet on /watch.
+- [x] **A. Token and API**: migration (`page` type, `site_name`, `extension_tokens`, `append_watch_note`), token helpers + tests, `/api/ext/*` routes with token check and CORS + tests, Extension sheet on /watch.
 - [ ] **B. Extension shell**: `extension/` package, build, manifest, background API client, retry queue + tests, options for token, side panel showing the tab's item with Save.
 - [ ] **C. YouTube note box**: player button, `Alt+N`, pause, time pre-fill, append, resume, fullscreen; auto-save video on first note.
 - [ ] **D. Side panel notes + pages**: list-aware editor with autosave and compare-and-set, page capture with selection quote, Pages filter and page cards in /watch.

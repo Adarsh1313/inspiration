@@ -31,8 +31,14 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** Extension API: the route itself checks the scoped extension token (hashed in the database). */
+export function isExtensionRoute(pathname: string): boolean {
+  return pathname.startsWith("/api/ext/");
+}
+
 export function decideAccess({ pathname, hasSession, token, readToken }: AccessInput): AccessDecision {
   if (PUBLIC_PATHS.has(pathname)) return { type: "allow" };
+  if (isExtensionRoute(pathname)) return { type: "allow" };
   if (hasSession) return { type: "allow" };
 
   if (isMachineRoute(pathname)) {

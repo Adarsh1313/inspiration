@@ -694,3 +694,18 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .send-empty { color: var(--ink-faint); }
 .send-actions { justify-content: flex-end; gap: var(--space-2); }
 .send-actions .btn { margin-top: 0; display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Watch: hub extension tokens */
+.watch-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.ext-link { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); margin-top: var(--space-2); padding: 0; border: 0; background: transparent; font-size: var(--text-sm); color: var(--ink-muted); }
+.ext-link:hover { color: var(--ink); }
+.ext-create { justify-self: start; margin-top: 0; }
+.ext-fresh { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.ext-fresh .btn { margin-top: 0; display: inline-flex; align-items: center; gap: var(--space-2); }
+.ext-fresh .hint { grid-column: 1 / -1; margin: 0; }
+.ext-token { overflow-wrap: anywhere; padding: var(--space-2) var(--space-3); background: var(--surface-sunken); border-radius: var(--radius-sm); font-size: var(--text-xs); }
+.ext-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ext-list li { display: flex; align-items: baseline; gap: var(--space-3); font-size: var(--text-sm); }
+.ext-list li[data-revoked="true"] { color: var(--ink-faint); }
+.ext-meta { flex: 1; font-size: var(--text-xs); color: var(--ink-muted); }
+.ext-list .link.danger { padding: 0; border: 0; background: transparent; color: var(--danger); font-size: var(--text-xs); }

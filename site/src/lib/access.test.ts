@@ -54,6 +54,11 @@ describe("decideAccess", () => {
     expect(decideAccess({ ...base, pathname: "/api/capture", token: "s3cret" })).toEqual({ type: "unauthorized" });
   });
 
+  it("lets /api/ext through to the route, which checks the extension token itself", () => {
+    expect(decideAccess({ ...base, pathname: "/api/ext/items" })).toEqual({ type: "allow" });
+    expect(decideAccess({ ...base, pathname: "/api/extras" })).toEqual({ type: "unauthorized" });
+  });
+
   it("lets a session reach machine routes", () => {
     expect(decideAccess({ ...base, hasSession: true, pathname: "/api/refs.json" })).toEqual({ type: "allow" });
   });

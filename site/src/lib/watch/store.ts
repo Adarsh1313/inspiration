@@ -2,14 +2,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { signMedia } from "../cards-store";
 import { newestFirst, type WatchItem, type WatchSource } from "./notes";
 
-export const WATCH_COLUMNS = "id,source_url,source_type,title,author,duration_s,notes,rev,created_at,thumb_url,thumb_path";
+export const WATCH_COLUMNS = "id,source_url,source_type,title,author,site_name,duration_s,notes,rev,created_at,thumb_url,thumb_path";
 
-export type WatchRow = Omit<WatchItem, "thumb"> & { thumb_url: string | null; thumb_path: string | null };
+export type WatchRow = Omit<WatchItem, "thumb"> & { thumb_url: string | null; thumb_path: string | null; site_name?: string | null };
 
 /** A displayable image for a row: YouTube's own URL, or a signed URL for a stored image. */
 export function toItem(row: WatchRow, signed: Map<string, string>): WatchItem {
-  const { thumb_url, thumb_path, ...rest } = row;
-  return { ...rest, thumb: thumb_url ?? (thumb_path ? (signed.get(thumb_path) ?? null) : null) };
+  const { thumb_url, thumb_path, site_name, ...rest } = row;
+  // Pages have no author; their site name stands in.
+  return { ...rest, author: rest.author ?? site_name ?? null, thumb: thumb_url ?? (thumb_path ? (signed.get(thumb_path) ?? null) : null) };
 }
 
 /** Every item, newest first, with thumbnails ready to show. */

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { hashToken, newToken } from "@/lib/ext-token";
 import { serverClient } from "@/lib/supabase";
 
 export type WatchActionResult = { ok: true } | { ok: false; error: string };
@@ -23,4 +24,27 @@ export async function deleteWatchItem(id: string): Promise<WatchActionResult> {
   }
   revalidatePath("/", "layout"); // the side nav shows the item count
   return { ok: true };
+}
+
+export type ExtensionToken = { id: string; name: string; created_at: string; last_used_at: string | null; revoked_at: string | null };
+
+export async function listExtensionTokens(): Promise<ExtensionToken[]> {
+  const supabase = await serverClient();
+  const { data } = await supabase.from("extension_tokens").select("id,name,created_at,last_used_at,revoked_at").order("created_at", { ascending: false });
+  return (data ?? []) as ExtensionToken[];
+}
+
+/** A new extension token. The plain token is returned once and never stored. */
+export async function createExtensionToken(name: string): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+  const token = newToken();
+  const supabase = await serverClient();
+  const { error } = await supabase.from("extension_tokens").insert({ name: name.trim().slice(0, 60) || "Chrome", token_hash: hashToken(token) });
+  if (error) return { ok: false, error: "Could not create a token." };
+  return { ok: true, token };
+}
+
+export async function revokeExtensionToken(id: string): Promise<WatchActionResult> {
+  const supabase = await serverClient();
+  const { error } = await supabase.from("extension_tokens").update({ revoked_at: new Date().toISOString() }).eq("id", id).is("revoked_at", null);
+  return error ? { ok: false, error: "Could not revoke that token." } : { ok: true };
 }
