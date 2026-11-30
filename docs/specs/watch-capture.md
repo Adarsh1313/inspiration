@@ -39,7 +39,7 @@ A hub Chrome extension (MV3) that writes to Watch notes.
 **Location and build**
 - New pnpm workspace package `extension/` at the repo root: MV3, TypeScript, built with esbuild to `extension/dist`, loaded unpacked. Copy resurface's build script, retry queue and YouTube page helpers; drop its topics, popup and digest code.
 - Entry points: `background.ts` (service worker: API client, retry queue, side panel wiring), `youtube.ts` (content script on `www.youtube.com/watch*`: player button, note box), `panel.ts` + `panel.html` (side panel), `selection.ts` (injected on save to read the selected text via `chrome.scripting`).
-- Permissions: `storage`, `sidePanel`, `activeTab`, `scripting`, `alarms`; host permission only for the hub origin (set at build time: production URL, or localhost with `--local`).
+- Permissions: `storage`, `sidePanel`, `activeTab`, `scripting`, `alarms`, `tabs`; host access is optional and requested only for the hub origin, which is entered once in the panel's Settings with the token (the production URL isn't recorded in the repo, and this also covers localhost).
 - Styling: the extension imports `design/tokens.css` at build time; no raw hex or px. The note box sits inside the YouTube player element so it stays visible in fullscreen.
 
 **Hub API (`site/src/app/api/ext/`)**
@@ -93,7 +93,7 @@ A hub Chrome extension (MV3) that writes to Watch notes.
 ## Progress
 
 - [x] **A. Token and API**: migration (`page` type, `site_name`, `extension_tokens`, `append_watch_note`), token helpers + tests, `/api/ext/*` routes with token check and CORS + tests, Extension sheet on /watch.
-- [ ] **B. Extension shell**: `extension/` package, build, manifest, background API client, retry queue + tests, options for token, side panel showing the tab's item with Save.
-- [ ] **C. YouTube note box**: player button, `Alt+N`, pause, time pre-fill, append, resume, fullscreen; auto-save video on first note.
-- [ ] **D. Side panel notes + pages**: list-aware editor with autosave and compare-and-set, page capture with selection quote, Pages filter and page cards in /watch.
+- [x] **B. Extension shell**: `extension/` package, build, manifest, background API client, retry queue + tests, options for token, side panel showing the tab's item with Save.
+- [x] **C. YouTube note box**: player button, `Alt+N`, pause, time pre-fill, append, resume, fullscreen; auto-save video on first note.
+- [x] **D. Side panel notes + pages**: list-aware editor with autosave and compare-and-set, page capture with selection quote, Pages filter and page cards in /watch.
 - [ ] **E. Ship**: DESIGN.md section, slop check, version bump, by-hand checks above, Watch notes slice D.

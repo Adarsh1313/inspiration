@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Hub",
+  "version": "0.1.0",
+  "description": "Take notes on videos and pages into your hub's Watch notes.",
+  "permissions": ["storage", "sidePanel", "activeTab", "scripting", "alarms", "tabs"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "action": { "default_title": "Hub notes" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["youtube.js"],
+      "css": ["youtube-style.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "_execute_action": { "description": "Open hub notes" }
+  }
+}

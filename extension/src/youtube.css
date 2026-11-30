@@ -1,0 +1,42 @@
+@import "../../design/tokens.css";
+
+/* YouTube sets the root font size to 10px, so rem-based hub tokens are scaled by 1.6 here to match the hub. */
+.hubx-box, .hubx-toast { --r: 1.6; }
+
+.hubx-box {
+  position: absolute; left: 50%; bottom: calc((var(--space-8) + var(--space-4)) * var(--r)); /* clear of the player controls */
+  z-index: 70;
+  transform: translateX(-50%);
+  width: min(calc(var(--dialog-w) * var(--r) * 0.6), calc(100% - var(--space-8) * var(--r)));
+  display: grid; gap: calc(var(--space-2) * var(--r));
+  padding: calc(var(--space-3) * var(--r)) calc(var(--space-4) * var(--r));
+  background: var(--surface); color: var(--ink);
+  border: var(--hairline) solid var(--line); border-radius: calc(var(--radius-lg) * var(--r));
+  box-shadow: var(--shadow-lift);
+  font-family: var(--font-sans); font-size: calc(var(--text-sm) * var(--r));
+  animation: hubx-in var(--dur-fast) var(--ease-out);
+}
+@keyframes hubx-in { from { opacity: 0; } }
+.hubx-label { color: var(--ink-muted); }
+.hubx-time { font-family: var(--font-mono); color: var(--ink); }
+.hubx-input {
+  width: 100%; box-sizing: border-box;
+  padding: calc(var(--space-2) * var(--r)) calc(var(--space-3) * var(--r));
+  background: var(--surface-sunken); color: var(--ink);
+  border: var(--hairline) solid var(--line-strong); border-radius: calc(var(--radius-md) * var(--r));
+  font: inherit; font-size: calc(var(--text-md) * var(--r));
+}
+.hubx-input:focus { outline: none; border-color: var(--accent); }
+.hubx-hint { color: var(--ink-faint); font-size: calc(var(--text-xs) * var(--r)); }
+
+.hubx-btn svg { width: 60%; height: 60%; display: block; margin: auto; color: currentColor; }
+
+.hubx-toast {
+  position: absolute; left: 50%; top: calc(var(--space-6) * var(--r)); z-index: 70;
+  transform: translateX(-50%);
+  padding: calc(var(--space-2) * var(--r)) calc(var(--space-3) * var(--r));
+  background: var(--surface); color: var(--ink);
+  border-radius: calc(var(--radius-md) * var(--r)); box-shadow: var(--shadow-lift);
+  font-family: var(--font-sans); font-size: calc(var(--text-sm) * var(--r));
+}
+.hubx-toast[data-kind="warn"] { color: var(--danger); }

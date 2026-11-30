@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hub notes</title>
+    <link rel="stylesheet" href="panel-style.css" />
+  </head>
+  <body>
+    <main class="panel">
+      <header class="panel-head">
+        <span class="panel-brand">Hub notes</span>
+        <button type="button" class="link" id="settings-btn">Settings</button>
+      </header>
+
+      <form id="settings" class="settings" hidden>
+        <label for="hub-url">Hub URL</label>
+        <input id="hub-url" class="input" type="url" placeholder="https://your-hub.vercel.app" required />
+        <label for="token">Extension token</label>
+        <input id="token" class="input mono" type="password" placeholder="hubx_…" autocomplete="off" required />
+        <p class="hint">Create one on /watch → Extension in the hub.</p>
+        <button type="submit" class="btn">Save settings</button>
+      </form>
+
+      <section id="page" class="page" hidden>
+        <p id="page-title" class="page-title"></p>
+        <p id="page-url" class="page-url mono"></p>
+        <button type="button" id="save" class="btn" hidden>Save to Watch notes</button>
+        <div id="editor-wrap" hidden>
+          <textarea id="editor" class="editor" spellcheck="true" placeholder="Notes… (12:34 links to that moment)"></textarea>
+          <a id="open-hub" class="link" target="_blank" rel="noopener">Open in hub</a>
+        </div>
+      </section>
+
+      <p id="status" class="status" role="status"></p>
+    </main>
+    <script src="panel.js"></script>
+  </body>
+</html>
