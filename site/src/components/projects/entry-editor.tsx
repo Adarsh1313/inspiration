@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { sendBlockToClaude } from "@/app/(app)/projects/actions";
 import { browserClient } from "@/lib/supabase-browser";
 import { todayIST, type Entry } from "@/lib/projects/day-blocks";
 import { onLoad, onRemote, onSaveResult, type NotepadState } from "@/lib/notepad-sync";
@@ -47,6 +49,32 @@ export function EntryEditor({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const saving = useRef(false);
+  const router = useRouter();
+  const [sending, setSending] = useState<"closed" | "open" | "busy" | "sent">("closed");
+  const [ask, setAsk] = useState("");
+  const [sendError, setSendError] = useState<string | null>(null);
+
+  /** Queue today's notes for Claude: save any pending text first, so Claude gets exactly what is on screen. */
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (sending === "busy") return;
+    setSending("busy");
+    clearTimeout(timer.current);
+    await save();
+    const id = latest.current.id;
+    if (!id || latest.current.dirty) {
+      setSending("open");
+      return setSendError("Couldn't save the notes yet. Try again in a moment.");
+    }
+    const r = await sendBlockToClaude(id, ask);
+    if (!r.ok) {
+      setSending("open");
+      return setSendError(r.error);
+    }
+    setSendError(null);
+    setSending("sent");
+    router.refresh(); // the Claude queue picks it up
+  }
 
   const set = useCallback((next: Latest) => {
     latest.current = next;
@@ -170,9 +198,27 @@ export function EntryEditor({
         aria-label={`${name} notes for today`}
         spellCheck
       />
-      <span className="pe-status mono" aria-live="polite" data-status={status}>
-        {status === "saving" ? "Saving…" : status === "offline" ? "Offline, kept on this device" : text.trim() ? "Saved" : ""}
-      </span>
+      <div className="row pe-foot">
+        <span className="pe-status mono" aria-live="polite" data-status={status}>
+          {status === "saving" ? "Saving…" : status === "offline" ? "Offline, kept on this device" : text.trim() ? "Saved" : ""}
+        </span>
+        {text.trim() && sending !== "open" && sending !== "busy" && (
+          <button type="button" className="link" disabled={sending === "sent"} onClick={() => { setAsk(""); setSendError(null); setSending("open"); }}>
+            {sending === "sent" ? "Sent to Claude" : "Send to Claude"}
+          </button>
+        )}
+      </div>
+      {(sending === "open" || sending === "busy") && (
+        <form className="pblock-confirm" aria-label={`Send ${name} notes to Claude`} onSubmit={(e) => void send(e)}>
+          <p>Queue today&apos;s notes for Claude. Nothing runs until you approve it in the Claude queue.</p>
+          <input className="input" value={ask} maxLength={500} placeholder="Ask (optional): what should Claude do?" aria-label="Ask" onChange={(e) => setAsk(e.target.value)} autoFocus />
+          <div className="row">
+            <button type="submit" className="btn bar-btn" disabled={sending === "busy"}>{sending === "busy" ? "Sending…" : "Send"}</button>
+            <button type="button" className="btn secondary bar-btn" onClick={() => setSending("closed")}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {sendError && <p className="error" role="alert">{sendError}</p>}
     </div>
   );
 }
