@@ -46,7 +46,7 @@ function toast(text: string, kind: "ok" | "warn" = "ok") {
   setTimeout(() => el.remove(), 3000);
 }
 
-// ---- Nudge: once per video, after a minute of playback, if the video has no notes yet ----
+// ---- Nudge: once per video, after a few seconds of playback, unless the video already has notes ----
 const DISMISS_KEY = "hubx-nudge-off";
 const NUDGE_ID = "hubx-nudge";
 let nudge: NudgeState & { vid: string | null; last: number } = { vid: null, playedS: 0, shown: false, dismissed: false, noted: false, hasNotes: null, last: 0 };
@@ -67,7 +67,7 @@ function resetNudge() {
   chrome.runtime
     .sendMessage({ type: "getItem", url: meta().url })
     .then((r: ApiResult<{ item: Item }>) => {
-      if (nudge.vid === v) nudge.hasNotes = r.ok ? !!r.data.item.notes?.trim() : false;
+      if (nudge.vid === v) nudge.hasNotes = !!r?.ok && !!r.data?.item?.notes?.trim();
     })
     .catch(() => undefined);
 }

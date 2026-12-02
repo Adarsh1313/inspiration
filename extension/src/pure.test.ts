@@ -4,11 +4,11 @@ import { formatTime } from "./timecode";
 import { shouldNudge } from "./nudge";
 
 describe("shouldNudge", () => {
-  const base = { playedS: 61, shown: false, dismissed: false, noted: false, hasNotes: false };
-  it("nudges after a minute of playback on a video with no notes", () => expect(shouldNudge(base)).toBe(true));
-  it("waits for a minute of real playback", () => expect(shouldNudge({ ...base, playedS: 30 })).toBe(false));
-  it("stays quiet once shown, dismissed, noted, or when notes exist or are unknown", () => {
-    for (const s of [{ shown: true }, { dismissed: true }, { noted: true }, { hasNotes: true }, { hasNotes: null }]) expect(shouldNudge({ ...base, ...s })).toBe(false);
+  const base = { playedS: 9, shown: false, dismissed: false, noted: false, hasNotes: false };
+  it("nudges after a few seconds of playback on a video with no notes", () => expect(shouldNudge(base)).toBe(true));
+  it("waits for a few seconds of real playback", () => expect(shouldNudge({ ...base, playedS: 4 })).toBe(false));
+  it("stays quiet once shown, dismissed, noted, or when notes exist", () => {
+    for (const s of [{ shown: true }, { dismissed: true }, { noted: true }, { hasNotes: true }]) expect(shouldNudge({ ...base, ...s })).toBe(false);
   });
 });
 
