@@ -156,7 +156,21 @@ export function csvRowsToImport(table: string[][], opts: { reachedOut?: boolean 
 }
 
 /** Roles a Find step returned. Anything malformed is dropped, never written. */
-export type FoundRole = { company: string; role: string; url: string; source: string; fit: "high" | "medium" | "low"; fit_note: string; jd_text?: string; yc?: boolean };
+export type FoundRole = { company: string; role: string; url: string; source: string; fit: "high" | "medium" | "low"; fit_note: string; jd_text?: string; yc?: boolean; years_asked?: string | null };
+
+/** Years asked, as the JD states it. Returns the label for the chip and whether it is a stretch (the top of the range is 3+). */
+export function yearsInfo(raw: string | null | undefined): { label: string; stretch: boolean } | null {
+  const t = (raw ?? "").trim().toLowerCase();
+  if (!t) return null;
+  if (/fresh|entry|early|graduate|no experience/.test(t)) return { label: "Freshers", stretch: false };
+  const nums = [...t.matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+  if (!nums.length) return null;
+  const lo = Math.min(...nums);
+  const hi = Math.max(...nums);
+  const plus = /\+|more|above|min/.test(t) && nums.length === 1;
+  const label = plus ? `${lo}+ yrs` : lo === hi ? `${lo} ${lo === 1 ? "yr" : "yrs"}` : `${lo}–${hi} yrs`;
+  return { label, stretch: hi >= 3 || plus };
+}
 
 export function parseFoundRoles(raw: unknown): FoundRole[] {
   const list = Array.isArray(raw) ? raw : Array.isArray((raw as { roles?: unknown })?.roles) ? (raw as { roles: unknown[] }).roles : [];
@@ -174,6 +188,7 @@ export function parseFoundRoles(raw: unknown): FoundRole[] {
       fit_note: typeof r.fit_note === "string" ? r.fit_note.slice(0, 500) : "",
       jd_text: typeof r.jd_text === "string" ? r.jd_text.slice(0, 20000) : undefined,
       yc: r.yc === true,
+      years_asked: typeof r.years_asked === "string" ? r.years_asked.trim().slice(0, 30) || null : null,
     }];
   });
 }

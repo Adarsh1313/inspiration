@@ -1,13 +1,15 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ExternalLink, Play, Send, Settings, X } from "lucide-react";
 import {
   addContact, createAgentToken, listAgentTokens, queueRun, revokeAgentToken, sendNow, setStage, triageRole, uploadResume, type AgentToken,
 } from "@/app/(app)/jobs/actions";
 import { formatDate } from "@/lib/format";
-import { RUN_LABEL, STAGES, STAGE_LABEL, type RunKind, type Stage } from "@/lib/jobs/pipeline";
+import { useJobsTab } from "@/components/jobs/jobs-tabs";
+import { jdBlocks } from "@/lib/jobs/jd";
+import { RUN_LABEL, STAGES, STAGE_LABEL, yearsInfo, type RunKind, type Stage } from "@/lib/jobs/pipeline";
 import type { Company, Contact, Draft, Role, Run } from "@/lib/jobs/store";
 
 /** Runs a server action, refreshes the page on success, and returns its error (if any) for display. */
@@ -34,39 +36,132 @@ function Jd({ text }: { text: string | null }) {
   );
 }
 
+function YearsChip({ years }: { years: string | null }) {
+  const y = yearsInfo(years);
+  if (!y) return <span className="chip jyears" data-state="unknown">Years not stated</span>;
+  return <span className="chip jyears" data-state={y.stretch ? "stretch" : "fit"}>{y.label}{y.stretch ? " · Stretch" : ""}</span>;
+}
+
+function JdBody({ text }: { text: string | null }) {
+  const blocks = jdBlocks(text);
+  if (!blocks.length) return <p className="hint">No description saved for this role.</p>;
+  return (
+    <div className="jd-read">
+      {blocks.map((b, i) =>
+        b.kind === "p" ? <p key={i}>{b.text}</p> : <ul key={i}>{b.items.map((t, j) => <li key={j}>{t}</li>)}</ul>,
+      )}
+    </div>
+  );
+}
+
+/** Inbox: a compact list; Enter or a click opens the role in a right-side drawer. J/K move, Y/N decide. */
 export function Inbox({ roles }: { roles: Role[] }) {
   const { act, pending, error } = useAct();
+  const tab = useJobsTab();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [cursor, setCursor] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const idx = Math.min(cursor, Math.max(roles.length - 1, 0));
+  const open = roles.find((r) => r.id === openId) ?? null;
+
+  const decide = (id: string, d: "yes" | "no") => {
+    const at = roles.findIndex((r) => r.id === id);
+    const next = roles[at + 1] ?? roles[at - 1] ?? null;
+    act(() => triageRole(id, d));
+    setOpenId(next && openId ? next.id : null);
+    if (!next) dialog.current?.close();
+  };
+
+  useEffect(() => {
+    const dlg = dialog.current;
+    if (!dlg) return;
+    if (open && !dlg.open) dlg.showModal();
+    if (!open && dlg.open) dlg.close();
+  }, [open]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, select, [contenteditable]")) return;
+      if (tab !== "inbox") return;
+      const cur = open ?? roles[idx];
+      if (!cur) return;
+      const k = e.key.toLowerCase();
+      if (k === "j" || k === "k") {
+        e.preventDefault();
+        const n = Math.min(Math.max(idx + (k === "j" ? 1 : -1), 0), roles.length - 1);
+        setCursor(n);
+        if (open) setOpenId(roles[n].id);
+        document.getElementById(`role-${roles[n].id}`)?.scrollIntoView({ block: "nearest" });
+      } else if (k === "y" || k === "n") {
+        if (!pending) decide(cur.id, k === "y" ? "yes" : "no");
+      } else if (k === "enter" && !open && !t?.closest("a, button")) {
+        setOpenId(cur.id);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   if (roles.length === 0) return <div className="placeholder">Inbox zero. Press Find jobs on the Runs tab, or save a role from the extension.</div>;
   return (
     <>
       {error && <p className="error" role="alert">{error}</p>}
+      <p className="hint jkeys mono">J / K move · Enter open · Y yes · N no</p>
       <ul className="jlist">
-        {roles.map((r) => (
-          <li key={r.id} className="jrow">
-            <div className="jrow-main">
-              <p className="jrow-title">
-                <strong>{r.company}</strong> · {r.role}
-                {r.source_url && (
-                  <a className="link" href={r.source_url} target="_blank" rel="noopener noreferrer" aria-label="Open the posting">
-                    <ExternalLink size={12} strokeWidth={1.5} />
-                  </a>
-                )}
-              </p>
-              <p className="jrow-meta mono">{r.source} · {r.fit ?? "?"} fit · {formatDate(r.found_at)}</p>
-              {r.fit_note && <p className="jrow-note">{r.fit_note}</p>}
-              <Jd text={r.jd_text} />
-            </div>
+        {roles.map((r, i) => (
+          <li key={r.id} id={`role-${r.id}`} className="jrow jrow-inbox" data-active={i === idx || undefined}>
+            <button type="button" className="jrow-open" onClick={() => { setCursor(i); setOpenId(r.id); }}>
+              <span className="jrow-title"><strong>{r.company}</strong> · {r.role}</span>
+              <span className="jrow-meta mono">{r.source} · {r.fit ?? "?"} fit · {formatDate(r.found_at)}</span>
+            </button>
+            <YearsChip years={r.years_asked} />
             <div className="jrow-actions">
-              <button type="button" className="btn" disabled={pending} onClick={() => act(() => triageRole(r.id, "yes"))}>
+              <button type="button" className="btn" disabled={pending} onClick={() => decide(r.id, "yes")}>
                 <Check size={14} strokeWidth={1.5} /> Yes
               </button>
-              <button type="button" className="btn secondary" disabled={pending} onClick={() => act(() => triageRole(r.id, "no"))}>
+              <button type="button" className="btn secondary" disabled={pending} onClick={() => decide(r.id, "no")}>
                 <X size={14} strokeWidth={1.5} /> No
               </button>
             </div>
           </li>
         ))}
       </ul>
+      <dialog
+        ref={dialog}
+        className="drawer"
+        aria-label={open ? `${open.company} · ${open.role}` : "Role"}
+        onClose={() => setOpenId(null)}
+        onClick={(e) => e.target === dialog.current && setOpenId(null)}
+      >
+        {open && (
+          <div className="drawer-body">
+            <div className="drawer-head">
+              <div>
+                <h2 className="drawer-title">{open.role}</h2>
+                <p className="drawer-sub">{open.company}</p>
+              </div>
+              <button type="button" className="icon-btn" aria-label="Close" onClick={() => setOpenId(null)}><X size={16} strokeWidth={1.5} /></button>
+            </div>
+            <div className="drawer-chips">
+              <YearsChip years={open.years_asked} />
+              <span className="chip">{open.fit ?? "?"} fit</span>
+              <span className="chip mono">{open.source}</span>
+            </div>
+            {open.fit_note && <p className="jrow-note">{open.fit_note}</p>}
+            {open.source_url && (
+              <a className="link drawer-apply" href={open.source_url} target="_blank" rel="noopener noreferrer">
+                Open the posting <ExternalLink size={12} strokeWidth={1.5} />
+              </a>
+            )}
+            <JdBody text={open.jd_text} />
+            <div className="drawer-foot">
+              <button type="button" className="btn" disabled={pending} onClick={() => decide(open.id, "yes")}><Check size={14} strokeWidth={1.5} /> Yes</button>
+              <button type="button" className="btn secondary" disabled={pending} onClick={() => decide(open.id, "no")}><X size={14} strokeWidth={1.5} /> No</button>
+            </div>
+          </div>
+        )}
+      </dialog>
     </>
   );
 }

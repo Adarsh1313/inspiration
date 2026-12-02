@@ -14,6 +14,7 @@ export type Role = {
   fit: "high" | "medium" | "low" | null;
   fit_note: string | null;
   jd_text: string | null;
+  years_asked: string | null;
   triage: "new" | "yes" | "no";
   stage: Stage;
   found_at: string;
@@ -21,7 +22,7 @@ export type Role = {
 export type Draft = { id: string; job_id: string | null; contact_id: string | null; subject: string; status: string; gmail_url: string | null; created_at: string };
 export type Run = { id: string; kind: string; status: string; trigger: string; log: string; created_at: string; started_at: string | null; finished_at: string | null };
 
-export const ROLE_COLUMNS = "id,company_id,company,role,source_url,source,fit,fit_note,jd_text,triage,stage,found_at";
+export const ROLE_COLUMNS = "id,company_id,company,role,source_url,source,fit,fit_note,jd_text,years_asked,triage,stage,found_at";
 
 /** Find or create a company by its key, adding the source. */
 export async function upsertCompany(db: SupabaseClient, name: string, source: string, yc = false): Promise<string> {
@@ -58,6 +59,7 @@ export async function addFoundRole(db: SupabaseClient, r: FoundRole, opts: { tri
       fit: r.fit,
       fit_note: r.fit_note || null,
       jd_text: r.jd_text ?? null,
+      years_asked: r.years_asked ?? null,
       triage: opts.triage ?? "new",
       stage: "people",
     })
