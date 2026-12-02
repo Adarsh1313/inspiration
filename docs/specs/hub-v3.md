@@ -17,6 +17,15 @@ Pipeline map (editable whiteboard): https://claude.ai/artifact/FMcQigS8WJ4fRKaCe
 - **Shortcuts:** one `?` key and an info button in the top bar open a shortcuts sheet. Watch notes show their own shortcuts inline under the note box.
 - **Speed after the region fix:** client tabs on /jobs (switch views without a server round trip), and pages read only the columns they show.
 
+### Command center (new page, /command, first in the nav)
+- One screen that answers "what needs me, and what is running on its own?" across every page.
+- One row per area, in this order: Jobs (Inbox, Pipeline, Runs), Cold email, Today, Projects, Design, Watch, Thoughts, Notepad.
+- Each row shows the area's pipeline as small steps (e.g. Jobs: Find → Inbox → People → Drafts → Send → Nudge). A step with something waiting carries a count and a CTA ("Approve 3 roles", "Nudge 2 people", "Fix 5 health issues"). Clicking the CTA deep-links to the exact view (`/jobs?tab=inbox`, `/jobs/cold-email?filter=nudge`).
+- Two kinds of step, marked differently: **You** (manual action waiting) and **Auto** (an agent will do it; shows next run time or last result). Steps with nothing pending are quiet, so the eye lands on CTAs.
+- Urgency uses the same traffic light as nudges: yellow when an item has waited 2+ days, red at 5+.
+- An info button beside each area opens a short sheet: what the page is for, its 2–3 main use cases, its automations and when they run, and its shortcuts. Same content reachable from the page's own header, so it doubles as onboarding while the hub is new.
+- Data: one server read (`readCommandCenter`) doing parallel count queries in bom1; no list payloads. Counts reuse the same helpers each page uses so numbers never disagree (this also fixes the cold email 0).
+
 ### Today
 - Actions: stronger category colours (meet contrast on dark), calendar takes the full width when no day is open; the day panel is an overlay that closes on outside click / Esc instead of staying open.
 - Brief: items that repeat for 2+ days move to an **Ongoing** list under Past briefs (max 5 past briefs shown). The daily brief shows only what is new.
@@ -50,14 +59,20 @@ Pipeline map (editable whiteboard): https://claude.ai/artifact/FMcQigS8WJ4fRKaCe
 - Traffic light per note/group from request status: yellow = waiting on you, green = done, check it.
 - Cost: Haiku for routing and summaries is small; a Sonnet grill or build turn costs a slice of a Pro session each. Batch sends per group to keep it down.
 
-## Open questions
-1. Approving in the Inbox auto-runs people + drafts: OK to spend a run on every Yes, or batch Yeses nightly?
-2. Stretch roles (1–3 yrs): show in Inbox with a flag, or hide?
-3. Thoughts → Claude: which groups map to which folders (e.g. Teardowns → ?).
+## Settled (Adarsh: "I trust the proposed edits"; quality bar is design, performance and pipeline)
+1. Yes in the Inbox queues people + drafts; the runner batches all Yeses into one evening run (session usage stays low). A "Run now" CTA in the Command center starts it early.
+2. Stretch roles (1–3 yrs) show in the Inbox with a "Stretch" chip; 3+ yrs never reach it.
+3. Thoughts → Claude: a group maps to the hub project with the same name; an unmatched group asks once (picker) and remembers.
+
+## Quality bar (every slice)
+- Design: run the design-library skill first, follow design/DESIGN.md + tokens only, then my-motion / emil-design-eng review and `/impeccable polish`. Slop-indicators card last.
+- Performance: every page renders from bom1 with one parallel read; tabs and drawers are client-side; LCP under 2.5 s on 4G.
+- Pipeline: every automated step logs what it did to Runs and shows on the Command center.
 
 ## Progress
 - [x] Perf: region, proxy auth, loading state
 - [x] find-jobs: all sources, coverage, experience filter
+- [ ] Command center: /command page, pipeline rows with You / Auto steps, CTAs with deep links, traffic lights, info sheets per area
 - [ ] Jobs A: client tabs, Inbox drawer, years-asked chip
 - [ ] Jobs B: Pipeline by company, multi-person people-needed with role → skill
 - [ ] Jobs C: Runs detail (roles, coverage, cost), Companies as reach-out list
