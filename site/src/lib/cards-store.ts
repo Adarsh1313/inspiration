@@ -134,7 +134,7 @@ export async function readNavCounts(supabase: SupabaseClient): Promise<NavCounts
     supabase.from("job_postings").select("id", { count: "exact", head: true }),
     supabase.from("projects").select("id", { count: "exact", head: true }).is("archived_at", null),
     supabase.from("watch_items").select("id", { count: "exact", head: true }),
-    supabase.from("claude_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("claude_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "drafted"]),
   ]);
   const shelves = shelfCounts((cards.data ?? []) as Pick<GalleryCard, "shelf" | "status">[]);
   return {

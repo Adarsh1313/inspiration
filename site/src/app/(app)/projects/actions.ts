@@ -56,13 +56,14 @@ export async function reorderProjects(ids: string[]): Promise<ActionResult> {
 }
 
 /** Accepts `owner/name` or a GitHub URL, and a local dev address (`3000`, `localhost:3000`). Empty values clear them. */
-export async function setProjectLinks(id: string, repoInput: string, localInput: string): Promise<ActionResult & { repo?: string | null; local_url?: string | null }> {
+export async function setProjectLinks(id: string, repoInput: string, localInput: string, pathInput = ""): Promise<ActionResult & { repo?: string | null; local_url?: string | null; local_path?: string | null }> {
   const repo = repoInput.trim() === "" ? null : parseRepo(repoInput);
   if (repoInput.trim() !== "" && !repo) return { ok: false, error: "Use owner/name, like Adarsh1313/resurface." };
   const local_url = localInput.trim() === "" ? null : parseLocalUrl(localInput);
   if (localInput.trim() !== "" && !local_url) return { ok: false, error: "Use a local address like localhost:3000." };
-  const { error } = await (await serverClient()).from("projects").update({ repo, local_url }).eq("id", id);
-  return error ? FAIL : { ok: true, repo, local_url };
+  const local_path = pathInput.trim().replace(/["]/g, "") || null;
+  const { error } = await (await serverClient()).from("projects").update({ repo, local_url, local_path }).eq("id", id);
+  return error ? FAIL : { ok: true, repo, local_url, local_path };
 }
 
 /** Approve or reject a design pick. A reject reason joins the project's avoid list (deduped). */
@@ -93,10 +94,10 @@ export async function setWantsAvoid(id: string, wantsText: string, avoidText: st
 
 // ---- Claude queue (projects agent) ----
 
-const REQUEST_COLUMNS = "id,source,project_id,entry_id,ask,payload,status,issue_url,issue_number,created_at";
+const REQUEST_COLUMNS = "id,source,project_id,entry_id,ask,payload,status,issue_url,issue_number,created_at,draft_title,draft_body,draft_error";
 
 export async function setRequestProject(id: string, projectId: string | null): Promise<ActionResult> {
-  const { error } = await (await serverClient()).from("claude_requests").update({ project_id: projectId }).eq("id", id).eq("status", "pending");
+  const { error } = await (await serverClient()).from("claude_requests").update({ project_id: projectId }).eq("id", id).in("status", ["pending", "drafted"]);
   return error ? FAIL : { ok: true };
 }
 
@@ -106,7 +107,7 @@ export async function rejectRequest(id: string): Promise<ActionResult> {
     .from("claude_requests")
     .update({ status: "rejected", decided_at: new Date().toISOString() })
     .eq("id", id)
-    .eq("status", "pending");
+    .in("status", ["pending", "drafting", "drafted"]);
   if (error) return FAIL;
   await logAction(supabase, { category: "projects", kind: "reject", title: "Rejected a Claude request", ref_id: id });
   nav();
@@ -180,4 +181,18 @@ export async function requestPrStates(items: { id: string; repo: string; issue: 
   const out: Record<string, { state: PrState; url: string | null }> = {};
   await Promise.all(items.slice(0, 20).map(async (i) => (out[i.id] = await issuePrState(i.repo, i.issue, token))));
   return out;
+}
+
+/** Edit the drafted issue before approving it. */
+export async function saveDraft(id: string, title: string, body: string): Promise<ActionResult> {
+  if (!title.trim() || !body.trim()) return { ok: false, error: "A draft needs a title and a body." };
+  const { error } = await (await serverClient()).from("claude_requests").update({ draft_title: title.trim().slice(0, 100), draft_body: body.trim() }).eq("id", id).in("status", ["pending", "drafted"]);
+  return error ? FAIL : { ok: true };
+}
+
+/** Put a request back in line for drafting (after a failed draft or when the draft is not what you wanted). */
+export async function redraftRequest(id: string): Promise<ActionResult> {
+  const { error } = await (await serverClient()).from("claude_requests").update({ status: "pending", draft_title: null, draft_body: null, draft_error: null, claimed_by: null, lease_until: null }).eq("id", id).in("status", ["pending", "drafted", "drafting"]);
+  nav();
+  return error ? FAIL : { ok: true };
 }

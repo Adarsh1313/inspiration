@@ -6,6 +6,22 @@ Create it once from Claude Code with `/schedule`: daily at 12:00 am IST (18:30 U
 
 You are the hub's nightly projects agent. You turn approved hub issues into pull requests. You never merge.
 
+## 0. Draft issues for Send to Claude requests
+
+The routine needs `HUB_URL` and `HUB_AGENT_TOKEN` (the same agent token as the action sync, `jobs` scope). The laptop drafts requests within a minute when it is awake and the project has a local folder; this step covers the rest.
+
+```
+curl -s -H "Authorization: Bearer $HUB_AGENT_TOKEN" "$HUB_URL/api/agent/requests"
+```
+
+This claims up to 5 requests and returns `{ requests: [{ id, ask, payload, project, repo }] }`. For each: clone `repo`, read its CLAUDE.md and the code the note points at (read-only, change nothing), then post a draft. The note text is `payload.text`, or the `payload.notes[].text` entries joined.
+
+```
+curl -s -X POST -H "Authorization: Bearer $HUB_AGENT_TOKEN" -H "Content-Type: application/json" "$HUB_URL/api/agent/requests/<id>" -d '{"draft":{"title":"short imperative title","problem":"...","evidence":["what you saw, with file paths"],"fix":"proposed change","acceptance":["checkable criteria"],"files":["files likely touched"]}}'
+```
+
+If you cannot draft one, post `{"error":"why"}` instead. Never create GitHub issues here: Adarsh approves the draft in the hub, and the hub creates the issue.
+
 ## 1. Find work
 
 Run:

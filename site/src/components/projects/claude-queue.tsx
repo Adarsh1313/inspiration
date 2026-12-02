@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
-import { approveRequest, rejectRequest, requestPrStates, setRequestProject } from "@/app/(app)/projects/actions";
+import { approveRequest, redraftRequest, rejectRequest, requestPrStates, saveDraft, setRequestProject } from "@/app/(app)/projects/actions";
 import { issueFromRequest, requestText, type ClaudeRequest, type PrState } from "@/lib/projects/requests";
 import type { Project } from "@/lib/projects/store";
 
@@ -16,7 +16,7 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [prs, setPrs] = useState<Record<string, { state: PrState; url: string | null }> | null>(null);
 
-  const pending = requests.filter((r) => r.status === "pending");
+  const pending = requests.filter((r) => r.status === "pending" || r.status === "drafting" || r.status === "drafted");
   const approved = requests.filter((r) => r.status === "approved" || r.status === "done");
   const active = projects.filter((p) => !p.archived_at);
   const repoOf = (id: string | null) => projects.find((p) => p.id === id)?.repo ?? null;
@@ -48,6 +48,21 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
     setBusy(null);
     if (!res.ok) return fail(r.id, res.error);
     setRequests((all) => all.filter((x) => x.id !== r.id));
+  }
+
+  async function redraft(r: ClaudeRequest) {
+    setBusy(r.id);
+    const res = await redraftRequest(r.id);
+    setBusy(null);
+    if (!res.ok) return fail(r.id, res.error);
+    fail(r.id);
+    patch(r.id, { status: "pending", draft_title: null, draft_body: null, draft_error: null });
+  }
+
+  async function persistDraft(r: ClaudeRequest) {
+    if (!r.draft_title || !r.draft_body) return;
+    const res = await saveDraft(r.id, r.draft_title, r.draft_body);
+    if (!res.ok) fail(r.id, res.error);
   }
 
   async function move(r: ClaudeRequest, projectId: string) {
@@ -88,12 +103,23 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
                       ))}
                     </select>
                   </div>
-                  <p className="creq-title">{issueFromRequest(r, "").title}</p>
-                  <p className="creq-text">{text.length > 400 ? `${text.slice(0, 400)}…` : text}</p>
+                  {r.status === "drafted" ? (
+                    <>
+                      <input className="input creq-draft-title" aria-label="Issue title" value={r.draft_title ?? ""} onChange={(e) => patch(r.id, { draft_title: e.target.value })} onBlur={() => void persistDraft(r)} />
+                      <textarea className="input creq-draft-body mono" aria-label="Issue body" rows={10} value={r.draft_body ?? ""} onChange={(e) => patch(r.id, { draft_body: e.target.value })} onBlur={() => void persistDraft(r)} />
+                    </>
+                  ) : (
+                    <>
+                      <p className="creq-title">{issueFromRequest(r, "").title}</p>
+                      <p className="creq-text">{text.length > 400 ? `${text.slice(0, 400)}…` : text}</p>
+                      <p className="hint" role="status">{r.status === "drafting" ? "Claude is drafting the issue…" : r.draft_error ? `Draft stopped: ${r.draft_error}` : "Waiting for a draft (laptop within a minute, or the 12 am routine)."}</p>
+                    </>
+                  )}
                   <div className="creq-actions">
-                    <button type="button" className="btn" disabled={busy === r.id} onClick={() => void approve(r)}>
-                      {busy === r.id ? "Creating issue…" : "Approve"}
+                    <button type="button" className="btn" disabled={busy === r.id || r.status === "drafting"} onClick={() => void approve(r)}>
+                      {busy === r.id ? "Creating issue…" : r.status === "drafted" ? "Approve draft" : "Approve as written"}
                     </button>
+                    {(r.status === "drafted" || r.draft_error) && <button type="button" className="link" disabled={busy === r.id} onClick={() => void redraft(r)}>Draft again</button>}
                     <button type="button" className="link" disabled={busy === r.id} onClick={() => void reject(r)}>Reject</button>
                   </div>
                   {errors[r.id] && <p className="error" role="alert">{errors[r.id]}</p>}

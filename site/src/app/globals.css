@@ -898,3 +898,5 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .cc-step[data-urgency="late"] { border-left-color: var(--danger); }
 .cc-step-count { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .cc-step-note { font-size: var(--text-xs); color: var(--ink-faint); }
+.creq-draft-title { width: 100%; font-weight: var(--weight-medium); }
+.creq-draft-body { width: 100%; margin-top: var(--space-2); resize: vertical; font-size: var(--text-xs); line-height: var(--leading-body); }

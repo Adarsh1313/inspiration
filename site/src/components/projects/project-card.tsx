@@ -119,14 +119,15 @@ export function ProjectCard({
 function LinksForm({ project, onDone }: { project: Project; onDone: (patch?: Partial<Project>) => void }) {
   const [repo, setRepo] = useState(project.repo ?? "");
   const [local, setLocal] = useState(project.local_url ?? "");
+  const [path, setPath] = useState(project.local_path ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     start(async () => {
-      const r = await setProjectLinks(project.id, repo, local);
-      if (r.ok) onDone({ repo: r.repo ?? null, local_url: r.local_url ?? null });
+      const r = await setProjectLinks(project.id, repo, local, path);
+      if (r.ok) onDone({ repo: r.repo ?? null, local_url: r.local_url ?? null, local_path: r.local_path ?? null });
       else setError(r.error);
     });
   }

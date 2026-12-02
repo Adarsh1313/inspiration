@@ -9,7 +9,10 @@ export type ClaudeRequest = {
   entry_id: string | null;
   ask: string | null;
   payload: RequestPayload;
-  status: "pending" | "approved" | "rejected" | "done";
+  status: "pending" | "drafting" | "drafted" | "approved" | "rejected" | "done";
+  draft_title?: string | null;
+  draft_body?: string | null;
+  draft_error?: string | null;
   issue_url: string | null;
   issue_number: number | null;
   created_at: string;
@@ -30,7 +33,11 @@ function trimTitle(s: string): string {
 }
 
 /** Title: the ask, else the first non-empty line. Body: goal, quoted text and a footer. */
-export function issueFromRequest(r: Pick<ClaudeRequest, "ask" | "payload" | "source">, today: string): { title: string; body: string } {
+export function issueFromRequest(r: Pick<ClaudeRequest, "ask" | "payload" | "source"> & { draft_title?: string | null; draft_body?: string | null }, today: string): { title: string; body: string } {
+  if (r.draft_title && r.draft_body) return { title: r.draft_title, body: `${r.draft_body}
+
+---
+From Inspiration hub · ${today} · label `+"`"+AGENT_LABEL+"`"+`: the nightly routine opens a PR for this issue and never merges.` };
   const text = requestText(r);
   const first = text.split(/\r?\n/).find((l) => l.trim()) ?? "";
   const title = trimTitle(r.ask?.trim() || first) || "Hub request";

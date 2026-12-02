@@ -125,7 +125,7 @@ Pipeline map (editable whiteboard): https://claude.ai/artifact/FMcQigS8WJ4fRKaCe
 - [x] find-jobs: all sources, coverage, experience filter
 - [x] Foundations: R8 speed extras (staleTimes 30 s, targeted design revalidation; TTFB numbers still to measure on the deployed site, needs a signed-in session); R4 runner heartbeat, lease recovery, usage-limit wait, per-step status (migration 0021, applied)
 - [x] Command center: home page, pipeline rows with You / Auto steps, CTAs with deep links, traffic lights, info sheets, health row (R5), scoreboard (R6), brief built from the same read (R1) (UI not checked in the browser: needs a signed-in session)
-- [ ] Send to Claude pipeline (R3): lease, laptop Haiku draft, cloud fallback, approve draft → issue
+- [x] Send to Claude pipeline (R3): lease, laptop Haiku draft, cloud fallback, approve draft → issue (migration 0022 applied; set each project's local folder in its Links form; cloud routine reads `jobs`-scope token; the routine prompt in Claude must be re-pasted from docs/routines/projects-agent.md)
 - [ ] Jobs A: client tabs, Inbox drawer, years-asked chip
 - [ ] Jobs B: Pipeline by company, multi-person people-needed with role → skill
 - [ ] Jobs C: Runs detail (roles, coverage, cost), Companies as reach-out list

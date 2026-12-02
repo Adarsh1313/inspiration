@@ -10,6 +10,7 @@ import type pg from "pg";
 import { apolloBudget, parseFoundRoles, roleKey, shouldSchedule, companyKey, ycBatch, type FoundRole } from "../../site/src/lib/jobs/pipeline";
 import { cli, connect, repoRoot } from "./env";
 import { cliResult, extractJson, modelFor, parseContacts, parseDrafts, remainingSteps, stepPrompt, STALE_RUN_MINUTES, toolsFor, usageLimitRetry, type RunKind, type Step, type StepStatus } from "./runner-core";
+import { DRAFT_LEASE_MINUTES, draftPrompt, parseDraft } from "../../site/src/lib/projects/draft";
 import { S3MediaStore } from "./worker/media-store";
 
 type Run = { id: string; kind: RunKind; payload: Record<string, unknown>; steps: StepStatus };
@@ -174,6 +175,56 @@ const STEP: Record<Step, ((c: pg.Client, r: Run, m: "haiku" | "sonnet") => Promi
   "send-now": sendDraft,
 };
 
+/** Read-only Haiku session in a project folder: drafts the structured issue for a Send to Claude request. */
+function claudeIn(cwd: string, prompt: string): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const child = spawn("claude", ["-p", "--output-format", "json", "--model", "haiku", "--allowedTools", "Read,Grep,Glob"], { cwd, shell: process.platform === "win32", stdio: ["pipe", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    const timer = setTimeout(() => child.kill(), 5 * 60_000);
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      try {
+        const r = cliResult(out);
+        if (r.isError || code !== 0) return reject(new Error(`claude exited ${code}: ${(r.text || err).slice(0, 300)}`));
+        resolve(extractJson(r.text));
+      } catch (e) {
+        reject(new Error(`${e instanceof Error ? e.message : e} ${err.slice(0, 200)}`));
+      }
+    });
+    child.stdin.end(prompt);
+  });
+}
+
+/** Claim and draft pending Send to Claude requests whose project has a local_path. Others wait for the 12 am cloud routine. */
+async function draftRequests(client: pg.Client) {
+  for (let i = 0; i < 5; i++) {
+    const { rows } = await client.query<{ id: string; ask: string | null; payload: Record<string, unknown>; name: string; repo: string | null; local_path: string }>(
+      `update public.claude_requests c set status = 'drafting', claimed_by = 'laptop', lease_until = now() + make_interval(mins => $1), draft_error = null
+        from public.projects p
+       where c.id = (select r.id from public.claude_requests r join public.projects pr on pr.id = r.project_id
+                      where pr.local_path is not null and pr.repo is not null and r.draft_error is null and (r.status = 'pending' or (r.status = 'drafting' and r.lease_until < now()))
+                      order by r.created_at limit 1 for update of r skip locked)
+         and p.id = c.project_id
+       returning c.id, c.ask, c.payload, p.name, p.repo, p.local_path`,
+      [DRAFT_LEASE_MINUTES],
+    );
+    const r = rows[0];
+    if (!r) return;
+    try {
+      const draft = parseDraft(await claudeIn(r.local_path, draftPrompt({ ask: r.ask, payload: r.payload }, r.name)));
+      if (!draft) throw new Error("The draft had no title or problem.");
+      await client.query("update public.claude_requests set status = 'drafted', draft_title = $2, draft_body = $3, claimed_by = null, lease_until = null where id = $1", [r.id, draft.title, draft.body]);
+      console.log(`Drafted issue: ${draft.title}`);
+    } catch (e) {
+      await client.query("update public.claude_requests set status = 'pending', draft_error = $2, claimed_by = null, lease_until = null where id = $1", [r.id, (e instanceof Error ? e.message : String(e)).slice(0, 300)]);
+      return; // stop on a failure so it is not retried in a loop this tick
+    }
+  }
+}
+
 /** Tell the hub the laptop is alive (Command center shows "runner offline since ..." when this goes stale). */
 async function beat(client: pg.Client) {
   await client.query(
@@ -204,6 +255,7 @@ async function tick() {
   try {
     await beat(client);
     await recoverStale(client);
+    await draftRequests(client).catch((e) => console.error(`Draft stage: ${e instanceof Error ? e.message : e}`));
     const { rows } = await client.query<Run>(
       `update public.run_requests set status = 'running', started_at = now(), heartbeat_at = now(), retry_after = null
         where id = (select id from public.run_requests

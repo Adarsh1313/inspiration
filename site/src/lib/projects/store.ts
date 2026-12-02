@@ -8,6 +8,7 @@ export type Project = {
   name: string;
   repo: string | null;
   local_url: string | null;
+  local_path: string | null;
   colour: string;
   position: number;
   archived_at: string | null;
@@ -18,7 +19,7 @@ export type Project = {
 export type DesignPick = { id: string; project_id: string; card_slug: string; reason: string; status: "pending" | "approved" | "rejected"; title: string | null };
 export type ProjectEntry = Entry & { project_id: string };
 
-export const PROJECT_COLUMNS = "id,slug,name,repo,local_url,colour,position,archived_at,design_wants,design_avoid";
+export const PROJECT_COLUMNS = "id,slug,name,repo,local_url,local_path,colour,position,archived_at,design_wants,design_avoid";
 export const ENTRY_COLUMNS = "id,project_id,day,seq,text,rev,ticketed_at,issues";
 
 /** Every project (active and archived, in board order) with all their entries. */
@@ -48,9 +49,9 @@ export async function countActiveProjects(supabase: SupabaseClient): Promise<num
 
 /** Pending requests, plus the 30 most recent approved ones. */
 export async function readRequests(supabase: SupabaseClient): Promise<ClaudeRequest[]> {
-  const cols = "id,source,project_id,entry_id,ask,payload,status,issue_url,issue_number,created_at";
+  const cols = "id,source,project_id,entry_id,ask,payload,status,issue_url,issue_number,created_at,draft_title,draft_body,draft_error";
   const [pending, approved] = await Promise.all([
-    supabase.from("claude_requests").select(cols).eq("status", "pending").order("created_at"),
+    supabase.from("claude_requests").select(cols).in("status", ["pending", "drafting", "drafted"]).order("created_at"),
     supabase.from("claude_requests").select(cols).in("status", ["approved", "done"]).order("decided_at", { ascending: false }).limit(30),
   ]);
   return [...((pending.data ?? []) as ClaudeRequest[]), ...((approved.data ?? []) as ClaudeRequest[])];
