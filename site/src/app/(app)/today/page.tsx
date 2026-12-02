@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { BuildNowButton } from "@/components/today/build-now";
+import { DayOverlay } from "@/components/today/day-overlay";
 import { istDay, type BriefSection } from "@/lib/brief";
 import {
   CATEGORIES, CATEGORY_LABEL, STATUS_ORDER, addDays, chipsFor, dayTitle, groupDay, monthGrid, monthTitle, rangeFor, shiftMonth, weekDays,
@@ -49,16 +50,33 @@ async function BriefView({ supabase, today, pick, qs }: { supabase: Awaited<Retu
   const day = pick && DAY_RE.test(pick) ? pick : today;
   const [{ data: brief }, { data: history }] = await Promise.all([
     supabase.from("briefs").select("day,built_at,sections,emailed_at,email_error").eq("day", day).maybeSingle(),
-    supabase.from("briefs").select("day,emailed_at").order("day", { ascending: false }).limit(30),
+    supabase.from("briefs").select("day,emailed_at").order("day", { ascending: false }).limit(6),
   ]);
   const sections = (brief?.sections ?? []) as BriefSection[];
+  const isPast = day < today;
+  const queue = day === today ? await readQueueToday(supabase, today) : [];
+  const past = (history ?? []).filter((h) => h.day !== today).slice(0, 5);
   return (
-    <div className="today-brief">
-      <div>
+    <div className="today-brief" data-past={isPast}>
+      <div className="today-main">
         <div className="today-brief-head">
-          <h2 className="today-day">{dayTitle(day)}</h2>
+          <h2 className="today-day">{dayTitle(day)}{isPast && <span className="chip today-past">Past brief</span>}</h2>
           {day === today && <BuildNowButton />}
+          {isPast && <Link className="link" href={qs({ brief: undefined })}>Back to today</Link>}
         </div>
+        {queue.length > 0 && (
+          <section className="cq-strip" aria-label="What Claude did today">
+            <p className="dpicks-label">Claude today</p>
+            <ul>
+              {queue.map((q) => (
+                <li key={q.id}>
+                  <span className="cq-state" data-state={q.state}>{q.label}</span>
+                  <span>{q.text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {brief ? (
           <p className="hint">
             Built {formatDate(brief.built_at)}
@@ -86,11 +104,11 @@ async function BriefView({ supabase, today, pick, qs }: { supabase: Awaited<Retu
           </details>
         ))}
       </div>
-      {(history ?? []).length > 0 && (
+      {past.length > 0 && (
         <aside className="brief-history" aria-label="Past briefs">
           <p className="dpicks-label">Past briefs</p>
           <ul>
-            {(history ?? []).map((h) => (
+            {past.map((h) => (
               <li key={h.day as string}>
                 <Link className="link" href={qs({ brief: h.day as string })} aria-current={h.day === day ? "page" : undefined}>
                   {dayTitle(h.day as string)}
@@ -193,14 +211,10 @@ async function ActionsView({
       </div>
 
       {sel && (
-        <aside className="cal-panel" aria-label={dayTitle(sel)}>
-          <div className="send-head">
-            <h2 className="cal-title">{dayTitle(sel)}</h2>
-            <Link className="icon-btn" href={qs({ sel: undefined })} aria-label="Close"><X size={14} strokeWidth={1.5} /></Link>
-          </div>
+        <DayOverlay title={dayTitle(sel)} closeHref={qs({ sel: undefined })}>
           <Link className="link" href={`/today?view=brief&brief=${sel}`}>That day&apos;s brief</Link>
           <DayGroups events={onDay(sel)} />
-        </aside>
+        </DayOverlay>
       )}
     </div>
   );
@@ -234,4 +248,24 @@ function DayGroups({ events }: { events: CalEvent[] }) {
       ))}
     </div>
   );
+}
+
+const QUEUE_LABEL: Record<string, [string, "done" | "open"]> = {
+  pending: ["waiting", "open"], drafting: ["picked up", "open"], drafted: ["draft ready", "open"], approved: ["approved", "open"], rejected: ["dropped", "done"], done: ["done", "done"],
+};
+
+/** What agents did with Send to Claude today: one line each (the Haiku draft title when there is one). */
+async function readQueueToday(supabase: Awaited<ReturnType<typeof serverClient>>, today: string) {
+  const since = new Date(`${today}T00:00:00+05:30`).toISOString();
+  const { data } = await supabase
+    .from("claude_requests")
+    .select("id,status,ask,draft_title,payload,created_at,decided_at")
+    .or(`created_at.gte.${since},decided_at.gte.${since}`)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  return (data ?? []).map((r) => {
+    const [label, state] = QUEUE_LABEL[r.status as string] ?? [r.status as string, "open" as const];
+    const raw = (r.draft_title as string | null) ?? (r.ask as string | null) ?? ((r.payload as { text?: string } | null)?.text ?? "Request");
+    return { id: r.id as string, label, state, text: raw.replace(/\s+/g, " ").slice(0, 110) };
+  });
 }

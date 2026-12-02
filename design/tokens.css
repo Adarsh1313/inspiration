@@ -88,14 +88,15 @@
   --select-stroke: 0.125rem;
   --select-gap: 0.1875rem;
   --notice-hold: 4s; /* how long a status line stays before fading */
-  /* Today calendar: one fill per action category, reusing the note colours */
-  --cat-jobs: var(--note-blue);
-  --cat-cold-email: var(--note-apricot);
-  --cat-projects: var(--note-green);
-  --cat-design: var(--note-pink);
-  --cat-watch: var(--note-yellow);
-  --cat-thoughts: var(--note-grey);
+  /* Today calendar: one strong fill per action category (own tokens so chips stay distinct on dark) */
+  --cat-jobs: oklch(0.84 0.09 240);
+  --cat-cold-email: oklch(0.85 0.1 60);
+  --cat-projects: oklch(0.85 0.1 150);
+  --cat-design: oklch(0.85 0.09 10);
+  --cat-watch: oklch(0.88 0.11 95);
+  --cat-thoughts: oklch(0.84 0.07 300);
   --cat-runs: var(--pill);
+  --cat-ink: oklch(0.22 0.01 260);
   --pcard-h: 26rem;
   --drawer-w: 36rem;
   --font-hand: var(--font-kalam), "Segoe Print", "Bradley Hand", cursive;
@@ -144,6 +145,13 @@
     --note-grey: oklch(0.29 0.005 260);
     --note-apricot: oklch(0.34 0.05 60);
     --note-ink: oklch(0.93 0.01 260);
+    --cat-jobs: oklch(0.5 0.12 240);
+    --cat-cold-email: oklch(0.52 0.12 60);
+    --cat-projects: oklch(0.48 0.12 150);
+    --cat-design: oklch(0.5 0.12 10);
+    --cat-watch: oklch(0.52 0.11 95);
+    --cat-thoughts: oklch(0.48 0.1 300);
+    --cat-ink: oklch(0.97 0.01 260);
     --shadow-card: 0 0 0 var(--hairline) oklch(1 0 0 / 0.07);
     --shadow-lift: 0 0 0 var(--hairline) oklch(1 0 0 / 0.1), 0 12px 32px -16px oklch(0 0 0 / 0.6);
     color-scheme: dark;
@@ -172,6 +180,13 @@
   --note-grey: oklch(0.29 0.005 260);
   --note-apricot: oklch(0.34 0.05 60);
   --note-ink: oklch(0.93 0.01 260);
+  --cat-jobs: oklch(0.5 0.12 240);
+  --cat-cold-email: oklch(0.52 0.12 60);
+  --cat-projects: oklch(0.48 0.12 150);
+  --cat-design: oklch(0.5 0.12 10);
+  --cat-watch: oklch(0.52 0.11 95);
+  --cat-thoughts: oklch(0.48 0.1 300);
+  --cat-ink: oklch(0.97 0.01 260);
   --shadow-card: 0 0 0 var(--hairline) oklch(1 0 0 / 0.07);
   --shadow-lift: 0 0 0 var(--hairline) oklch(1 0 0 / 0.1), 0 12px 32px -16px oklch(0 0 0 / 0.6);
   color-scheme: dark;
