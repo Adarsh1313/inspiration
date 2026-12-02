@@ -4,15 +4,19 @@ import { PageHeader } from "@/components/page-header";
 import { AREA_INFO } from "@/lib/command-info";
 import { readCommandCenter, urgency, type Area, type CommandCenter, type Step } from "@/lib/command-center";
 import { serverClient } from "@/lib/supabase";
+import { readWeek } from "@/lib/week";
+import { WeekStrip } from "@/components/command/week-strip";
 
 export default async function CommandCenterPage() {
   const now = new Date();
-  const cc = await readCommandCenter(await serverClient(), now).catch(() => null);
+  const db = await serverClient();
+  const [cc, week] = await Promise.all([readCommandCenter(db, now).catch(() => null), readWeek(db, now).catch(() => null)]);
   if (!cc) return (<><PageHeader title="Command center" lede="What needs you, and what is running on its own." /><p className="error" role="alert">Could not load. Refresh in a moment.</p></>);
   return (
     <>
       <PageHeader title="Command center" lede="What needs you, and what is running on its own." />
       <Scoreboard cc={cc} />
+      {week && <WeekStrip days={week} />}
       <Health cc={cc} />
       <div className="cc-areas">{cc.areas.map((a) => <AreaRow key={a.id} area={a} />)}</div>
     </>

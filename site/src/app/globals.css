@@ -1032,3 +1032,27 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
   .jrow-inbox .jrow-actions { margin-left: auto; }
 }
 @media (max-width: 48rem) { .shortcuts-open { display: none; } }
+
+/* Command center week strip (components/command/week-strip.tsx) */
+.week { --week-col: 8.5rem; display: grid; gap: var(--space-2); margin-block: var(--space-4) var(--space-5); }
+.week-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.week-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(var(--week-col), 1fr)); gap: var(--space-1); }
+.week-day { display: grid; align-content: start; gap: var(--space-2); min-height: calc(var(--week-col) * 1.1); padding: var(--space-2); border-radius: var(--radius-md); background: var(--surface); }
+.week-day[data-past="true"] { opacity: 0.55; }
+.week-day[data-today="true"] { box-shadow: inset 0 0 0 var(--hairline) var(--accent); }
+.week-day-head { margin: 0; display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--ink-faint); }
+.week-day[data-today="true"] .week-day-head { color: var(--accent); }
+.week-events { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.week-event { width: 100%; display: grid; gap: 0; text-align: left; padding: var(--space-1) var(--space-2); border: 0; border-left: var(--space-1) solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted); font: inherit; font-size: var(--text-xs); cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out); }
+.week-event[data-kind="you"] { background: var(--pill); color: var(--ink); border-left-color: var(--accent); }
+.week-event[data-overdue="true"] { border-left-color: var(--danger); }
+.week-event:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (hover: hover) { .week-event:hover { background: var(--pill); color: var(--ink); } }
+.week-event-time { color: var(--ink-faint); }
+.week-event-title { overflow-wrap: anywhere; }
+.week-habit { margin: 0; font-size: var(--text-xs); color: var(--ink-faint); }
+.week-dialog { --dialog-w: 28rem; }
+.week-dialog-meta { margin: 0; display: flex; gap: var(--space-2); align-items: baseline; font-size: var(--text-xs); color: var(--ink-faint); }
+.week-dialog-meta .cc-step-kind[data-kind="you"] { color: var(--accent); }
+.week-dialog-what { margin: 0; color: var(--ink-muted); line-height: var(--leading-body); }
+@media (prefers-reduced-motion: reduce) { .week-event { transition: none; } }
