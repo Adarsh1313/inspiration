@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { NudgeButton } from "@/components/jobs/nudge-button";
 import { formatDate } from "@/lib/format";
-import { OUTREACH_FILTERS, filterOutreach, needsFollowUp, type Outreach, type OutreachFilter } from "@/lib/outreach";
+import { DEFAULT_OUTREACH_FILTER, OUTREACH_FILTERS, daysWaiting, filterOutreach, needsFollowUp, waitLevel, type Outreach, type OutreachFilter } from "@/lib/outreach";
 import { serverClient } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Cold email" };
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
   const { filter: raw } = await searchParams;
-  const filter: OutreachFilter = OUTREACH_FILTERS.some(([f]) => f === raw) ? (raw as OutreachFilter) : "follow-up";
+  const filter: OutreachFilter = OUTREACH_FILTERS.some(([f]) => f === raw) ? (raw as OutreachFilter) : DEFAULT_OUTREACH_FILTER;
   const supabase = await serverClient();
   const [{ data, error }, roles] = await Promise.all([
     supabase.from("outreach_emails").select("*").order("sent_at", { ascending: false }).limit(500),
@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
 
   return (
     <>
-      <PageHeader title="Cold email" lede="Every tracked email from the email-tracker, with opens and replies. Nudge queues a follow-up draft for tonight; nothing is sent for you." />
+      <PageHeader title="Cold email" lede="Emails tied to a role, with opens and replies. Nudge queues a follow-up draft for tonight; nothing is sent for you. Other threads sit under All." />
       {error && <p className="error" role="alert">Could not load outreach. Apply migration 0018, then refresh.</p>}
       <nav className="filter-row jtabs" aria-label="Filter">
         {OUTREACH_FILTERS.map(([f, label]) => (
@@ -41,7 +41,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
       ) : (
         <ul className="jlist">
           {shown.map((e) => (
-            <li key={e.id} className="jrow">
+            <li key={e.id} className="jrow jrow-wait" data-wait={e.replied || e.bounced ? "ok" : waitLevel(daysWaiting(e, now))}>
               <div className="jrow-main">
                 <p className="jrow-title">
                   <strong>{e.recipient_name || e.recipient}</strong>
@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
                 </p>
                 <p className="jrow-note">{e.subject || "(no subject)"}</p>
                 <p className="jrow-meta mono">
-                  sent {formatDate(e.sent_at)} · {e.opens} {e.opens === 1 ? "open" : "opens"}
+                  {!e.replied && !e.bounced && <>waiting {daysWaiting(e, now)} d · </>}sent {formatDate(e.sent_at)} · {e.opens} {e.opens === 1 ? "open" : "opens"}
                   {e.last_activity_at ? ` · last ${formatDate(e.last_activity_at)}` : ""}
                 </p>
                 {e.job_id && roleOf.get(e.job_id) && (

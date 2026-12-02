@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companyFromDomain, filterOutreach, matchOutreach, needsFollowUp, parseSummaries, stageFromOutreach, type Outreach } from "./outreach";
+import { companyFromDomain, daysWaiting, filterOutreach, nudgeList, waitLevel, matchOutreach, needsFollowUp, parseSummaries, stageFromOutreach, type Outreach } from "./outreach";
 
 const now = new Date("2026-12-05T10:00:00Z");
 const base: Outreach = {
@@ -57,5 +57,18 @@ describe("parseSummaries", () => {
     ] });
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ recipient: "asha@x.co", opens: 2, replied: true, bounced: false });
+  });
+});
+
+describe("nudge clock", () => {
+  it("counts days since the last sign of life and sets the light", () => {
+    expect(daysWaiting(base, now)).toBe(3);
+    expect(waitLevel(1)).toBe("ok");
+    expect(waitLevel(2)).toBe("warn");
+    expect(waitLevel(5)).toBe("late");
+  });
+  it("nudgeList only keeps role-linked threads that are due", () => {
+    const list = [base, { ...base, id: "2", job_id: "j1" }];
+    expect(nudgeList(list, now).map((e) => e.id)).toEqual(["2"]);
   });
 });

@@ -22,13 +22,15 @@ export type Outreach = {
 
 export type OutreachFilter = "follow-up" | "opened" | "unopened" | "replied" | "linked" | "all";
 export const OUTREACH_FILTERS: [OutreachFilter, string][] = [
+  ["linked", "Role emails"],
   ["follow-up", "Needs follow-up"],
   ["opened", "Opened"],
   ["unopened", "Not opened"],
   ["replied", "Replied"],
-  ["linked", "Linked to a role"],
   ["all", "All"],
 ];
+/** The view you land on: only threads tied to a role. Everything else sits behind a filter. */
+export const DEFAULT_OUTREACH_FILTER: OutreachFilter = "linked";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -37,6 +39,22 @@ export function needsFollowUp(e: Pick<Outreach, "first_open_at" | "last_activity
   if (e.replied || e.bounced || !e.first_open_at || e.nudge_status !== "none") return false;
   const last = new Date(e.last_activity_at ?? e.first_open_at ?? e.sent_at).getTime();
   return now.getTime() - last >= days * DAY;
+}
+
+/** Whole days since the last sign of life (open, activity or send). The nudge clock. */
+export function daysWaiting(e: Pick<Outreach, "first_open_at" | "last_activity_at" | "sent_at">, now: Date): number {
+  const last = new Date(e.last_activity_at ?? e.first_open_at ?? e.sent_at).getTime();
+  return Math.max(0, Math.floor((now.getTime() - last) / DAY));
+}
+
+/** Traffic light for a waiting thread: yellow at 2 days, red at 5 (same as the Command center). */
+export function waitLevel(days: number): "ok" | "warn" | "late" {
+  return days >= 5 ? "late" : days >= 2 ? "warn" : "ok";
+}
+
+/** The emails that need a nudge: tied to a role, opened, quiet for `days`, not nudged yet. One definition for the nav, the Command center and the page. */
+export function nudgeList<T extends Outreach>(list: T[], now: Date, days = 3): T[] {
+  return list.filter((e) => !!e.job_id && needsFollowUp(e, days, now));
 }
 
 export function filterOutreach<T extends Outreach>(list: T[], filter: OutreachFilter, now: Date, days = 3): T[] {

@@ -2,7 +2,7 @@
 // buildCommandCenter is pure (tested); readCommandCenter does the parallel count queries and feeds it.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currentHealth } from "./design-health";
-import { needsFollowUp, type Outreach } from "./outreach";
+import { nudgeList, type Outreach } from "./outreach";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -158,7 +158,7 @@ export async function readCommandCenter(db: SupabaseClient, now: Date): Promise<
     count(db.from("outreach_emails").select("id", head).eq("replied", true).gte("last_activity_at", week)),
   ]);
 
-  const emails = ((outreach.data ?? []) as Outreach[]).filter((e) => needsFollowUp(e, 3, now));
+  const emails = ((outreach.data ?? []) as Outreach[]).filter((e) => nudgeList([e], now).length > 0);
   const statuses = (runs.data ?? []) as { status: string }[];
   const log = (lastFind.data?.[0] as { log?: string } | undefined)?.log ?? "";
   const linkedin = /linkedin[^;\n]*(signed out|sign in|captcha|login)/i.exec(log);

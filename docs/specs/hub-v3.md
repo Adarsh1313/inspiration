@@ -130,7 +130,7 @@ Pipeline map (editable whiteboard): https://claude.ai/artifact/FMcQigS8WJ4fRKaCe
 - [x] Jobs B: Pipeline by company, several people per company each with a role (founder / HR / PM / other) that picks the email skill, mark reached out (migration 0024 applied; UI not checked in the browser)
 - [x] Jobs C: Runs detail (roles found linked, coverage table, Inbox adds, cost; session usage not exposed by the CLI so skipped), Companies as reach-out list (about line, YC batch, site; no LinkedIn). Migration 0025 applied; runner now stores run results + years_asked + about/site (UI not checked in the browser)
 - [x] Jobs D: Yes queues an `after-yes` run (find people → brief → draft Gmail drafts), 10-minute debounce shared by several Yeses; runner honours `not_before` (migration 0026 applied; you still approve and send)
-- [ ] Cold email: zero count, role-linked default, nudge age stripe
+- [x] Cold email: nav count was hard-coded 0, now the same nudge list as the Command center (role-linked, due); default view is role emails; waiting-days with yellow 2 d / red 5 d stripe (UI not checked in the browser; R9 linking rules and subject-drop for non-job threads left to the nightly sync)
 - [ ] Today: colours, full-width calendar, closing panel, dated past briefs, Ongoing list, Claude queue strip
 - [ ] Cross-cutting: 60-minute action rule, shortcuts sheet
 - [ ] Projects: UI pass, link labels and check, Send to Claude via Haiku session

@@ -956,3 +956,8 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .jcov thead th { color: var(--ink-faint); }
 .jcov tr[data-empty] td, .jcov tr[data-empty] th[scope="row"] { color: var(--ink-faint); }
 .jcomp .jrow-title .link { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-regular); }
+
+/* Cold email: the longer a thread waits, the louder its left stripe (yellow at 2 days, red at 5) */
+.jrow-wait { border-left-width: var(--space-1); }
+.jrow-wait[data-wait="warn"] { border-left-color: var(--warn); }
+.jrow-wait[data-wait="late"] { border-left-color: var(--danger); }

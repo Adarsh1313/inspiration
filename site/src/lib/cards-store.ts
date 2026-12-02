@@ -3,6 +3,7 @@ import { DuplicateKeyError, type CardStore, type Shelf } from "@hub/capture";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AgentCard } from "./agent-access";
 import { shelfCounts, type GalleryCard } from "./gallery";
+import { nudgeList, type Outreach } from "./outreach";
 import { serverClient } from "./supabase";
 
 type Client = Awaited<ReturnType<typeof serverClient>>;
@@ -124,17 +125,18 @@ export async function readCardPage(supabase: SupabaseClient, slug: string): Prom
   };
 }
 
-export type NavCounts = { design: number; shelves: Record<Shelf, number>; jobs: number; thoughts: number; projects: number; watch: number; claudePending: number };
+export type NavCounts = { design: number; shelves: Record<Shelf, number>; jobs: number; thoughts: number; projects: number; watch: number; claudePending: number; nudges: number };
 
 /** Counts for the side nav: one light query per area. Any failure counts as 0 so the shell never breaks. */
 export async function readNavCounts(supabase: SupabaseClient): Promise<NavCounts> {
-  const [cards, notes, jobs, projects, watch, pending] = await Promise.all([
+  const [cards, notes, jobs, projects, watch, pending, outreach] = await Promise.all([
     supabase.from("cards").select("shelf,status").neq("status", "archived"),
     supabase.from("notes").select("id", { count: "exact", head: true }).eq("status", "active"),
     supabase.from("job_postings").select("id", { count: "exact", head: true }),
     supabase.from("projects").select("id", { count: "exact", head: true }).is("archived_at", null),
     supabase.from("watch_items").select("id", { count: "exact", head: true }),
     supabase.from("claude_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "drafted"]),
+    supabase.from("outreach_emails").select("job_id,first_open_at,last_activity_at,sent_at,replied,bounced,nudge_status").not("job_id", "is", null).gte("sent_at", new Date(Date.now() - 60 * 86_400_000).toISOString()),
   ]);
   const shelves = shelfCounts((cards.data ?? []) as Pick<GalleryCard, "shelf" | "status">[]);
   return {
@@ -145,5 +147,6 @@ export async function readNavCounts(supabase: SupabaseClient): Promise<NavCounts
     projects: projects.count ?? 0,
     watch: watch.count ?? 0,
     claudePending: pending.count ?? 0,
+    nudges: nudgeList((outreach.data ?? []) as Outreach[], new Date()).length,
   };
 }
