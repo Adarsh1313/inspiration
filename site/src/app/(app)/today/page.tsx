@@ -10,6 +10,7 @@ import {
   type CalEvent, type CalMode, type Category,
 } from "@/lib/calendar";
 import { formatDate } from "@/lib/format";
+import { isSettled } from "@/lib/settled";
 import { serverClient } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Today" };
@@ -142,7 +143,13 @@ async function ActionsView({
   let q = supabase.from("action_events").select("id,at,day,category,title,status,url,detail").gte("day", from).lte("day", to).order("at");
   if (cat) q = q.eq("category", cat);
   const { data, error } = await q.limit(2000);
-  const events = (data ?? []) as CalEvent[];
+  // Day notes count as an action only once settled (R7): read from the entries themselves, not logged on every keystroke.
+  const nowDate = new Date();
+  const { data: entries } = !cat || cat === "projects" ? await supabase.from("project_entries").select("id,day,text,updated_at").gte("day", from).lte("day", to).limit(500) : { data: [] };
+  const noted: CalEvent[] = (entries ?? [])
+    .filter((e) => isSettled(e as { text: string; updated_at: string }, nowDate, e.day as string))
+    .map((e) => ({ id: `pe-${e.id}`, at: e.updated_at as string, day: e.day as string, category: "projects" as const, title: `Notes: ${String(e.text).replace(/\s+/g, " ").slice(0, 70)}`, status: "done" as const, url: "/projects", detail: null }));
+  const events = [...((data ?? []) as CalEvent[]), ...noted];
   const onDay = (d: string) => events.filter((e) => e.day === d);
 
   const month = day.slice(0, 7);

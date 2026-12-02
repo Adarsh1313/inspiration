@@ -132,7 +132,7 @@ Pipeline map (editable whiteboard): https://claude.ai/artifact/FMcQigS8WJ4fRKaCe
 - [x] Jobs D: Yes queues an `after-yes` run (find people → brief → draft Gmail drafts), 10-minute debounce shared by several Yeses; runner honours `not_before` (migration 0026 applied; you still approve and send)
 - [x] Cold email: nav count was hard-coded 0, now the same nudge list as the Command center (role-linked, due); default view is role emails; waiting-days with yellow 2 d / red 5 d stripe (UI not checked in the browser; R9 linking rules and subject-drop for non-job threads left to the nightly sync)
 - [x] Today: stronger category tokens (light + dark), full-width calendar with a day overlay (Esc / outside click / X), dated past briefs with a Past label (max 5), Claude queue strip; Ongoing list dropped per R1 (UI not checked in the browser)
-- [ ] Cross-cutting: 60-minute action rule, shortcuts sheet
+- [x] Cross-cutting: R7 `isSettled` (non-empty + 60 quiet minutes or day ended) wired to project day notes in the Today calendar (thought notes and watch notes have no updated_at yet, so they still log on send/save); shortcuts sheet on `?` and a top-bar button (UI not checked in the browser)
 - [ ] Projects: UI pass, link labels and check, Send to Claude via Haiku session
 - [ ] Design: filters and sidebar UX pass, health-check fixes
 - [ ] Thoughts: group → folder mapping, traffic lights

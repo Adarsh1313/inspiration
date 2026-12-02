@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Briefcase, LayoutDashboard, Sunrise, Lightbulb, Mail, Menu, KanbanSquare, NotebookPen, PlaySquare, Palette, X, type LucideIcon } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "./icons";
+import { ShortcutsSheet } from "./shortcuts-sheet";
 import { ThemeToggle } from "./theme-toggle";
 import type { NavCounts } from "@/lib/cards-store";
 import { isActive, navItems, shelfItems, showsShelves } from "./nav-items";
@@ -37,6 +38,7 @@ export function AppShell({ children, counts }: { children: React.ReactNode; coun
           <span className="version">v0.11.0</span>
         </div>
         <div className="topbar-right">
+          <ShortcutsSheet />
           <ThemeToggle />
           <a className="icon-btn" href="https://www.linkedin.com/in/adarsh-bharathwaj-942645203/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
             <LinkedinIcon />
