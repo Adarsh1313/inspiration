@@ -98,6 +98,7 @@
   --cat-runs: var(--pill);
   --cat-ink: oklch(0.22 0.01 260);
   --pcard-h: 26rem;
+  --step-min: 15rem;
   --drawer-w: 36rem;
   --font-hand: var(--font-kalam), "Segoe Print", "Bradley Hand", cursive;
   --shadow-note: 0 2px 3px oklch(0 0 0 / 0.1), 3px 6px 10px oklch(0 0 0 / 0.12);

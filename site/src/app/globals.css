@@ -697,6 +697,7 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .send-actions .btn { margin-top: 0; display: inline-flex; align-items: center; gap: var(--space-2); }
 
 /* Watch: hub extension tokens */
+.page-header { min-width: 0; }
 .watch-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
 .ext-link { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); margin-top: var(--space-2); padding: 0; border: 0; background: transparent; font-size: var(--text-sm); color: var(--ink-muted); }
 .ext-link:hover { color: var(--ink); }
@@ -897,8 +898,8 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .cc-info-body p { margin: 0 0 var(--space-2); }
 .cc-info-body ul { margin: 0 0 var(--space-2); padding-left: var(--space-4); }
 .cc-info-h { color: var(--ink); font-weight: var(--weight-medium); }
-.cc-steps { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.cc-step { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border-left: var(--space-1) solid transparent; font-size: var(--text-sm); color: var(--ink-faint); }
+.cc-steps { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--step-min), 1fr)); gap: var(--space-2); }
+.cc-step { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border-left: var(--space-1) solid transparent; font-size: var(--text-sm); color: var(--ink-faint); }
 .cc-step-kind { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-faint); }
 .cc-step[data-active="true"] { background: var(--pill); color: var(--ink); }
 .cc-step[data-active="true"][data-kind="you"] .cc-step-kind { color: var(--accent); }
@@ -1022,3 +1023,12 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 @media (hover: hover) {
   .jperson-toggle:hover, .creq-actions .link:hover, .wdrawer-done:hover, .job-details-btn:hover, .jd summary:hover { color: var(--ink); }
 }
+
+/* Phone: headers and Inbox rows wrap instead of squeezing or overflowing. */
+@media (max-width: 48rem) {
+  .watch-head { flex-wrap: wrap; }
+  .jrow-inbox { flex-wrap: wrap; }
+  .jrow-inbox .jrow-open { flex-basis: 100%; }
+  .jrow-inbox .jrow-actions { margin-left: auto; }
+}
+@media (max-width: 48rem) { .shortcuts-open { display: none; } }
