@@ -19,6 +19,8 @@ export type BriefData = {
   watchNotes: number;
   thoughtsAdded: number;
   yesterday: { category: string; status: string; title: string }[];
+  /** From the Command center read (R1). When set, "Needs you" shows its top items instead of repeating every pending list. */
+  waiting?: { text: string; href: string; ageDays: number | null }[];
 };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -59,6 +61,12 @@ export function buildBrief(d: BriefData): BriefSection[] {
     ...(byCat.size ? [{ text: [...byCat].map(([c, n]) => `${c} ${n}`).join(" · "), url: "/today?view=actions" }] : []),
     ...yFailed.map((e) => ({ text: `Failed: ${e.title}`, tone: "warn" as const, url: "/today?view=actions" })),
   ];
+
+  if (d.waiting) {
+    needs.length = 0;
+    for (const w of d.waiting) needs.push({ text: `${w.text}${w.ageDays ? ` (waiting ${plural(w.ageDays, "day")})` : ""}`, url: w.href, tone: (w.ageDays ?? 0) >= 2 ? "warn" : undefined });
+    if (d.waiting.length) needs.push({ text: "Everything else waiting is in the Command center", url: "/" });
+  }
 
   return [
     { id: "needs", title: "Needs you", items: needs, empty: "Nothing waiting on you." },

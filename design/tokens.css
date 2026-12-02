@@ -58,6 +58,7 @@
   --accent: oklch(0.55 0.15 255);
   --accent-ink: oklch(0.99 0 0);
   --danger: oklch(0.55 0.17 27);
+  --warn: oklch(0.72 0.15 85);   /* waited 2+ days */
   --topbar-bg: oklch(0.995 0 0 / 0.82);
   --scrim: oklch(0 0 0 / 0.2);
 
@@ -134,6 +135,7 @@
     --accent: oklch(0.72 0.13 255);
     --accent-ink: oklch(0.16 0.01 260);
     --danger: oklch(0.7 0.15 27);
+    --warn: oklch(0.82 0.14 90);
     --topbar-bg: oklch(0.155 0.004 260 / 0.82);
     --note-yellow: oklch(0.34 0.05 95);
     --note-pink: oklch(0.33 0.04 10);
@@ -161,6 +163,7 @@
   --accent: oklch(0.72 0.13 255);
   --accent-ink: oklch(0.16 0.01 260);
   --danger: oklch(0.7 0.15 27);
+    --warn: oklch(0.82 0.14 90);
   --topbar-bg: oklch(0.155 0.004 260 / 0.82);
   --note-yellow: oklch(0.34 0.05 95);
   --note-pink: oklch(0.33 0.04 10);

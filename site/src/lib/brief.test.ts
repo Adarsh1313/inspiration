@@ -48,3 +48,12 @@ describe("rendering", () => {
     expect(istDay(new Date("2026-12-04T18:00:00Z"))).toBe("2026-12-04");
   });
 });
+
+describe("buildBrief from the Command center read", () => {
+  it("shows only the top waiting items with their age, not every pending list", () => {
+    const s = buildBrief({ ...empty, pendingRequests: 4, waiting: [{ text: "Jobs: Approve 3 roles", href: "/jobs?tab=inbox", ageDays: 3 }] });
+    const needs = s.find((x) => x.id === "needs")!;
+    expect(needs.items[0]).toMatchObject({ text: "Jobs: Approve 3 roles (waiting 3 days)", tone: "warn" });
+    expect(needs.items.some((i) => i.text.includes("Claude request"))).toBe(false);
+  });
+});

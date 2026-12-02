@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Briefcase, Sunrise, Lightbulb, Mail, Menu, KanbanSquare, NotebookPen, PlaySquare, Palette, X, type LucideIcon } from "lucide-react";
+import { Briefcase, LayoutDashboard, Sunrise, Lightbulb, Mail, Menu, KanbanSquare, NotebookPen, PlaySquare, Palette, X, type LucideIcon } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "./icons";
 import { ThemeToggle } from "./theme-toggle";
 import type { NavCounts } from "@/lib/cards-store";
 import { isActive, navItems, shelfItems, showsShelves } from "./nav-items";
 
-const ICONS: Record<string, LucideIcon> = { today: Sunrise, design: Palette, jobs: Briefcase, email: Mail, thoughts: Lightbulb, notepad: NotebookPen, projects: KanbanSquare, watch: PlaySquare };
+const ICONS: Record<string, LucideIcon> = { command: LayoutDashboard, today: Sunrise, design: Palette, jobs: Briefcase, email: Mail, thoughts: Lightbulb, notepad: NotebookPen, projects: KanbanSquare, watch: PlaySquare };
 
 export function AppShell({ children, counts }: { children: React.ReactNode; counts: NavCounts }) {
   const pathname = usePathname();
@@ -33,7 +33,7 @@ export function AppShell({ children, counts }: { children: React.ReactNode; coun
           <button type="button" className="icon-btn menu-btn" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="sidenav" onClick={() => setOpen((v) => !v)}>
             {open ? <X size={16} strokeWidth={1.5} /> : <Menu size={16} strokeWidth={1.5} />}
           </button>
-          <Link href="/design" className="mark">inspiration</Link>
+          <Link href="/" className="mark">inspiration</Link>
           <span className="version">v0.11.0</span>
         </div>
         <div className="topbar-right">

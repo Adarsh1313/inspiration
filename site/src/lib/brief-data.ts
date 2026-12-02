@@ -1,6 +1,7 @@
 // Server-side: gather the brief's data snapshot (last 24 hours, plus what is waiting), then build, store and email it.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { briefHtml, briefText, buildBrief, istDay, type BriefData, type BriefSection } from "./brief";
+import { readCommandCenter, topWaiting } from "./command-center";
 import { currentHealth } from "./design-health";
 import { needsFollowUp, type Outreach } from "./outreach";
 
@@ -22,6 +23,7 @@ export async function gatherBrief(db: SupabaseClient, now: Date): Promise<BriefD
     db.from("action_events").select("category,status,title").eq("day", yesterday),
     currentHealth(db).catch(() => ({ ranAt: null, issues: [] })),
   ]);
+  const cc = await readCommandCenter(db, now).catch(() => null);
   const projectIds = [...new Set((picks.data ?? []).map((p) => p.project_id as string))];
   const { data: projects } = projectIds.length ? await db.from("projects").select("id,name").in("id", projectIds) : { data: [] };
   const projectName = new Map((projects ?? []).map((p) => [p.id as string, p.name as string]));
@@ -42,6 +44,7 @@ export async function gatherBrief(db: SupabaseClient, now: Date): Promise<BriefD
     watchNotes: watchNotes.count ?? 0,
     thoughtsAdded: thoughts.count ?? 0,
     yesterday: (events.data ?? []) as BriefData["yesterday"],
+    waiting: cc ? topWaiting(cc, 3) : undefined,
   };
 }
 
