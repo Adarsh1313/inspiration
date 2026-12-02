@@ -67,7 +67,7 @@ export async function addContact(companyId: string, input: string): Promise<JobA
 
 export async function queueRun(kind: RunKind, payload: Record<string, unknown> = {}): Promise<JobActionResult> {
   const supabase = await serverClient();
-  const { data: running } = await supabase.from("run_requests").select("id").eq("kind", kind).in("status", ["queued", "running"]).limit(1);
+  const { data: running } = await supabase.from("run_requests").select("id").eq("kind", kind).in("status", ["queued", "running", "waiting-limit"]).limit(1);
   if (running?.length) return { ok: false, error: `${RUN_LABEL[kind]} is already queued.` };
   const { error } = await supabase.from("run_requests").insert({ kind, payload, trigger: "manual" });
   if (error) return FAILED;

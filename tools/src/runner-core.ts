@@ -61,6 +61,30 @@ export function cliResult(stdout: string): { text: string; isError: boolean; cos
   return { text: out.result ?? "", isError: !!out.is_error, costUsd: typeof out.total_cost_usd === "number" ? out.total_cost_usd : null };
 }
 
+/** Pro usage limit hit? Returns when to retry (parsed "resets 3pm", else one hour out), or null if the error is something else. */
+export function usageLimitRetry(message: string, now: Date): Date | null {
+  if (!/usage limit|limit reached|out of (?:usage|messages)|rate limit/i.test(message)) return null;
+  const m = message.match(/resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+  if (m) {
+    let h = Number(m[1]) % 12;
+    if (m[3].toLowerCase() === "pm") h += 12;
+    const at = new Date(now);
+    at.setHours(h, Number(m[2] ?? 0), 0, 0);
+    if (at <= now) at.setDate(at.getDate() + 1);
+    return at;
+  }
+  return new Date(now.getTime() + 60 * 60_000);
+}
+
+export type StepStatus = Partial<Record<Step, "done" | "failed">>;
+
+/** Steps still to run: everything not already marked done (a retry resumes at the failed step). */
+export function remainingSteps(kind: RunKind, status: StepStatus): Step[] {
+  return stepsFor(kind).filter((s) => status[s] !== "done");
+}
+
+export const STALE_RUN_MINUTES = 45;
+
 export type FoundContact = { company_id: string; name: string; title?: string; linkedin_url?: string; email?: string; email_source?: "apollo" | "manual" };
 
 export function parseContacts(raw: unknown, companyIds: Set<string>): FoundContact[] {

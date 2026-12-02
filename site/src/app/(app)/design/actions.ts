@@ -12,7 +12,7 @@ async function update(slug: string, patch: Record<string, unknown>): Promise<Act
   const supabase = await serverClient();
   const { data, error } = await supabase.from("cards").update(patch).eq("slug", slug).select("slug");
   if (error || !data?.length) return FAILED;
-  revalidatePath("/", "layout");
+  revalidatePath("/design"); // edits never change the nav counts
   return { ok: true };
 }
 

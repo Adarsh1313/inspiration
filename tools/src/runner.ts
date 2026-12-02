@@ -9,10 +9,10 @@ import { join } from "node:path";
 import type pg from "pg";
 import { apolloBudget, parseFoundRoles, roleKey, shouldSchedule, companyKey, ycBatch, type FoundRole } from "../../site/src/lib/jobs/pipeline";
 import { cli, connect, repoRoot } from "./env";
-import { cliResult, extractJson, modelFor, parseContacts, parseDrafts, stepPrompt, stepsFor, toolsFor, type RunKind, type Step } from "./runner-core";
+import { cliResult, extractJson, modelFor, parseContacts, parseDrafts, remainingSteps, stepPrompt, STALE_RUN_MINUTES, toolsFor, usageLimitRetry, type RunKind, type Step, type StepStatus } from "./runner-core";
 import { S3MediaStore } from "./worker/media-store";
 
-type Run = { id: string; kind: RunKind; payload: Record<string, unknown> };
+type Run = { id: string; kind: RunKind; payload: Record<string, unknown>; steps: StepStatus };
 const STEP_TIMEOUT_MS = 25 * 60_000;
 
 function prompt(step: Step): string {
@@ -174,26 +174,75 @@ const STEP: Record<Step, ((c: pg.Client, r: Run, m: "haiku" | "sonnet") => Promi
   "send-now": sendDraft,
 };
 
+/** Tell the hub the laptop is alive (Command center shows "runner offline since ..." when this goes stale). */
+async function beat(client: pg.Client) {
+  await client.query(
+    "insert into public.hub_settings (key, value, updated_at) values ('runner_seen_at', to_jsonb(now()::text), now()) on conflict (key) do update set value = excluded.value, updated_at = now()",
+  );
+}
+
+/** A run left 'running' by a shutdown: requeue it once, then fail it with the reason. */
+async function recoverStale(client: pg.Client) {
+  const { rows } = await client.query<{ id: string; attempts: number }>(
+    `select id, attempts from public.run_requests
+      where status = 'running' and coalesce(heartbeat_at, started_at) < now() - make_interval(mins => $1)`,
+    [STALE_RUN_MINUTES],
+  );
+  for (const r of rows) {
+    if (r.attempts < 1) {
+      await client.query("update public.run_requests set status = 'queued', attempts = attempts + 1, heartbeat_at = null where id = $1", [r.id]);
+      await log(client, r.id, "Runner stopped mid-run (laptop shut down?). Requeued once.");
+    } else {
+      await client.query("update public.run_requests set status = 'failed', finished_at = now() where id = $1", [r.id]);
+      await log(client, r.id, "Failed: the runner stopped mid-run twice.");
+    }
+  }
+}
+
 async function tick() {
   const client = await connect();
   try {
+    await beat(client);
+    await recoverStale(client);
     const { rows } = await client.query<Run>(
-      `update public.run_requests set status = 'running', started_at = now()
-        where id = (select id from public.run_requests where status = 'queued' and kind <> 'nudge' order by created_at limit 1 for update skip locked)
-        returning id, kind, payload`,
+      `update public.run_requests set status = 'running', started_at = now(), heartbeat_at = now(), retry_after = null
+        where id = (select id from public.run_requests
+                     where (status = 'queued' or (status = 'waiting-limit' and retry_after <= now())) and kind <> 'nudge'
+                     order by created_at limit 1 for update skip locked)
+        returning id, kind, payload, steps`,
     );
     const run = rows[0];
     if (!run) return;
+    const pulse = setInterval(() => void client.query("update public.run_requests set heartbeat_at = now() where id = $1", [run.id]).catch(() => undefined), 60_000);
     const draftModel = await setting<"haiku" | "sonnet">(client, "draft_model", "haiku");
+    const done: StepStatus = { ...run.steps };
+    const save = () => client.query("update public.run_requests set steps = $2 where id = $1", [run.id, JSON.stringify(done)]);
+    let current: Step | null = null;
     try {
-      for (const step of stepsFor(run.kind)) await STEP[step]?.(client, run, draftModel);
+      for (const step of remainingSteps(run.kind, run.steps)) {
+        current = step;
+        await STEP[step]?.(client, run, draftModel);
+        done[step] = "done";
+        await save();
+      }
       await client.query("update public.run_requests set status = 'done', finished_at = now() where id = $1", [run.id]);
       await action(client, `${run.kind} finished`, "done");
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      await log(client, run.id, `Failed: ${msg}`);
-      await client.query("update public.run_requests set status = 'failed', finished_at = now() where id = $1", [run.id]);
-      await action(client, `${run.kind} failed`, "failed", msg.slice(0, 300));
+      if (current) done[current] = "failed";
+      await save();
+      const retry = usageLimitRetry(msg, new Date());
+      if (retry) {
+        await log(client, run.id, `Pro usage limit reached. Waiting until ${retry.toISOString().slice(11, 16)} UTC, then resuming from "${current}".`);
+        await client.query("update public.run_requests set status = 'waiting-limit', retry_after = $2 where id = $1", [run.id, retry]);
+        await action(client, `${run.kind} waiting for usage reset`, "failed", msg.slice(0, 300));
+      } else {
+        await log(client, run.id, `Failed: ${msg}`);
+        await client.query("update public.run_requests set status = 'failed', finished_at = now() where id = $1", [run.id]);
+        await action(client, `${run.kind} failed`, "failed", msg.slice(0, 300));
+      }
+    } finally {
+      clearInterval(pulse);
     }
   } finally {
     await client.end();

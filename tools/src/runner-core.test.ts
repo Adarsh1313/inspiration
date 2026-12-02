@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { cliResult, extractJson, modelFor, parseContacts, parseDrafts, stepPrompt, stepsFor, toolsFor } from "./runner-core";
+import { cliResult, extractJson, modelFor, parseContacts, parseDrafts, remainingSteps, stepPrompt, stepsFor, toolsFor, usageLimitRetry } from "./runner-core";
+
+describe("runner hardening", () => {
+  it("resumes a run from its failed step", () => {
+    expect(remainingSteps("run-all", { "find-jobs": "done", "find-people": "done", brief: "done", draft: "failed" })).toEqual(["draft"]);
+    expect(remainingSteps("find-jobs", {})).toEqual(["find-jobs"]);
+  });
+
+  it("recognises the usage limit and when it resets", () => {
+    const now = new Date(2026, 11, 2, 10, 0);
+    expect(usageLimitRetry("claude exited 1: usage limit reached. Your limit resets at 3pm", now)).toEqual(new Date(2026, 11, 2, 15, 0));
+    expect(usageLimitRetry("usage limit reached, resets 9am", now)).toEqual(new Date(2026, 11, 3, 9, 0));
+    expect(usageLimitRetry("usage limit reached", now)).toEqual(new Date(2026, 11, 2, 11, 0));
+    expect(usageLimitRetry("claude exited 1: bad JSON", now)).toBeNull();
+  });
+});
 
 describe("runner core", () => {
   it("plans steps and models", () => {
