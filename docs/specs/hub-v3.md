@@ -28,7 +28,7 @@ Pipeline map (editable whiteboard): https://claude.ai/artifact/FMcQigS8WJ4fRKaCe
 
 ### Today
 - Actions: stronger category colours (meet contrast on dark), calendar takes the full width when no day is open; the day panel is an overlay that closes on outside click / Esc instead of staying open.
-- Brief: items that repeat for 2+ days move to an **Ongoing** list under Past briefs (max 5 past briefs shown). The daily brief shows only what is new.
+- Brief: see R1 (pending items move to the Command center; the brief shows only new and done). Max 5 past briefs shown.
 - Past briefs carry their date ("Tuesday 1 December"); an open past brief is clearly marked as past (label + tinted frame).
 - **Build now** rebuilds today's brief from the last 24 hours of hub activity and saves it. It does not email; only the 7:15 cron emails.
 - A Claude queue strip: what agents did today, one-line Haiku summary each, done / picked up.
@@ -60,7 +60,7 @@ Pipeline map (editable whiteboard): https://claude.ai/artifact/FMcQigS8WJ4fRKaCe
 - Cost: Haiku for routing and summaries is small; a Sonnet grill or build turn costs a slice of a Pro session each. Batch sends per group to keep it down.
 
 ## Settled (Adarsh: "I trust the proposed edits"; quality bar is design, performance and pipeline)
-1. Yes in the Inbox queues people + drafts; the runner batches all Yeses into one evening run (session usage stays low). A "Run now" CTA in the Command center starts it early.
+1. ~~Batch Yeses into one evening run.~~ Revised in review (R2): Yes queues people + drafts at once, debounced 10 minutes so several Yeses share one run.
 2. Stretch roles (1–3 yrs) show in the Inbox with a "Stretch" chip; 3+ yrs never reach it.
 3. Thoughts → Claude: a group maps to the hub project with the same name; an unmatched group asks once (picker) and remembers.
 
@@ -69,10 +69,63 @@ Pipeline map (editable whiteboard): https://claude.ai/artifact/FMcQigS8WJ4fRKaCe
 - Performance: every page renders from bom1 with one parallel read; tabs and drawers are client-side; LCP under 2.5 s on 4G.
 - Pipeline: every automated step logs what it did to Runs and shows on the Command center.
 
+## Review pass (Opus, 2 Dec): revisions that win over anything above
+
+**R1. One source of truth for "what needs me".** The Command center is the home page (`/`). The morning brief email is built from the same `readCommandCenter` read: "new since yesterday" + "done overnight" + the top 3 waiting items with their age. Pending items live only in the Command center (with age and traffic light), so the brief stops repeating them. This replaces the "Ongoing list" idea. /today keeps the Actions calendar and the brief archive (history, not a to-do list).
+
+**R2. Speed over batching for jobs.** Applying early matters, so a Yes runs people + drafts at once (10-minute debounce), not in the evening.
+
+**R3. Send to Claude, end to end (no API key, works with the laptop closed).**
+1. Note → Send to Claude → `claude_requests` row `pending`.
+2. Draft stage: whichever comes first claims it with a lease (`drafting`, `claimed_by`, `lease_until`): the laptop runner (Haiku, `claude -p` in the project's `local_path`, within a minute if the laptop is awake) or the 12 am cloud routine (clones the repo, laptop not needed). It writes a structured issue draft (problem, evidence in code, proposed fix, acceptance criteria, files likely touched) back to the hub, not to GitHub.
+3. You approve the draft in the Command center (edit if needed). The hub creates the GitHub issue with the `hub-agent` label.
+4. The next 12 am cloud routine opens the PR. You review and merge.
+- New column `projects.local_path`; null means cloud only.
+
+**R4. Laptop closed / asleep (answer: queued work waits, nothing is lost).**
+- Sleep: the Task Scheduler ticks stop; queued rows stay `queued`; `StartWhenAvailable` runs the missed Wed/Fri slot on wake. Cloud routines (projects agent, action sync, brief cron) don't need the laptop.
+- Gaps found: a run killed by shutdown stays `running` forever; a Pro usage limit marks the run `failed`; a failure in step 3 of run-all throws away steps 1–2's status. Fixes:
+  - Heartbeat: every tick writes `hub_settings.runner_seen_at`. Command center shows "Laptop runner offline since 6 pm · 2 runs waiting" with a Run now CTA that works the moment the laptop wakes.
+  - Lease recovery: `running` with no heartbeat for 45 minutes → requeued once, then `failed` with the reason.
+  - Usage limit: detected from the CLI error → `waiting-limit` with `retry_after`; resumes after the reset instead of failing.
+  - Per-step status in `run_requests.steps` so a retry resumes from the failed step.
+
+**R5. System health row** on the Command center: laptop runner, Gmail token (email tracker), LinkedIn session (from the last run's coverage note), last cloud routine run. Red items are CTAs ("Reconnect Gmail").
+
+**R6. Weekly scoreboard** at the top of the Command center: roles approved, emails sent, replies, interviews this week. One line, so the hub is judged by outcomes, not activity.
+
+**R7. 60-minute rule computed at read time:** an item counts when it is non-empty and `updated_at` is 60+ minutes old (or the day has ended). No timers or background jobs.
+
+**R8. More speed:**
+- `experimental.staleTimes.dynamic = 30` so going back to a page within 30 s is instant.
+- Replace `revalidatePath("/", "layout")` in actions with targeted revalidation (it re-renders every page after any save).
+- /jobs tabs switch on the client from one read.
+- Measure TTFB on 3 pages before and after; target under 400 ms from India.
+- Auth: the project already signs JWTs with ES256, so `getClaims()` verifies locally with no network call.
+
+**R9. Cold email linking:** a thread is linked to a role by recipient domain = company domain, else the company name in the subject, else Haiku classifies it in the nightly sync. Non-job threads never enter the hub.
+
+**R10. Stale roles:** an approved role with no outreach after 14 days shows in the Command center as "Still apply, or drop?".
+
+**R11. Inbox triage by keyboard:** J / K to move, Y / N to decide, Enter opens the drawer.
+
+**R12. Design health:** each issue type shows what is wrong and a "Fix with Claude" CTA that queues enrich-cards for just those cards.
+
+## Edge cases to handle (each slice owns its own)
+- Two triggers at once: the tick task ignores new instances and claims with `skip locked`; keep both.
+- The same role from two sources: one canonical key, sources merged; the company key strips "(YC W23)".
+- LinkedIn signed out or captcha: coverage notes it; Command center shows a You CTA to sign in; the run doesn't count as success.
+- A role closes before outreach: the drawer shows "Posting closed" when the link 404s; R10 also catches it.
+- A request sent for a project with no repo: the draft stage stops with "Link a repo first" as a CTA.
+- Empty or half-written notes: R7.
+- Deleting a note after Send to Claude: the request keeps its own copy of the text (already true: `payload.text`).
+
 ## Progress
 - [x] Perf: region, proxy auth, loading state
 - [x] find-jobs: all sources, coverage, experience filter
-- [ ] Command center: /command page, pipeline rows with You / Auto steps, CTAs with deep links, traffic lights, info sheets per area
+- [ ] Foundations: R8 speed extras + TTFB numbers; R4 runner heartbeat, lease recovery, usage-limit wait, per-step status
+- [ ] Command center: home page, pipeline rows with You / Auto steps, CTAs with deep links, traffic lights, info sheets, health row (R5), scoreboard (R6), brief built from the same read (R1)
+- [ ] Send to Claude pipeline (R3): lease, laptop Haiku draft, cloud fallback, approve draft → issue
 - [ ] Jobs A: client tabs, Inbox drawer, years-asked chip
 - [ ] Jobs B: Pipeline by company, multi-person people-needed with role → skill
 - [ ] Jobs C: Runs detail (roles, coverage, cost), Companies as reach-out list
