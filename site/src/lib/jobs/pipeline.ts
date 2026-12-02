@@ -192,3 +192,39 @@ export function parseFoundRoles(raw: unknown): FoundRole[] {
     }];
   });
 }
+
+/** The kind of person a contact is. It picks the email skill: founders get the founder note, HR the HR one, PMs the founder-style short note. */
+export const PERSON_ROLES = ["founder", "hr", "pm", "other"] as const;
+export type PersonRole = (typeof PERSON_ROLES)[number];
+export const PERSON_ROLE_LABEL: Record<PersonRole, string> = { founder: "Founder", hr: "HR", pm: "PM", other: "Other" };
+export const PERSON_ROLE_SKILL: Record<PersonRole, string> = {
+  founder: "founder-job-outreach-email",
+  hr: "hr-job-outreach-email",
+  pm: "founder-job-outreach-email",
+  other: "founder-job-outreach-email",
+};
+
+export function isPersonRole(v: unknown): v is PersonRole {
+  return typeof v === "string" && (PERSON_ROLES as readonly string[]).includes(v);
+}
+
+/** Guess a role from a job title when none was set. */
+export function guessPersonRole(title: string | null | undefined): PersonRole {
+  const t = (title ?? "").toLowerCase();
+  if (/\b(hr|human resources|talent|recruit|people (ops|operations|partner)|hiring)\b/.test(t)) return "hr";
+  if (/\b(founder|ceo|co-?founder|cto|coo|chief)\b/.test(t)) return "founder";
+  if (/\b(product|pm|head of product|cpo)\b/.test(t)) return "pm";
+  return "other";
+}
+
+/** Group items by company (id, else lowercased name), keeping the order of first appearance. */
+export function groupByCompany<T extends { company_id: string | null; company: string | null }>(items: T[]): { key: string; company: string; companyId: string | null; items: T[] }[] {
+  const map = new Map<string, { key: string; company: string; companyId: string | null; items: T[] }>();
+  for (const it of items) {
+    const key = it.company_id ?? `name:${(it.company ?? "").toLowerCase()}`;
+    const g = map.get(key) ?? { key, company: it.company ?? "Unknown company", companyId: it.company_id, items: [] };
+    g.items.push(it);
+    map.set(key, g);
+  }
+  return [...map.values()];
+}

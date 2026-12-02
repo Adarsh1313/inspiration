@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apolloBudget, companyKey, csvRowsToImport, nextStage, parseCsv, parseFoundRoles, roleKey, shouldSchedule, ycBatch } from "./pipeline";
+import { apolloBudget, companyKey, csvRowsToImport, groupByCompany, guessPersonRole, nextStage, parseCsv, parseFoundRoles, roleKey, shouldSchedule, ycBatch } from "./pipeline";
 
 describe("keys", () => {
   it("companyKey drops case, punctuation and legal suffixes", () => {
@@ -66,5 +66,23 @@ describe("parseFoundRoles", () => {
       { company: "C", role: "PM", url: "https://c.co", fit: "great" },
     ] });
     expect(out.map((r) => r.company)).toEqual(["A"]);
+  });
+});
+
+describe("people roles", () => {
+  it("guesses from titles", () => {
+    expect(guessPersonRole("Co-founder & CEO")).toBe("founder");
+    expect(guessPersonRole("Talent Acquisition Lead")).toBe("hr");
+    expect(guessPersonRole("Head of Product")).toBe("pm");
+    expect(guessPersonRole("Engineer")).toBe("other");
+    expect(guessPersonRole(null)).toBe("other");
+  });
+  it("groups roles by company", () => {
+    const g = groupByCompany([
+      { company_id: "a", company: "A", n: 1 },
+      { company_id: "b", company: "B", n: 2 },
+      { company_id: "a", company: "A", n: 3 },
+    ]);
+    expect(g.map((x) => [x.company, x.items.length])).toEqual([["A", 2], ["B", 1]]);
   });
 });

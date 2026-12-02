@@ -136,16 +136,16 @@ async function resumeFile(client: pg.Client): Promise<string | null> {
 async function draftAll(client: pg.Client, run: Run, draftModel: "haiku" | "sonnet") {
   const { rows: targets } = await client.query(
     `select j.id as job_id, j.company, j.role, j.source_url, left(coalesce(j.jd_text, ''), 6000) as jd_text, j.fit_note,
-            p.id as contact_id, p.name, p.title, p.email, p.linkedin_url
+            p.id as contact_id, p.name, p.title, p.email, p.linkedin_url, p.person_role
        from public.job_postings j join public.contacts p on p.company_id = j.company_id
-      where j.triage = 'yes' and j.stage = 'ready' and p.email is not null
+      where j.triage = 'yes' and j.stage = 'ready' and p.email is not null and not p.reached_out
         and not exists (select 1 from public.drafts d where d.job_id = j.id and d.contact_id = p.id)
       order by j.found_at limit 20`,
   );
   if (!targets.length) return log(client, run.id, "Draft all: nothing ready to draft.");
   const briefs = await claude("brief", { targets }, draftModel);
   const resume = await resumeFile(client);
-  const { json, costUsd } = await claude("draft", { briefs: briefs.json, resume_path: resume, skill: "founder or HR outreach (pick by the contact's title)" }, draftModel);
+  const { json, costUsd } = await claude("draft", { briefs: briefs.json, resume_path: resume, skill: "person_role founder or pm: founder-job-outreach-email; hr: hr-job-outreach-email; no person_role: pick by the contact's title" }, draftModel);
   const drafts = parseDrafts(json, new Set(targets.map((t) => t.job_id as string)));
   for (const d of drafts) {
     await client.query(

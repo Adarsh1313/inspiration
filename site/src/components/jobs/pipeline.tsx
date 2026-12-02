@@ -4,12 +4,14 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ExternalLink, Play, Send, Settings, X } from "lucide-react";
 import {
-  addContact, createAgentToken, listAgentTokens, queueRun, revokeAgentToken, sendNow, setStage, triageRole, uploadResume, type AgentToken,
+  addContact, createAgentToken, listAgentTokens, queueRun, revokeAgentToken, sendNow, setPersonRole, setReachedOut, setStage, triageRole, uploadResume, type AgentToken,
 } from "@/app/(app)/jobs/actions";
 import { formatDate } from "@/lib/format";
 import { useJobsTab } from "@/components/jobs/jobs-tabs";
 import { jdBlocks } from "@/lib/jobs/jd";
-import { RUN_LABEL, STAGES, STAGE_LABEL, yearsInfo, type RunKind, type Stage } from "@/lib/jobs/pipeline";
+import {
+  PERSON_ROLES, PERSON_ROLE_LABEL, RUN_LABEL, STAGES, STAGE_LABEL, groupByCompany, guessPersonRole, yearsInfo, type PersonRole, type RunKind, type Stage,
+} from "@/lib/jobs/pipeline";
 import type { Company, Contact, Draft, Role, Run } from "@/lib/jobs/store";
 
 /** Runs a server action, refreshes the page on success, and returns its error (if any) for display. */
@@ -168,41 +170,63 @@ export function Inbox({ roles }: { roles: Role[] }) {
 
 function AddContact({ companyId, count }: { companyId: string; count: number }) {
   const [value, setValue] = useState("");
+  const [role, setRole] = useState<PersonRole>("founder");
+  const [reached, setReached] = useState(false);
   const { act, pending, error } = useAct();
-  if (count >= 5) return null;
+  if (count >= 8) return null;
   return (
     <form
       className="jcontact-add"
       onSubmit={(e) => {
         e.preventDefault();
         act(async () => {
-          const r = await addContact(companyId, value);
+          const r = await addContact(companyId, value, role, reached);
           if (r.ok) setValue("");
           return r;
         });
       }}
     >
+      <select className="input jrole-pick" value={role} aria-label="Their role" onChange={(e) => setRole(e.target.value as PersonRole)}>
+        {PERSON_ROLES.map((r) => <option key={r} value={r}>{PERSON_ROLE_LABEL[r]}</option>)}
+      </select>
       <input className="input" value={value} placeholder="Name, LinkedIn URL or name <email>" aria-label="Add a person" onChange={(e) => setValue(e.target.value)} />
+      <label className="jscope"><input type="checkbox" checked={reached} onChange={(e) => setReached(e.target.checked)} /> Already reached out</label>
       <button type="submit" className="btn secondary" disabled={pending || !value.trim()}>Add</button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );
 }
 
+function Person({ c }: { c: Contact }) {
+  const { act, pending } = useAct();
+  const role = c.person_role ?? guessPersonRole(c.title);
+  return (
+    <li className="jperson" data-reached={c.reached_out || undefined}>
+      <select className="input jrole-pick" value={role} aria-label={`Role of ${c.name || "this person"}`} disabled={pending} onChange={(e) => act(() => setPersonRole(c.id, e.target.value))}>
+        {PERSON_ROLES.map((r) => <option key={r} value={r}>{PERSON_ROLE_LABEL[r]}</option>)}
+      </select>
+      <span className="jperson-main">
+        {c.reached_out ? (
+          <span>{c.name || "Reached out"}</span>
+        ) : (
+          <>
+            {c.linkedin_url ? <a className="link" href={c.linkedin_url} target="_blank" rel="noopener noreferrer">{c.name || "LinkedIn"}</a> : <span>{c.name || "—"}</span>}
+            {c.title && <span className="jmuted"> {"·"} {c.title}</span>}
+            {c.email ? <span className="mono jmuted"> {"·"} {c.email}</span> : <span className="jmuted"> {"·"} no email yet</span>}
+          </>
+        )}
+      </span>
+      <button type="button" className="link jperson-toggle" disabled={pending} aria-pressed={c.reached_out} onClick={() => act(() => setReachedOut(c.id, !c.reached_out))}>
+        {c.reached_out ? "Reached out ✓" : "Mark reached out"}
+      </button>
+    </li>
+  );
+}
+
 function People({ companyId, contacts }: { companyId: string | null; contacts: Contact[] }) {
   return (
     <div className="jpeople">
-      {contacts.length > 0 && (
-        <ul className="jcontacts">
-          {contacts.map((c) => (
-            <li key={c.id}>
-              {c.linkedin_url ? <a className="link" href={c.linkedin_url} target="_blank" rel="noopener noreferrer">{c.name || "LinkedIn"}</a> : <span>{c.name || "—"}</span>}
-              {c.title && <span className="jmuted"> · {c.title}</span>}
-              {c.email ? <span className="mono jmuted"> · {c.email}</span> : <span className="jmuted"> · no email yet</span>}
-            </li>
-          ))}
-        </ul>
-      )}
+      {contacts.length > 0 && <ul className="jcontacts">{contacts.map((c) => <Person key={c.id} c={c} />)}</ul>}
       {companyId && <AddContact companyId={companyId} count={contacts.length} />}
     </div>
   );
@@ -211,58 +235,63 @@ function People({ companyId, contacts }: { companyId: string | null; contacts: C
 export function Pipeline({ roles, contacts, drafts }: { roles: Role[]; contacts: Contact[]; drafts: Draft[] }) {
   const { act, pending, error } = useAct();
   if (roles.length === 0) return <div className="placeholder">No approved roles yet. Say Yes to some in the Inbox.</div>;
+  const groups = groupByCompany(roles);
   return (
     <>
       {error && <p className="error" role="alert">{error}</p>}
-      {STAGES.map((stage) => {
-        const inStage = roles.filter((r) => r.stage === stage);
-        if (!inStage.length) return null;
-        return (
-          <section key={stage} className="jstage" aria-label={STAGE_LABEL[stage]}>
-            <h2 className="jstage-title">{STAGE_LABEL[stage]} <span className="mono">{inStage.length}</span></h2>
-            <ul className="jlist">
-              {inStage.map((r) => {
-                const people = contacts.filter((c) => c.company_id === r.company_id);
-                const mine = drafts.filter((d) => d.job_id === r.id);
-                return (
-                  <li key={r.id} className="jrow">
-                    <div className="jrow-main">
-                      <p className="jrow-title">
-                        <strong>{r.company}</strong> · {r.role}
-                        {r.source_url && (
-                          <a className="link" href={r.source_url} target="_blank" rel="noopener noreferrer" aria-label="Open the posting">
-                            <ExternalLink size={12} strokeWidth={1.5} />
-                          </a>
+      <ul className="jlist">
+        {groups.map((g) => {
+          const people = contacts.filter((c) => c.company_id === g.companyId);
+          const needed = people.filter((c) => !c.reached_out && !c.email).length;
+          return (
+            <li key={g.key} className="jcompany">
+              <div className="jcompany-head">
+                <h2 className="jcompany-name">{g.company}</h2>
+                <span className="mono jmuted">{g.items.length} {g.items.length === 1 ? "role" : "roles"}{needed ? ` · ${needed} need${needed === 1 ? "s" : ""} an email` : ""}</span>
+              </div>
+              <ul className="jcompany-roles">
+                {g.items.map((r) => {
+                  const mine = drafts.filter((d) => d.job_id === r.id);
+                  return (
+                    <li key={r.id} className="jcrole">
+                      <div className="jcrole-main">
+                        <p className="jrow-title">
+                          {r.role}
+                          {r.source_url && (
+                            <a className="link" href={r.source_url} target="_blank" rel="noopener noreferrer" aria-label="Open the posting">
+                              <ExternalLink size={12} strokeWidth={1.5} />
+                            </a>
+                          )}
+                        </p>
+                        {mine.length > 0 && (
+                          <ul className="jdrafts">
+                            {mine.map((d) => (
+                              <li key={d.id}>
+                                {d.gmail_url ? <a className="link" href={d.gmail_url} target="_blank" rel="noopener noreferrer">{d.subject || "Gmail draft"}</a> : <span>{d.subject || "Draft"}</span>}
+                                <span className="mono jmuted"> {"·"} {d.status}</span>
+                                {d.status === "drafted" && (
+                                  <button type="button" className="link" disabled={pending} onClick={() => act(() => sendNow(d.id))}>
+                                    <Send size={12} strokeWidth={1.5} /> Send now
+                                  </button>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
                         )}
-                      </p>
-                      <People companyId={r.company_id} contacts={people} />
-                      {mine.length > 0 && (
-                        <ul className="jdrafts">
-                          {mine.map((d) => (
-                            <li key={d.id}>
-                              {d.gmail_url ? <a className="link" href={d.gmail_url} target="_blank" rel="noopener noreferrer">{d.subject || "Gmail draft"}</a> : <span>{d.subject || "Draft"}</span>}
-                              <span className="mono jmuted"> · {d.status}</span>
-                              {d.status === "drafted" && (
-                                <button type="button" className="link" disabled={pending} onClick={() => act(() => sendNow(d.id))}>
-                                  <Send size={12} strokeWidth={1.5} /> Send now
-                                </button>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <Jd text={r.jd_text} />
-                    </div>
-                    <select className="input jstage-pick" value={r.stage} aria-label="Stage" disabled={pending} onChange={(e) => act(() => setStage(r.id, e.target.value))}>
-                      {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s as Stage]}</option>)}
-                    </select>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
+                        <Jd text={r.jd_text} />
+                      </div>
+                      <select className="input jstage-pick" value={r.stage} aria-label={`Stage of ${r.role}`} disabled={pending} onChange={(e) => act(() => setStage(r.id, e.target.value))}>
+                        {STAGES.map((st) => <option key={st} value={st}>{STAGE_LABEL[st as Stage]}</option>)}
+                      </select>
+                    </li>
+                  );
+                })}
+              </ul>
+              <People companyId={g.companyId} contacts={people} />
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }

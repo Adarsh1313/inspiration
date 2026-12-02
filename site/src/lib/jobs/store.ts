@@ -1,9 +1,9 @@
 // Server-side reads and writes for the jobs pipeline (owner session or service role).
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { companyKey, roleKey, ycBatch, type FoundRole, type Stage } from "./pipeline";
+import { companyKey, roleKey, ycBatch, type FoundRole, type PersonRole, type Stage } from "./pipeline";
 
 export type Company = { id: string; name: string; name_key: string; domain: string | null; sources: string[]; yc: boolean; yc_batch: string | null; linkedin_url: string | null };
-export type Contact = { id: string; company_id: string; name: string; title: string | null; linkedin_url: string | null; email: string | null; email_source: string | null };
+export type Contact = { id: string; company_id: string; name: string; title: string | null; linkedin_url: string | null; email: string | null; email_source: string | null; person_role: PersonRole | null; reached_out: boolean };
 export type Role = {
   id: string;
   company_id: string | null;
@@ -74,7 +74,7 @@ export async function readPipeline(db: SupabaseClient) {
   const [roles, companies, contacts, drafts, runs] = await Promise.all([
     db.from("job_postings").select(ROLE_COLUMNS).neq("triage", "no").order("found_at", { ascending: false }).limit(500),
     db.from("companies").select("id,name,name_key,domain,sources,yc,yc_batch,linkedin_url").order("name"),
-    db.from("contacts").select("id,company_id,name,title,linkedin_url,email,email_source").order("created_at"),
+    db.from("contacts").select("id,company_id,name,title,linkedin_url,email,email_source,person_role,reached_out").order("created_at"),
     db.from("drafts").select("id,job_id,contact_id,subject,status,gmail_url,created_at").order("created_at", { ascending: false }),
     db.from("run_requests").select("id,kind,status,trigger,log,created_at,started_at,finished_at").order("created_at", { ascending: false }).limit(30),
   ]);

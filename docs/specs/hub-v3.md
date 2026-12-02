@@ -127,7 +127,7 @@ Pipeline map (editable whiteboard): https://claude.ai/artifact/FMcQigS8WJ4fRKaCe
 - [x] Command center: home page, pipeline rows with You / Auto steps, CTAs with deep links, traffic lights, info sheets, health row (R5), scoreboard (R6), brief built from the same read (R1) (UI not checked in the browser: needs a signed-in session)
 - [x] Send to Claude pipeline (R3): lease, laptop Haiku draft, cloud fallback, approve draft → issue (migration 0022 applied; set each project's local folder in its Links form; cloud routine reads `jobs`-scope token; the routine prompt in Claude must be re-pasted from docs/routines/projects-agent.md)
 - [x] Jobs A: client tabs (one read, no round trip), Inbox drawer with J/K/Y/N/Enter (R11), years-asked chip + Stretch (migration 0023 applied; UI not checked in the browser)
-- [ ] Jobs B: Pipeline by company, multi-person people-needed with role → skill
+- [x] Jobs B: Pipeline by company, several people per company each with a role (founder / HR / PM / other) that picks the email skill, mark reached out (migration 0024 applied; UI not checked in the browser)
 - [ ] Jobs C: Runs detail (roles, coverage, cost), Companies as reach-out list
 - [ ] Jobs D: auto people + drafts on Yes
 - [ ] Cold email: zero count, role-linked default, nudge age stripe

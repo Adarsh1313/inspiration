@@ -5,7 +5,7 @@ import { isJobStatus } from "@/lib/jobs";
 import { removeJob, updateJobStatus } from "@/lib/jobs-store";
 import { serverClient } from "@/lib/supabase";
 import { AGENT_PREFIX, AGENT_SCOPES, hashToken, newToken, type AgentScope } from "@/lib/ext-token";
-import { RUN_LABEL, STAGES, type RunKind, type Stage } from "@/lib/jobs/pipeline";
+import { RUN_LABEL, STAGES, isPersonRole, type RunKind, type Stage } from "@/lib/jobs/pipeline";
 import { logAction } from "@/lib/actions-log";
 
 export type JobActionResult = { ok: true } | { ok: false; error: string };
@@ -47,20 +47,37 @@ export async function setStage(id: string, stage: string): Promise<JobActionResu
 }
 
 /** Add a person to a company: a LinkedIn URL, a name, or "Name <email>". */
-export async function addContact(companyId: string, input: string): Promise<JobActionResult> {
+export async function addContact(companyId: string, input: string, role: string = "founder", reachedOut = false): Promise<JobActionResult> {
   const text = input.trim();
   if (!text) return { ok: false, error: "Type a name or paste a LinkedIn URL." };
   const supabase = await serverClient();
   const { count } = await supabase.from("contacts").select("id", { count: "exact", head: true }).eq("company_id", companyId);
-  if ((count ?? 0) >= 5) return { ok: false, error: "Five people per company is the limit." };
+  if ((count ?? 0) >= 8) return { ok: false, error: "Eight people per company is the limit." };
   const linkedin = text.match(/https?:\/\/(www\.)?linkedin\.com\/in\/[^\s/?#]+/i)?.[0] ?? null;
   const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() ?? null;
   const name = linkedin ? "" : text.replace(/<[^>]*>/, "").replace(email ?? "", "").trim();
-  const { error } = await supabase.from("contacts").insert({ company_id: companyId, name, linkedin_url: linkedin, email, email_source: email ? "manual" : null });
+  const person_role = isPersonRole(role) ? role : "other";
+  const { error } = await supabase.from("contacts").insert({ company_id: companyId, name, linkedin_url: linkedin, email, email_source: email ? "manual" : null, person_role, reached_out: reachedOut });
   if (error) return { ok: false, error: error.code === "23505" ? "That person is already listed." : "That did not save. Try again." };
   // Roles at this company waiting for people can be drafted once someone has an email.
   await logAction(supabase, { category: "jobs", kind: "contact", title: `Contact added${name ? `: ${name}` : ""}`, url: "/jobs?tab=companies" });
-  if (email) await supabase.from("job_postings").update({ stage: "ready" }).eq("company_id", companyId).eq("stage", "people").eq("triage", "yes");
+  if (email && !reachedOut) await supabase.from("job_postings").update({ stage: "ready" }).eq("company_id", companyId).eq("stage", "people").eq("triage", "yes");
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
+/** Mark a person as already contacted (or undo it). Reached-out people are skipped when drafting. */
+export async function setReachedOut(contactId: string, reached: boolean): Promise<JobActionResult> {
+  const { error } = await (await serverClient()).from("contacts").update({ reached_out: reached }).eq("id", contactId);
+  if (error) return FAILED;
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
+export async function setPersonRole(contactId: string, role: string): Promise<JobActionResult> {
+  if (!isPersonRole(role)) return { ok: false, error: "Unknown role." };
+  const { error } = await (await serverClient()).from("contacts").update({ person_role: role }).eq("id", contactId);
+  if (error) return FAILED;
   revalidatePath("/jobs");
   return { ok: true };
 }

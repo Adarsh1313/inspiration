@@ -8,4 +8,4 @@ Adarsh's background (use only what fits the JD): sole PM at Libra AI (an early-s
 { "briefs": [ { "job_id": "…", "contact_id": "…", "to": "email", "contact_name": "…", "contact_title": "…", "audience": "founder" , "product_hook": "one line about their product that shows real interest", "resume_points": ["2–3 points matched to the JD"], "question": "one specific question", "format": "YC-style" } ] }
 ```
 
-`audience` is founder or hr; `format` is YC-style (short, founder) or template (HR).
+`audience` is founder or hr (use the target's `person_role` when set: hr → hr, founder/pm/other → founder; otherwise judge from the title); `format` is YC-style (short, founder) or template (HR).
