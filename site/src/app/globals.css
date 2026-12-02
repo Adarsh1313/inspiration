@@ -986,3 +986,7 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .shortcuts-row dt { display: flex; gap: var(--space-1); flex-wrap: wrap; }
 .shortcuts-row dd { margin: 0; color: var(--ink-muted); }
 .shortcuts kbd { padding: 0 var(--space-2); border: var(--hairline) solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-sunken); font-size: var(--text-xs); }
+
+/* Projects: labelled links */
+.pcard-links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); }
+.pcard-link-missing { padding: 0; border: 0; background: transparent; font: inherit; text-decoration: underline dotted; text-underline-offset: 0.2em; cursor: pointer; }

@@ -9,6 +9,7 @@ export type Project = {
   repo: string | null;
   local_url: string | null;
   local_path: string | null;
+  live_url: string | null;
   colour: string;
   position: number;
   archived_at: string | null;
@@ -19,7 +20,7 @@ export type Project = {
 export type DesignPick = { id: string; project_id: string; card_slug: string; reason: string; status: "pending" | "approved" | "rejected"; title: string | null };
 export type ProjectEntry = Entry & { project_id: string };
 
-export const PROJECT_COLUMNS = "id,slug,name,repo,local_url,local_path,colour,position,archived_at,design_wants,design_avoid";
+export const PROJECT_COLUMNS = "id,slug,name,repo,local_url,local_path,live_url,colour,position,archived_at,design_wants,design_avoid";
 export const ENTRY_COLUMNS = "id,project_id,day,seq,text,rev,ticketed_at,issues";
 
 /** Every project (active and archived, in board order) with all their entries. */

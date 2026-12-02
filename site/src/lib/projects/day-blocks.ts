@@ -222,6 +222,20 @@ export function parseLocalUrl(input: string): string | null {
   return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{2,5})?(\/\S*)?$/i.test(t) ? t : null;
 }
 
+/** A public site address (the landing page). https only; localhost belongs in the local link. */
+export function parseLiveUrl(input: string): string | null {
+  let t = input.trim();
+  if (!t) return null;
+  if (!/^https?:\/\//i.test(t)) t = `https://${t}`;
+  try {
+    const u = new URL(t);
+    if (!/^https?:$/.test(u.protocol) || !u.hostname.includes(".") || /^(localhost|127\.)/.test(u.hostname)) return null;
+    return u.toString().replace(/\/$/, "");
+  } catch {
+    return null;
+  }
+}
+
 /** Match a git remote URL to a project's repo, case-insensitively. */
 export function projectForRemote<P extends { repo: string | null }>(projects: P[], remoteUrl: string): P | null {
   if (!/github\.com/i.test(remoteUrl)) return null;

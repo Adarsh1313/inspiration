@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { parseLocalUrl, parseRepo, todayIST } from "@/lib/projects/day-blocks";
+import { parseLiveUrl, parseLocalUrl, parseRepo, todayIST } from "@/lib/projects/day-blocks";
 import { AGENT_LABEL, approveBlocker, issueFromRequest, type ClaudeRequest, type PrState } from "@/lib/projects/requests";
 import { GitHubError, createIssue, githubToken, issuePrState } from "@/lib/github";
 import { addAvoid, parseLines } from "@/lib/projects/design";
@@ -56,14 +56,16 @@ export async function reorderProjects(ids: string[]): Promise<ActionResult> {
 }
 
 /** Accepts `owner/name` or a GitHub URL, and a local dev address (`3000`, `localhost:3000`). Empty values clear them. */
-export async function setProjectLinks(id: string, repoInput: string, localInput: string, pathInput = ""): Promise<ActionResult & { repo?: string | null; local_url?: string | null; local_path?: string | null }> {
+export async function setProjectLinks(id: string, repoInput: string, localInput: string, pathInput = "", liveInput = ""): Promise<ActionResult & { repo?: string | null; local_url?: string | null; local_path?: string | null; live_url?: string | null }> {
   const repo = repoInput.trim() === "" ? null : parseRepo(repoInput);
   if (repoInput.trim() !== "" && !repo) return { ok: false, error: "Use owner/name, like Adarsh1313/resurface." };
   const local_url = localInput.trim() === "" ? null : parseLocalUrl(localInput);
   if (localInput.trim() !== "" && !local_url) return { ok: false, error: "Use a local address like localhost:3000." };
   const local_path = pathInput.trim().replace(/["]/g, "") || null;
-  const { error } = await (await serverClient()).from("projects").update({ repo, local_url, local_path }).eq("id", id);
-  return error ? FAIL : { ok: true, repo, local_url, local_path };
+  const live_url = liveInput.trim() === "" ? null : parseLiveUrl(liveInput);
+  if (liveInput.trim() !== "" && !live_url) return { ok: false, error: "Use the landing page address, like myapp.vercel.app." };
+  const { error } = await (await serverClient()).from("projects").update({ repo, local_url, local_path, live_url }).eq("id", id);
+  return error ? FAIL : { ok: true, repo, local_url, local_path, live_url };
 }
 
 /** Approve or reject a design pick. A reject reason joins the project's avoid list (deduped). */

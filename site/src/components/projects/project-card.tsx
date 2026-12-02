@@ -84,18 +84,33 @@ export function ProjectCard({
           />
         ) : (
           <>
-            {project.repo ? (
-              <a className="pcard-repo mono" href={`https://github.com/${project.repo}`} target="_blank" rel="noopener noreferrer">
-                {project.repo} <ExternalLink size={12} strokeWidth={1.5} aria-hidden />
-              </a>
-            ) : (
-              <span className="pcard-repo mono">no repo yet</span>
-            )}
-            {project.local_url && (
-              <a className="pcard-repo mono" href={project.local_url} target="_blank" rel="noopener noreferrer" title="Opens your local dev server">
-                {project.local_url.replace(/^https?:\/\//, "")} <Play size={12} strokeWidth={1.5} aria-hidden />
-              </a>
-            )}
+            <ul className="pcard-links" aria-label="Links">
+              <li>
+                {project.repo ? (
+                  <a className="pcard-repo" href={`https://github.com/${project.repo}`} target="_blank" rel="noopener noreferrer" title={project.repo}>
+                    GitHub <ExternalLink size={12} strokeWidth={1.5} aria-hidden />
+                  </a>
+                ) : (
+                  <button type="button" className="pcard-repo pcard-link-missing" onClick={() => setEditingRepo(true)}>Add GitHub</button>
+                )}
+              </li>
+              <li>
+                {project.live_url ? (
+                  <a className="pcard-repo" href={project.live_url} target="_blank" rel="noopener noreferrer" title={project.live_url}>
+                    Live site <ExternalLink size={12} strokeWidth={1.5} aria-hidden />
+                  </a>
+                ) : (
+                  <button type="button" className="pcard-repo pcard-link-missing" onClick={() => setEditingRepo(true)}>Add live site</button>
+                )}
+              </li>
+              {project.local_url && (
+                <li>
+                  <a className="pcard-repo" href={project.local_url} target="_blank" rel="noopener noreferrer" title={`Opens your local dev server (${project.local_url})`}>
+                    Local <Play size={12} strokeWidth={1.5} aria-hidden />
+                  </a>
+                </li>
+              )}
+            </ul>
           </>
         )}
         {message && <p className="error" role="alert">{message}</p>}
@@ -120,14 +135,15 @@ function LinksForm({ project, onDone }: { project: Project; onDone: (patch?: Par
   const [repo, setRepo] = useState(project.repo ?? "");
   const [local, setLocal] = useState(project.local_url ?? "");
   const [path, setPath] = useState(project.local_path ?? "");
+  const [live, setLive] = useState(project.live_url ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     start(async () => {
-      const r = await setProjectLinks(project.id, repo, local, path);
-      if (r.ok) onDone({ repo: r.repo ?? null, local_url: r.local_url ?? null, local_path: r.local_path ?? null });
+      const r = await setProjectLinks(project.id, repo, local, path, live);
+      if (r.ok) onDone({ repo: r.repo ?? null, local_url: r.local_url ?? null, local_path: r.local_path ?? null, live_url: r.live_url ?? null });
       else setError(r.error);
     });
   }
@@ -135,7 +151,9 @@ function LinksForm({ project, onDone }: { project: Project; onDone: (patch?: Par
   return (
     <form className="pcard-repo-form" onSubmit={submit}>
       <input className="input mono" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="GitHub: owner/name" aria-label="GitHub repo" autoFocus onKeyDown={(e) => e.key === "Escape" && onDone()} />
+      <input className="input mono" value={live} onChange={(e) => setLive(e.target.value)} placeholder="Live site: myapp.vercel.app" aria-label="Live site (landing page)" onKeyDown={(e) => e.key === "Escape" && onDone()} />
       <input className="input mono" value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Local server: localhost:3000" aria-label="Local dev server" onKeyDown={(e) => e.key === "Escape" && onDone()} />
+      <input className="input mono" value={path} onChange={(e) => setPath(e.target.value)} placeholder="Local folder: C:\Users\you\project (lets Claude draft issues)" aria-label="Local folder" onKeyDown={(e) => e.key === "Escape" && onDone()} />
       <div className="row">
         <button type="submit" className="btn bar-btn" disabled={pending}>Save</button>
         <button type="button" className="btn secondary bar-btn" onClick={() => onDone()}>Cancel</button>
