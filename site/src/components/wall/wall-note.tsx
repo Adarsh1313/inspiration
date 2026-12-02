@@ -7,6 +7,7 @@ import { NOTE_MAX, NOTE_MIN, noteH, noteW, type Point } from "@/lib/wall/placeme
 import { HANDLES, HANDLE_CURSOR, resizeBox, type Handle } from "@/lib/wall/resize";
 import type { Rect } from "@/lib/wall/camera";
 import type { WallNote } from "@/lib/wall/model";
+import { LIGHT_LABEL, type Light } from "@/lib/wall/lights";
 
 const DEBOUNCE_MS = 500;
 const DRAG_THRESHOLD = 4;
@@ -15,6 +16,8 @@ export type Flight = { x: number; y: number; rotation: number; scale: number };
 
 type Props = {
   note: WallNote;
+  /** Where its Send to Claude request stands. */
+  light?: Light | null;
   /** Camera zoom: screen pixels per canvas unit. */
   zoom: number;
   isNew: boolean;
@@ -32,7 +35,7 @@ type Props = {
   onEditing: (editing: boolean) => void;
 };
 
-export function WallNoteView({ note, zoom, isNew, selected, showHandles, flight, dragOffset, onPatch, onDelete, onSelect, onDragMove, onDragEnd, onEditing }: Props) {
+export function WallNoteView({ note, light, zoom, isNew, selected, showHandles, flight, dragOffset, onPatch, onDelete, onSelect, onDragMove, onDragEnd, onEditing }: Props) {
   const [text, setText] = useState(note.text);
   const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState(isNew);
@@ -235,8 +238,8 @@ export function WallNoteView({ note, zoom, isNew, selected, showHandles, flight,
                 </button>
               )}
               {note.sent_at && (
-                <span className="note-sent" title="Sent to Claude">
-                  <Send size={12} strokeWidth={1.5} aria-hidden="true" /> Sent
+                <span className="note-sent" title={light ? LIGHT_LABEL[light] : "Sent to Claude"} data-light={light ?? undefined}>
+                  <Send size={12} strokeWidth={1.5} aria-hidden="true" /> {light ? LIGHT_LABEL[light] : "Sent"}
                 </span>
               )}
             </>

@@ -1005,3 +1005,10 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .filter-line > .filter-label { margin: 0; }
 .filter-clear { justify-self: start; font-size: var(--text-sm); }
 @media (max-width: 48rem) { .filter-line { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
+
+/* Thoughts: traffic light on sent notes */
+.note-sent[data-light] { opacity: 1; }
+.note-sent[data-light]::before { content: ""; width: var(--space-2); height: var(--space-2); border-radius: var(--radius-full); background: var(--ink-faint); }
+.note-sent[data-light="wait"]::before { background: var(--warn); }
+.note-sent[data-light="busy"]::before { background: var(--ink-faint); }
+.note-sent[data-light="done"]::before { background: var(--accent); }

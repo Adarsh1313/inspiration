@@ -21,6 +21,7 @@ export type WallGroup = {
   y: number;
   w: number;
   h: number;
+  project_id?: string | null;
   created_at: string;
 };
 

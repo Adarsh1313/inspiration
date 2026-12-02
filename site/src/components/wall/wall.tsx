@@ -16,6 +16,7 @@ import { WallFrame } from "./wall-frame";
 import { WallNoteView } from "./wall-note";
 import { SendSheet, type ProjectOption } from "./send-sheet";
 import { logAction } from "@/lib/actions-log";
+import { projectForGroup, type Light } from "@/lib/wall/lights";
 
 const NEW_GROUP = { w: 596, h: 368 };
 const TRACE_S = 0.5; // frame outline trace
@@ -30,7 +31,7 @@ type Gesture =
   | { kind: "press"; id: number; x: number; y: number; moved: boolean; shift: boolean; from: Point }
   | { kind: "pinch" };
 
-export function Wall({ initialNotes, initialGroups, projects }: { initialNotes: WallNote[]; initialGroups: WallGroup[]; projects: ProjectOption[] }) {
+export function Wall({ initialNotes, initialGroups, projects, lights = {} }: { initialNotes: WallNote[]; initialGroups: WallGroup[]; projects: ProjectOption[]; lights?: Record<string, Light> }) {
   const [notes, setNotes] = useState<WallNote[]>(initialNotes);
   const [groups, setGroups] = useState<WallGroup[]>(initialGroups);
   const [newId, setNewId] = useState<string | null>(null);
@@ -539,6 +540,12 @@ export function Wall({ initialNotes, initialGroups, projects }: { initialNotes: 
     const at = new Date().toISOString();
     const ids = sending.note_ids;
     setNotes((prev) => prev.map((n) => (ids.includes(n.id) ? { ...n, sent_at: at } : n)));
+    // A group remembers the project it was sent to, so the next send is one click.
+    const gid = sending.group_id;
+    if (gid && projectId && groups.find((g) => g.id === gid)?.project_id !== projectId) {
+      setGroups((prev) => prev.map((g) => (g.id === gid ? { ...g, project_id: projectId } : g)));
+      await browserClient().from("note_groups").update({ project_id: projectId }).eq("id", gid);
+    }
     await browserClient().from("notes").update({ sent_at: at }).in("id", ids);
     setSelection(EMPTY);
     await logAction(browserClient(), { category: "thoughts", kind: "send", title: `Sent ${ids.length} ${ids.length === 1 ? "note" : "notes"} to Claude`, status: "pending", url: "/projects" });
@@ -642,6 +649,7 @@ export function Wall({ initialNotes, initialGroups, projects }: { initialNotes: 
             <WallNoteView
               key={n.id}
               note={n}
+              light={lights[n.id] ?? null}
               zoom={zoom}
               isNew={n.id === newId}
               selected={selection.notes.includes(n.id)}
@@ -681,7 +689,7 @@ export function Wall({ initialNotes, initialGroups, projects }: { initialNotes: 
           </button>
         </div>
       </div>
-      <SendSheet payload={sending} projects={projects} onClose={() => setSending(null)} onSend={send} />
+      <SendSheet payload={sending} projects={projects} defaultProject={projectForGroup(groups.find((g) => g.id === sending?.group_id) ?? null, projects)} onClose={() => setSending(null)} onSend={send} />
     </>
   );
 }

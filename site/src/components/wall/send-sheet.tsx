@@ -9,12 +9,14 @@ export type ProjectOption = { id: string; name: string };
 type Props = {
   payload: SendPayload | null;
   projects: ProjectOption[];
+  /** The project this group sent to before, or the one with the same name. */
+  defaultProject?: string | null;
   onClose: () => void;
   onSend: (projectId: string | null, ask: string) => Promise<boolean>;
 };
 
 /** Pick a project and an optional ask, preview the notes, then queue a pending request. Nothing runs from here. */
-export function SendSheet({ payload, projects, onClose, onSend }: Props) {
+export function SendSheet({ payload, projects, defaultProject = null, onClose, onSend }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [project, setProject] = useState("");
   const [ask, setAsk] = useState("");
@@ -25,6 +27,7 @@ export function SendSheet({ payload, projects, onClose, onSend }: Props) {
     if (!el) return;
     if (payload && !el.open) {
       setAsk("");
+      setProject(defaultProject ?? "");
       el.showModal();
     } else if (!payload && el.open) el.close();
   }, [payload]);
