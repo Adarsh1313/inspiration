@@ -880,7 +880,7 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .cc-health li[data-ok="false"] .cc-dot { background: var(--danger); }
 .cc-health-label { color: var(--ink); min-width: calc(var(--dial-label-w) * 2); }
 .cc-health-detail { color: var(--ink-muted); }
-.cc-cta { color: var(--accent); font-size: var(--text-sm); text-decoration: none; transition: opacity var(--dur-fast) var(--ease-out); }
+.cc-cta { color: var(--accent); font-size: var(--text-sm); text-decoration: none; }
 @media (hover: hover) { .cc-cta:hover { text-decoration: underline; text-underline-offset: var(--space-1); } }
 .cc-age { color: var(--ink-muted); font-family: var(--font-mono); font-size: var(--text-xs); }
 .cc-areas { margin-top: var(--space-7); display: flex; flex-direction: column; gap: var(--space-3); }
@@ -888,6 +888,7 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .cc-area-head { display: flex; align-items: center; gap: var(--space-2); }
 .cc-area-title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-medium); }
 .cc-area-title a { color: var(--ink); text-decoration: none; }
+@media (hover: hover) { .cc-area-title a:hover { text-decoration: underline; text-underline-offset: var(--space-1); } }
 .cc-info { position: relative; }
 .cc-info summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: var(--space-6); height: var(--space-6); border-radius: var(--radius-md); color: var(--ink-faint); transition: color var(--dur-fast) var(--ease-out); }
 .cc-info summary::-webkit-details-marker { display: none; }
@@ -911,11 +912,13 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 /* Jobs A: Inbox rows, years chip, right-side drawer */
 .jkeys { margin: var(--space-3) 0 0; }
 .jrow-inbox { align-items: center; padding: var(--space-2) var(--space-3); }
+.jrow-inbox { transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+@media (hover: hover) { .jrow-inbox:hover { border-color: var(--line-strong); background: var(--surface-sunken); } }
 .jrow-inbox[data-active] { border-color: var(--ink-faint); }
 .jrow-open { display: grid; gap: var(--space-1); flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .jrow-open:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
 .jyears { flex: none; font-family: var(--font-mono); }
-.jyears[data-state="stretch"] { color: var(--warn); border-color: var(--warn); }
+.jyears[data-state="stretch"] { color: var(--ink); border-color: var(--warn); }
 .jyears[data-state="unknown"] { color: var(--ink-faint); }
 .drawer {
   position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none;
@@ -923,9 +926,10 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
   border: 0; border-left: var(--hairline) solid var(--line); background: var(--surface); color: var(--ink);
   box-shadow: var(--shadow-lift); overflow: auto;
   transform: translateX(100%); opacity: 0;
-  transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur-base) var(--ease-out), overlay var(--dur-slow) allow-discrete, display var(--dur-slow) allow-discrete;
+  /* Leaving is quicker than arriving. */
+  transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out), overlay var(--dur-base) allow-discrete, display var(--dur-base) allow-discrete;
 }
-.drawer[open] { transform: none; opacity: 1; }
+.drawer[open] { transform: none; opacity: 1; transition-duration: var(--dur-slow), var(--dur-base), var(--dur-slow), var(--dur-slow); }
 @starting-style { .drawer[open] { transform: translateX(100%); opacity: 0; } }
 .drawer::backdrop { background: var(--scrim); }
 .drawer-body { display: grid; gap: var(--space-4); align-content: start; padding: var(--space-5) var(--space-5) var(--space-8); }
@@ -1012,3 +1016,9 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .note-sent[data-light="wait"]::before { background: var(--warn); }
 .note-sent[data-light="busy"]::before { background: var(--ink-faint); }
 .note-sent[data-light="done"]::before { background: var(--accent); }
+
+/* Text-style buttons: one hover rule so none of them feel dead. */
+.jperson-toggle, .creq-actions .link, .jdrafts .link, .wdrawer-done, .job-details-btn, .pcard-link-missing, .jd summary { transition: color var(--dur-fast) var(--ease-out); }
+@media (hover: hover) {
+  .jperson-toggle:hover, .creq-actions .link:hover, .wdrawer-done:hover, .job-details-btn:hover, .jd summary:hover { color: var(--ink); }
+}

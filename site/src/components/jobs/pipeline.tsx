@@ -217,7 +217,7 @@ function Person({ c }: { c: Contact }) {
         )}
       </span>
       <button type="button" className="link jperson-toggle" disabled={pending} aria-pressed={c.reached_out} onClick={() => act(() => setReachedOut(c.id, !c.reached_out))}>
-        {c.reached_out ? "Reached out ✓" : "Mark reached out"}
+        {c.reached_out ? "Reached out" : "Mark reached out"}
       </button>
     </li>
   );
