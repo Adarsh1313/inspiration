@@ -52,3 +52,27 @@
 }
 .hubx-save-job:hover { border-color: var(--accent); }
 .hubx-save-job:disabled { cursor: default; opacity: 0.7; }
+
+/* Bigger save confirmation: centered on the player (or the fullscreen element), 3 s, check mark. */
+.hubx-toast { top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: calc(var(--space-2) * var(--r)); padding: calc(var(--space-3) * var(--r)) calc(var(--space-5) * var(--r)); font-size: calc(var(--text-md) * var(--r)); font-weight: var(--weight-medium); border: var(--hairline) solid var(--line); animation: hubx-pop var(--dur-fast) var(--ease-out); }
+.hubx-toast svg { width: calc(var(--space-5) * var(--r)); height: calc(var(--space-5) * var(--r)); color: var(--accent); flex: none; }
+@keyframes hubx-pop { from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); } }
+
+/* Nudge: a quiet pill near the top of the player, once per video. */
+.hubx-nudge {
+  --r: 1.6;
+  position: absolute; left: 50%; top: calc(var(--space-6) * var(--r)); z-index: 70; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--space-2) * var(--r));
+  max-width: calc(100% - var(--space-8) * var(--r));
+  padding: calc(var(--space-2) * var(--r)) calc(var(--space-3) * var(--r));
+  background: var(--surface); color: var(--ink); border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-full); box-shadow: var(--shadow-lift);
+  font-family: var(--font-sans); font-size: calc(var(--text-sm) * var(--r));
+  animation: hubx-in var(--dur-fast) var(--ease-out);
+}
+.hubx-nudge kbd { padding: 0 calc(var(--space-1) * var(--r)); border: var(--hairline) solid var(--line-strong); border-radius: calc(var(--radius-sm) * var(--r)); font-family: var(--font-mono); font-size: calc(var(--text-xs) * var(--r)); }
+.hubx-nudge button { padding: calc(var(--space-1) * var(--r)) calc(var(--space-3) * var(--r)); border: 0; border-radius: var(--radius-full); font: inherit; cursor: pointer; }
+.hubx-nudge-go { background: var(--accent); color: var(--accent-ink); }
+.hubx-nudge-off { background: transparent; color: var(--ink-muted); }
+.hubx-nudge-off:hover { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .hubx-box, .hubx-toast, .hubx-nudge { animation: none; } }

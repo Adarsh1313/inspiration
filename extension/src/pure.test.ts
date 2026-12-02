@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { backoff, due, enqueue, expire, failed, jobId, MAX_AGE_MS, succeeded, type Job } from "./queue";
 import { formatTime } from "./timecode";
+import { shouldNudge } from "./nudge";
+
+describe("shouldNudge", () => {
+  const base = { playedS: 61, shown: false, dismissed: false, noted: false, hasNotes: false };
+  it("nudges after a minute of playback on a video with no notes", () => expect(shouldNudge(base)).toBe(true));
+  it("waits for a minute of real playback", () => expect(shouldNudge({ ...base, playedS: 30 })).toBe(false));
+  it("stays quiet once shown, dismissed, noted, or when notes exist or are unknown", () => {
+    for (const s of [{ shown: true }, { dismissed: true }, { noted: true }, { hasNotes: true }, { hasNotes: null }]) expect(shouldNudge({ ...base, ...s })).toBe(false);
+  });
+});
 
 describe("formatTime", () => {
   it.each([

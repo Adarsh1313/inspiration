@@ -1,6 +1,7 @@
 // YouTube watch pages: a note button on the player and Alt+N open a box over the video (fullscreen too).
 // It pauses, pre-fills the current time, and Enter appends the line to this video's Watch notes, then resumes.
 import { formatTime } from "./timecode";
+import { shouldNudge, type NudgeState } from "./nudge";
 import type { ApiResult, Item, PageMeta } from "./types";
 
 const BOX_ID = "hubx-box";
@@ -24,16 +25,98 @@ function meta(): PageMeta {
   };
 }
 
+// Toasts and the nudge go on whatever is fullscreen (if it holds the player), else on the player, so they show in both.
+function host(): HTMLElement | null {
+  const p = player();
+  const fs = document.fullscreenElement as HTMLElement | null;
+  return fs && p && fs.contains(p) ? fs : p;
+}
+
 function toast(text: string, kind: "ok" | "warn" = "ok") {
-  const host = player();
-  if (!host) return;
+  const h = host();
+  if (!h) return;
+  document.querySelector(".hubx-toast")?.remove();
   const el = document.createElement("div");
   el.className = "hubx-toast";
   el.dataset.kind = kind;
-  el.textContent = text;
-  host.appendChild(el);
-  setTimeout(() => el.remove(), 2200);
+  el.setAttribute("role", "status");
+  el.innerHTML = kind === "ok" ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>` : "<span></span>";
+  el.querySelector("span")!.textContent = text;
+  h.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
 }
+
+// ---- Nudge: once per video, after a minute of playback, if the video has no notes yet ----
+const DISMISS_KEY = "hubx-nudge-off";
+const NUDGE_ID = "hubx-nudge";
+let nudge: NudgeState & { vid: string | null; last: number } = { vid: null, playedS: 0, shown: false, dismissed: false, noted: false, hasNotes: null, last: 0 };
+
+function dismissedList(): string[] {
+  try {
+    return JSON.parse(sessionStorage.getItem(DISMISS_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
+function resetNudge() {
+  const v = new URLSearchParams(location.search).get("v");
+  nudge = { vid: v, playedS: 0, shown: false, dismissed: !!v && dismissedList().includes(v), noted: false, hasNotes: null, last: 0 };
+  document.getElementById(NUDGE_ID)?.remove();
+  if (!isWatch() || nudge.dismissed) return;
+  chrome.runtime
+    .sendMessage({ type: "getItem", url: meta().url })
+    .then((r: ApiResult<{ item: Item }>) => {
+      if (nudge.vid === v) nudge.hasNotes = r.ok ? !!r.data.item.notes?.trim() : false;
+    })
+    .catch(() => undefined);
+}
+
+function dismissNudge(forVideo: boolean) {
+  document.getElementById(NUDGE_ID)?.remove();
+  if (!forVideo || !nudge.vid) return;
+  nudge.dismissed = true;
+  try {
+    sessionStorage.setItem(DISMISS_KEY, JSON.stringify([...dismissedList(), nudge.vid].slice(-50)));
+  } catch {
+    // private mode: the dismissal holds until the next video
+  }
+}
+
+function showNudge() {
+  const h = host();
+  if (!h || document.getElementById(NUDGE_ID) || document.getElementById(BOX_ID)) return;
+  nudge.shown = true;
+  const el = document.createElement("div");
+  el.id = NUDGE_ID;
+  el.className = "hubx-nudge";
+  el.setAttribute("role", "status");
+  el.innerHTML = `<span>Worth keeping? Note this moment with <kbd>Alt</kbd>+<kbd>N</kbd></span>
+    <button type="button" class="hubx-nudge-go">Take a note</button>
+    <button type="button" class="hubx-nudge-off">Not this video</button>`;
+  el.addEventListener("click", (e) => e.stopPropagation()); // a click here must not toggle play
+  el.querySelector(".hubx-nudge-go")!.addEventListener("click", () => {
+    dismissNudge(false);
+    open();
+  });
+  el.querySelector(".hubx-nudge-off")!.addEventListener("click", () => dismissNudge(true));
+  h.appendChild(el);
+  setTimeout(() => el.remove(), 9000);
+}
+
+// Count real playback (small forward steps), not seeks or page time.
+document.addEventListener(
+  "timeupdate",
+  (e) => {
+    const v = e.target as HTMLVideoElement;
+    if (!isWatch() || v.paused || !v.closest("#movie_player")) return;
+    const step = v.currentTime - nudge.last;
+    nudge.last = v.currentTime;
+    if (step > 0 && step < 2) nudge.playedS += step;
+    if (shouldNudge(nudge)) showNudge();
+  },
+  true,
+);
 
 function close(resume: boolean) {
   document.getElementById(BOX_ID)?.remove();
@@ -42,9 +125,10 @@ function close(resume: boolean) {
 
 function open() {
   if (!isWatch() || document.getElementById(BOX_ID)) return;
-  const host = player();
+  const h = player();
   const vid = video();
-  if (!host || !vid) return;
+  if (!h || !vid) return;
+  document.getElementById(NUDGE_ID)?.remove();
   wasPlaying = !vid.paused;
   vid.pause();
   const stamp = formatTime(vid.currentTime);
@@ -76,12 +160,13 @@ function open() {
     if (line === stamp || !line) return close(true);
     close(true);
     const r = (await chrome.runtime.sendMessage({ type: "append", meta: meta(), line })) as ApiResult<{ item: Item }> & { queued?: boolean };
+    nudge.noted = true;
     if (r.ok) toast("Saved to Watch notes");
     else if (r.queued) toast("Offline: note queued", "warn");
     else toast(r.error, "warn");
   });
 
-  host.appendChild(box);
+  h.appendChild(box);
   input.focus();
   input.setSelectionRange(input.value.length, input.value.length);
 }
@@ -128,6 +213,8 @@ document.addEventListener("fullscreenchange", () => {
 document.addEventListener("yt-navigate-finish", () => {
   close(false);
   addButton();
+  resetNudge();
 });
 addButton();
+resetNudge();
 new MutationObserver(() => addButton()).observe(document.documentElement, { childList: true, subtree: true });
