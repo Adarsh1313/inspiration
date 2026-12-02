@@ -87,7 +87,13 @@ async function findJobs(client: pg.Client, run: Run, draftModel: "haiku" | "sonn
     );
     created += ins.rowCount ?? 0;
   }
-  await log(client, run.id, `Find jobs: ${roles.length} high-fit roles returned, ${created} new in the Inbox${costUsd ? ` ($${costUsd.toFixed(2)})` : ""}.`);
+  // Coverage per source, so a run that only touched LinkedIn shows in Runs instead of hiding.
+  const raw = (json as { coverage?: unknown }).coverage;
+  const coverage = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
+  const cov = coverage.map((c) => `${c.source}: ${c.seen ?? 0} seen, ${c.opened ?? 0} opened, ${c.passed ?? 0} passed${c.note ? ` (${c.note})` : ""}`).join("; ");
+  const names = roles.map((r) => `${r.company} – ${r.role}`).join(", ");
+  await log(client, run.id, `Find jobs: ${roles.length} high-fit roles returned${names ? ` (${names})` : ""}, ${created} new in the Inbox${costUsd ? `, API-equivalent cost $${costUsd.toFixed(2)}` : ""}.`);
+  await log(client, run.id, cov ? `Coverage: ${cov}.` : "Coverage: not reported by the step.");
 }
 
 async function findPeople(client: pg.Client, run: Run, draftModel: "haiku" | "sonnet") {

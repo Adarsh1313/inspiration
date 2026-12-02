@@ -23,8 +23,11 @@ export async function proxy(req: NextRequest) {
     },
   });
 
-  const { data } = await supabase.auth.getUser();
-  const hasSession = data.user?.email?.toLowerCase() === ALLOWED_EMAIL;
+  // getClaims verifies the JWT locally (asymmetric keys) and refreshes it when needed; getUser was a network
+  // round trip to Supabase Auth on every request, prefetches included.
+  const { data } = await supabase.auth.getClaims();
+  const email = typeof data?.claims?.email === "string" ? data.claims.email : "";
+  const hasSession = email.toLowerCase() === ALLOWED_EMAIL;
 
   const decision = decideAccess({
     pathname: req.nextUrl.pathname,

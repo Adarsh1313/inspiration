@@ -852,3 +852,12 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
   .cal-cell { min-height: 4rem; }
   .cal-chip summary { font-size: 0; height: var(--space-2); }
 }
+
+/* Route loading skeleton (app/(app)/loading.tsx) */
+.page-loading { display: grid; gap: var(--space-4); padding-top: var(--space-2); }
+.skel { background: var(--surface); border-radius: var(--radius-sm); animation: skel-pulse 1.2s ease-in-out infinite alternate; }
+.skel-title { height: var(--space-6); width: 30%; }
+.skel-line { height: var(--space-4); width: 55%; }
+.skel-block { height: 40vh; }
+@keyframes skel-pulse { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
