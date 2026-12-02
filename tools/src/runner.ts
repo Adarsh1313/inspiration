@@ -2,7 +2,7 @@
 // each step's JSON answer is validated here and written by this script.
 //   pnpm runner tick       claim the oldest queued run (not nudges: the cloud sync does those) and run it
 //   pnpm runner schedule   queue a scheduled Find jobs unless a manual one ran in the last 2 days
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,7 +17,7 @@ type Run = { id: string; kind: RunKind; payload: Record<string, unknown>; steps:
 const STEP_TIMEOUT_MS = 25 * 60_000;
 
 function prompt(step: Step): string {
-  return readFileSync(join(repoRoot, "docs", "routines", "jobs", `${step}.md`), "utf8");
+  return readFileSync(join(repoRoot, "docs", "routines", step === "enrich" ? "design" : "jobs", `${step}.md`), "utf8");
 }
 
 /** Run one Claude step headless in Chrome-enabled mode and return its JSON answer. */
@@ -177,12 +177,30 @@ async function sendDraft(client: pg.Client, run: Run, draftModel: "haiku" | "son
   await log(client, run.id, sent ? `Sent "${rows[0].subject}".` : "Send now: Claude could not send it; it is marked failed.");
 }
 
+/** Fix with Claude (Design health): read each card's source, write the enrichment, apply it with the same CLI /enrich-cards uses. */
+async function enrichCards(client: pg.Client, run: Run) {
+  const slugs = Array.isArray(run.payload.slugs) ? (run.payload.slugs as unknown[]).filter((s): s is string => typeof s === "string" && /^[a-z0-9-]+$/.test(s)).slice(0, 10) : [];
+  if (!slugs.length) return log(client, run.id, "Enrich: no cards named.");
+  const shell = process.platform === "win32";
+  const listed = execFileSync("pnpm", ["--dir", repoRoot, "enrich", "list", "--all", "--slugs", slugs.join(",")], { encoding: "utf8", shell, maxBuffer: 20_000_000 });
+  const cards = JSON.parse(listed.slice(listed.indexOf("["))) as unknown[];
+  if (!cards.length) return log(client, run.id, "Enrich: none of those cards exist any more.");
+  const { json, costUsd } = await claude("enrich", { cards }, "sonnet");
+  const list = (json as { cards?: unknown }).cards;
+  if (!Array.isArray(list) || !list.length) throw new Error("Enrich: Claude returned no cards.");
+  const file = join(mkdtempSync(join(tmpdir(), "hub-enrich-")), "enrich.json");
+  writeFileSync(file, JSON.stringify(list));
+  execFileSync("pnpm", ["--dir", repoRoot, "enrich", "apply", file], { encoding: "utf8", shell });
+  await log(client, run.id, `Enrich: ${list.length} of ${cards.length} cards updated${costUsd ? ` (API-equivalent $${costUsd.toFixed(2)})` : ""}.`);
+}
+
 const STEP: Record<Step, ((c: pg.Client, r: Run, m: "haiku" | "sonnet") => Promise<unknown>) | null> = {
   "find-jobs": findJobs,
   "find-people": findPeople,
   brief: null, // runs inside draftAll, with "draft"
   draft: draftAll,
   "send-now": sendDraft,
+  enrich: enrichCards,
 };
 
 /** Read-only Haiku session in a project folder: drafts the structured issue for a Send to Claude request. */

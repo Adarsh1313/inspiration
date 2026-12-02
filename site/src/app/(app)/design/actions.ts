@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { mergeMood, parseCardEdit, type CardEditInput } from "@/lib/card-edit";
+import { logAction } from "@/lib/actions-log";
 import { serverClient } from "@/lib/supabase";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -51,4 +52,17 @@ export async function updateCard(slug: string, input: CardEditInput): Promise<Ac
   const { data: existing } = await supabase.from("cards").select("mood").eq("slug", slug).maybeSingle();
   if (!existing) return { ok: false, error: "That card no longer exists." };
   return update(slug, { title, summary: summary || null, shelf, tags, mood: mergeMood(existing.mood ?? {}, mood) });
+}
+
+/** Design health "Fix with Claude": queue an enrich run for these cards on the laptop runner (R12). */
+export async function fixCardsWithClaude(slugs: string[]): Promise<ActionResult> {
+  const clean = [...new Set(slugs)].filter((s) => /^[a-z0-9-]{1,120}$/.test(s)).slice(0, 10);
+  if (!clean.length) return { ok: false, error: "Nothing to fix." };
+  const supabase = await serverClient();
+  const { data: open } = await supabase.from("run_requests").select("id").eq("kind", "enrich-cards").in("status", ["queued", "running", "waiting-limit"]).limit(1);
+  if (open?.length) return { ok: false, error: "A fix is already queued." };
+  const { error } = await supabase.from("run_requests").insert({ kind: "enrich-cards", payload: { slugs: clean }, trigger: "manual" });
+  if (error) return FAILED;
+  await logAction(supabase, { category: "design", kind: "fix", title: `Fix with Claude queued for ${clean.length} ${clean.length === 1 ? "card" : "cards"}`, status: "queued", url: "/jobs?tab=runs" });
+  return { ok: true };
 }

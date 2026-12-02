@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MOOD_BUCKETS, MOOD_KEYS, SOURCE_FILTERS, buildQuery, sameRange, type Filters, type MoodKey } from "@/lib/gallery";
+import { MOOD_BUCKETS, MOOD_KEYS, NO_FILTERS, SOURCE_FILTERS, buildQuery, sameRange, type Filters, type MoodKey } from "@/lib/gallery";
 import { SOURCE_FILTER_LABEL } from "@/lib/source-labels";
 import { capitalise } from "@/lib/format";
 
@@ -8,10 +8,13 @@ type Props = { basePath: string; filters: Filters; tags: string[]; archivedCount
 /** Filters live in the URL query, so every chip is a link and a filtered view can be shared. */
 export function FilterBar({ basePath, filters, tags, archivedCount }: Props) {
   const to = (next: Filters) => `${basePath}${buildQuery(next)}`;
+  const active = !!filters.source || filters.tags.length > 0 || Object.keys(filters.mood).length > 0 || filters.archived;
   const chip = (active: boolean) => (active ? "chip chip-btn" : "chip chip-btn chip-idle");
 
   return (
     <section className="filters" aria-label="Filters">
+      <div className="filter-line">
+        <span className="filter-label mono">Source</span>
       <div className="filter-row" role="group" aria-label="Source">
         <Link replace scroll={false} href={to({ ...filters, source: undefined })} className={chip(!filters.source)} aria-current={!filters.source ? "true" : undefined}>
           All
@@ -25,8 +28,11 @@ export function FilterBar({ basePath, filters, tags, archivedCount }: Props) {
           Archived{archivedCount ? ` · ${archivedCount}` : ""}
         </Link>
       </div>
+      </div>
 
       {tags.length > 0 && (
+        <div className="filter-line">
+          <span className="filter-label mono">Tags</span>
         <div className="filter-row" role="group" aria-label="Tags">
           {tags.map((t) => {
             const on = filters.tags.includes(t);
@@ -38,8 +44,11 @@ export function FilterBar({ basePath, filters, tags, archivedCount }: Props) {
             );
           })}
         </div>
+        </div>
       )}
 
+      <div className="filter-line">
+        <span className="filter-label mono">Mood</span>
       <div className="filter-row filter-moods">
         {MOOD_KEYS.map((key) => (
           <div key={key} className="filter-mood" role="group" aria-label={capitalise(key)}>
@@ -58,6 +67,12 @@ export function FilterBar({ basePath, filters, tags, archivedCount }: Props) {
           </div>
         ))}
       </div>
+      </div>
+      {active && (
+        <Link replace scroll={false} href={to(NO_FILTERS)} className="link filter-clear">
+          Clear all filters
+        </Link>
+      )}
     </section>
   );
 }

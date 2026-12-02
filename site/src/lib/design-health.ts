@@ -40,3 +40,27 @@ export function mergeRuns(base: Issue[], singles: Pick<HealthRun, "scope" | "iss
   for (const run of singles) out = [...out.filter((i) => i.slug !== run.scope), ...run.issues];
   return out;
 }
+
+export type HealthGroup = { kind: Issue["kind"]; label: string; what: string; fix: "claude" | "manual"; how: string; issues: Issue[] };
+
+/** What each issue type means and how it gets fixed. "claude" kinds can be queued from the hub (R12). */
+const INFO: Record<Issue["kind"], Omit<HealthGroup, "kind" | "issues">> = {
+  "not-enriched": { label: "Not enriched", what: "No summary, tags or mood yet, so filters and search cannot find these.", fix: "claude", how: "Claude reads each source and fills them in." },
+  "needs-review": { label: "Needs review", what: "The shelf or kind was a guess at capture time.", fix: "claude", how: "Claude checks what the link is and corrects it." },
+  "dead-link": { label: "Dead link", what: "The source URL no longer answers.", fix: "manual", how: "Open the card; replace the link or archive it." },
+  "missing-poster": { label: "No poster", what: "The card has no still image, so it shows blank in the grid.", fix: "manual", how: "Re-capture it with /add-ref, or paste a screenshot." },
+  "missing-clip": { label: "No clip", what: "A motion card without its hover clip.", fix: "manual", how: "Re-capture it with /add-ref." },
+};
+const ORDER: Issue["kind"][] = ["not-enriched", "needs-review", "missing-poster", "missing-clip", "dead-link"];
+
+export function groupIssues(issues: Issue[]): HealthGroup[] {
+  return ORDER.flatMap((kind) => {
+    const list = issues.filter((i) => i.kind === kind);
+    return list.length ? [{ kind, ...INFO[kind], issues: list }] : [];
+  });
+}
+
+/** The slugs Claude can fix, capped to one run's worth. */
+export function fixableSlugs(issues: Issue[], max = 10): string[] {
+  return [...new Set(issues.filter((i) => INFO[i.kind].fix === "claude").map((i) => i.slug))].slice(0, max);
+}

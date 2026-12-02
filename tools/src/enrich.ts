@@ -9,15 +9,16 @@ import { cli, connect } from "./env";
 
 const TRANSCRIPT_CHARS = 6000;
 
-async function list(client: pg.Client, limit: number, all: boolean): Promise<void> {
+async function list(client: pg.Client, limit: number, all: boolean, slugs: string[] | null = null): Promise<void> {
   const { rows } = await client.query(
     `select slug, title, kind, shelf, source_type, source_url, author, description, notes, summary, tags, mood, fits, stack, reuse,
             video_description, browse_notes, item_count, needs_review, status, media_status, left(transcript, $2) as transcript, poster_sm, preview, original
      from public.cards
      where status <> 'archived'
+       and ($4::text[] is null or slug = any($4))
        and ($3 or summary is null or summary = '' or cardinality(tags) = 0 or mood = '{}'::jsonb or reuse is null or reuse = '')
      order by added_at limit $1`,
-    [limit, TRANSCRIPT_CHARS, all],
+    [limit, TRANSCRIPT_CHARS, all, slugs],
   );
   console.log(JSON.stringify(rows, null, 2));
 }
@@ -73,9 +74,10 @@ cli(async () => {
   try {
     if (command === "list") {
       const i = flags.indexOf("--limit");
-      await list(client, i >= 0 ? Number(flags[i + 1]) || 20 : 20, flags.includes("--all"));
+      const j = flags.indexOf("--slugs");
+      await list(client, i >= 0 ? Number(flags[i + 1]) || 20 : 20, flags.includes("--all"), j >= 0 ? flags[j + 1].split(",").filter(Boolean) : null);
     } else if (command === "apply" && arg) await apply(client, arg);
-    else throw new Error("Usage: pnpm enrich list [--limit N] [--all]  |  pnpm enrich apply <file.json>");
+    else throw new Error("Usage: pnpm enrich list [--limit N] [--all] [--slugs a,b]  |  pnpm enrich apply <file.json>");
   } finally {
     await client.end();
   }

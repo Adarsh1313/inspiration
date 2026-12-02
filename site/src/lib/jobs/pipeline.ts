@@ -10,7 +10,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   replied: "Replied",
   closed: "Closed",
 };
-export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now" | "nudge";
+export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now" | "nudge" | "enrich-cards";
 export const RUN_LABEL: Record<RunKind, string> = {
   "find-jobs": "Find jobs",
   "find-people": "Find people",
@@ -19,6 +19,7 @@ export const RUN_LABEL: Record<RunKind, string> = {
   "after-yes": "People + drafts after Yes",
   "send-now": "Send now",
   nudge: "Nudge",
+  "enrich-cards": "Fix design cards",
 };
 
 const SUFFIX = /\b(pvt|private|ltd|limited|inc|llc|technologies|technology|labs|ai|\(yc [a-z]\d{2}\))\b\.?/g;

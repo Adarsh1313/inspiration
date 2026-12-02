@@ -1,7 +1,7 @@
 // Pure helpers for the laptop runner: which steps a run has, how a step calls Claude, and reading its answer.
 
-export type Step = "find-jobs" | "find-people" | "brief" | "draft" | "send-now";
-export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now";
+export type Step = "find-jobs" | "find-people" | "brief" | "draft" | "send-now" | "enrich";
+export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now" | "enrich-cards";
 
 /** Steps per run kind, in order. Drafting is two steps: Sonnet writes a brief, Haiku writes the email. */
 export function stepsFor(kind: RunKind): Step[] {
@@ -18,6 +18,8 @@ export function stepsFor(kind: RunKind): Step[] {
       return ["find-people", "brief", "draft"];
     case "send-now":
       return ["send-now"];
+    case "enrich-cards":
+      return ["enrich"];
   }
 }
 
@@ -35,6 +37,8 @@ export function toolsFor(step: Step, gmailTools: string[]): string[] {
       return ["WebSearch", "WebFetch", chrome, reach];
     case "find-people":
       return ["WebSearch", "WebFetch", chrome, reach];
+    case "enrich":
+      return ["WebSearch", "WebFetch", "Read"];
     case "brief":
       return ["WebSearch", "WebFetch", chrome];
     case "draft":
