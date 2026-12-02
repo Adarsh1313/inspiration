@@ -947,3 +947,12 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .jperson-toggle { padding: 0; border: 0; background: transparent; font-size: var(--text-xs); color: var(--ink-muted); }
 .jperson-toggle[aria-pressed="true"] { color: var(--accent); }
 .jrole-pick { width: auto; flex: none; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); }
+
+/* Jobs C: run detail, companies as a reach-out list */
+.jrun-res { display: grid; gap: var(--space-2); margin-top: var(--space-1); }
+.jrun-found { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.jcov { width: 100%; border-collapse: collapse; font-size: var(--text-xs); }
+.jcov th, .jcov td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: var(--hairline) solid var(--line); font-weight: var(--weight-regular); color: var(--ink-muted); }
+.jcov thead th { color: var(--ink-faint); }
+.jcov tr[data-empty] td, .jcov tr[data-empty] th[scope="row"] { color: var(--ink-faint); }
+.jcomp .jrow-title .link { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-regular); }

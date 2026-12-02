@@ -156,7 +156,7 @@ export function csvRowsToImport(table: string[][], opts: { reachedOut?: boolean 
 }
 
 /** Roles a Find step returned. Anything malformed is dropped, never written. */
-export type FoundRole = { company: string; role: string; url: string; source: string; fit: "high" | "medium" | "low"; fit_note: string; jd_text?: string; yc?: boolean; years_asked?: string | null };
+export type FoundRole = { company: string; role: string; url: string; source: string; fit: "high" | "medium" | "low"; fit_note: string; jd_text?: string; yc?: boolean; years_asked?: string | null; about?: string | null; site?: string | null };
 
 /** Years asked, as the JD states it. Returns the label for the chip and whether it is a stretch (the top of the range is 3+). */
 export function yearsInfo(raw: string | null | undefined): { label: string; stretch: boolean } | null {
@@ -189,6 +189,8 @@ export function parseFoundRoles(raw: unknown): FoundRole[] {
       jd_text: typeof r.jd_text === "string" ? r.jd_text.slice(0, 20000) : undefined,
       yc: r.yc === true,
       years_asked: typeof r.years_asked === "string" ? r.years_asked.trim().slice(0, 30) || null : null,
+      about: typeof r.about === "string" ? r.about.trim().slice(0, 240) || null : null,
+      site: typeof r.site === "string" && /^https?:\/\//.test(r.site) ? r.site.slice(0, 300) : null,
     }];
   });
 }
@@ -227,4 +229,28 @@ export function groupByCompany<T extends { company_id: string | null; company: s
     map.set(key, g);
   }
   return [...map.values()];
+}
+
+/** What a find-jobs run left behind, stored on run_requests.result. Anything malformed is dropped. */
+export type RunResult = {
+  found: { id: string | null; company: string; role: string; url: string | null; years: string | null }[];
+  coverage: { source: string; seen: number; opened: number; passed: number; note: string }[];
+  inbox_adds: number;
+  cost_usd: number | null;
+};
+
+export function parseRunResult(raw: unknown): RunResult | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" ? v : null);
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const found = (Array.isArray(r.found) ? r.found : []).flatMap((x) => {
+    const f = x as Record<string, unknown>;
+    return typeof f.company === "string" && typeof f.role === "string" ? [{ id: str(f.id), company: f.company, role: f.role, url: str(f.url), years: str(f.years) }] : [];
+  });
+  const coverage = (Array.isArray(r.coverage) ? r.coverage : []).flatMap((x) => {
+    const c = x as Record<string, unknown>;
+    return typeof c.source === "string" ? [{ source: c.source, seen: num(c.seen), opened: num(c.opened), passed: num(c.passed), note: str(c.note) ?? "" }] : [];
+  });
+  return { found, coverage, inbox_adds: num(r.inbox_adds), cost_usd: typeof r.cost_usd === "number" ? r.cost_usd : null };
 }

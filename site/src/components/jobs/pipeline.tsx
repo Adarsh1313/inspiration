@@ -10,7 +10,7 @@ import { formatDate } from "@/lib/format";
 import { useJobsTab } from "@/components/jobs/jobs-tabs";
 import { jdBlocks } from "@/lib/jobs/jd";
 import {
-  PERSON_ROLES, PERSON_ROLE_LABEL, RUN_LABEL, STAGES, STAGE_LABEL, groupByCompany, guessPersonRole, yearsInfo, type PersonRole, type RunKind, type Stage,
+  PERSON_ROLES, PERSON_ROLE_LABEL, RUN_LABEL, STAGES, STAGE_LABEL, groupByCompany, guessPersonRole, parseRunResult, yearsInfo, type PersonRole, type RunKind, type Stage,
 } from "@/lib/jobs/pipeline";
 import type { Company, Contact, Draft, Role, Run } from "@/lib/jobs/store";
 
@@ -313,17 +313,76 @@ export function Companies({ companies, contacts, roles }: { companies: Company[]
         <ul className="jlist">
           {shown.map((c) => {
             const n = roles.filter((r) => r.company_id === c.id).length;
+            const people = contacts.filter((p) => p.company_id === c.id);
             return (
-              <li key={c.id} className="jrow">
+              <li key={c.id} className="jrow jcomp">
                 <div className="jrow-main">
-                  <p className="jrow-title"><strong>{c.name}</strong>{c.yc && <span className="chip">YC{c.yc_batch ? ` ${c.yc_batch}` : ""}</span>}</p>
-                  <p className="jrow-meta mono">{c.sources.join(", ")} · {n} {n === 1 ? "role" : "roles"}</p>
-                  <People companyId={c.id} contacts={contacts.filter((p) => p.company_id === c.id)} />
+                  <p className="jrow-title">
+                    <strong>{c.name}</strong>
+                    {c.yc && <span className="chip">YC{c.yc_batch ? ` ${c.yc_batch}` : ""}</span>}
+                    {c.site && (
+                      <a className="link" href={c.site} target="_blank" rel="noopener noreferrer" aria-label={`${c.name} website`}>
+                        {c.site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} <ExternalLink size={12} strokeWidth={1.5} />
+                      </a>
+                    )}
+                  </p>
+                  <p className="jrow-note">{c.about ?? "No description yet. The next Find jobs run fills it in."}</p>
+                  <p className="jrow-meta mono">{c.sources.join(", ")} {"\u00b7"} {n} {n === 1 ? "role" : "roles"}</p>
+                  <details className="jd">
+                    <summary>People ({people.length})</summary>
+                    <People companyId={c.id} contacts={people} />
+                  </details>
                 </div>
               </li>
             );
           })}
         </ul>
+      )}
+    </>
+  );
+}
+
+function RunDetail({ run }: { run: Run }) {
+  const res = parseRunResult(run.result);
+  return (
+    <>
+      {res && (
+        <div className="jrun-res">
+          <p className="jrow-meta mono">
+            {res.found.length} {res.found.length === 1 ? "role" : "roles"} found {"\u00b7"} {res.inbox_adds} new in the Inbox{res.cost_usd ? ` \u00b7 API-equivalent $${res.cost_usd.toFixed(2)} (on Pro this uses your session limit)` : ""}
+          </p>
+          {res.found.length > 0 && (
+            <ul className="jrun-found">
+              {res.found.map((f, i) => (
+                <li key={f.id ?? i}>
+                  {f.url ? <a className="link" href={f.url} target="_blank" rel="noopener noreferrer">{f.company} {"\u00b7"} {f.role}</a> : <span>{f.company} {"\u00b7"} {f.role}</span>}
+                  {f.years && <span className="mono jmuted"> {"\u00b7"} {f.years} yrs</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {res.coverage.length > 0 && (
+            <table className="jcov">
+              <caption className="visually-hidden">Coverage per source</caption>
+              <thead><tr><th scope="col">Source</th><th scope="col">Seen</th><th scope="col">Opened</th><th scope="col">Passed</th><th scope="col">Note</th></tr></thead>
+              <tbody>
+                {res.coverage.map((c) => (
+                  <tr key={c.source} data-empty={c.seen === 0 || undefined}>
+                    <th scope="row" className="mono">{c.source}</th>
+                    <td className="mono">{c.seen}</td><td className="mono">{c.opened}</td><td className="mono">{c.passed}</td>
+                    <td>{c.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+      {run.log && (
+        <details className="jd">
+          <summary>Log</summary>
+          <pre className="jd-text mono">{run.log.slice(-4000)}</pre>
+        </details>
       )}
     </>
   );
@@ -351,12 +410,7 @@ export function Runs({ runs }: { runs: Run[] }) {
               <div className="jrow-main">
                 <p className="jrow-title"><strong>{RUN_LABEL[r.kind as RunKind] ?? r.kind}</strong> <span className="chip" data-status={r.status}>{r.status}</span></p>
                 <p className="jrow-meta mono">{r.trigger} · {formatDate(r.created_at)}{r.finished_at && r.started_at ? ` · ${Math.round((+new Date(r.finished_at) - +new Date(r.started_at)) / 1000)} s` : ""}</p>
-                {r.log && (
-                  <details className="jd">
-                    <summary>Log</summary>
-                    <pre className="jd-text mono">{r.log.slice(-4000)}</pre>
-                  </details>
-                )}
+                <RunDetail run={r} />
               </div>
             </li>
           ))}

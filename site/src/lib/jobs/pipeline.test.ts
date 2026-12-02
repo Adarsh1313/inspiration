@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apolloBudget, companyKey, csvRowsToImport, groupByCompany, guessPersonRole, nextStage, parseCsv, parseFoundRoles, roleKey, shouldSchedule, ycBatch } from "./pipeline";
+import { apolloBudget, companyKey, csvRowsToImport, groupByCompany, guessPersonRole, parseRunResult, nextStage, parseCsv, parseFoundRoles, roleKey, shouldSchedule, ycBatch } from "./pipeline";
 
 describe("keys", () => {
   it("companyKey drops case, punctuation and legal suffixes", () => {
@@ -85,4 +85,14 @@ describe("people roles", () => {
     ]);
     expect(g.map((x) => [x.company, x.items.length])).toEqual([["A", 2], ["B", 1]]);
   });
+});
+
+describe("parseRunResult", () => {
+  it("keeps good rows and drops bad ones", () => {
+    const r = parseRunResult({ found: [{ company: "A", role: "APM", id: "1" }, { nope: 1 }], coverage: [{ source: "linkedin", seen: 40, passed: 1 }, {}], inbox_adds: 2, cost_usd: 0.4 });
+    expect(r?.found).toHaveLength(1);
+    expect(r?.coverage).toEqual([{ source: "linkedin", seen: 40, opened: 0, passed: 1, note: "" }]);
+    expect(r?.inbox_adds).toBe(2);
+  });
+  it("returns null for nothing", () => expect(parseRunResult(null)).toBeNull());
 });

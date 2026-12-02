@@ -63,10 +63,11 @@ async function action(client: pg.Client, title: string, status: "done" | "failed
 async function companyId(client: pg.Client, r: FoundRole): Promise<string> {
   const batch = ycBatch(r.company);
   const { rows } = await client.query<{ id: string }>(
-    `insert into public.companies (name, name_key, sources, yc, yc_batch) values ($1, $2, array[$3], $4, $5)
-     on conflict (name_key) do update set sources = (select array(select distinct unnest(companies.sources || array[$3]))), yc = companies.yc or excluded.yc
+    `insert into public.companies (name, name_key, sources, yc, yc_batch, about, site) values ($1, $2, array[$3], $4, $5, $6, $7)
+     on conflict (name_key) do update set sources = (select array(select distinct unnest(companies.sources || array[$3]))), yc = companies.yc or excluded.yc,
+       about = coalesce(companies.about, excluded.about), site = coalesce(companies.site, excluded.site)
      returning id`,
-    [r.company.replace(/\s*\(YC\s+[A-Z]\d{2}\)/i, "").trim(), companyKey(r.company), r.source, !!r.yc || !!batch, batch],
+    [r.company.replace(/\s*\(YC\s+[A-Z]\d{2}\)/i, "").trim(), companyKey(r.company), r.source, !!r.yc || !!batch, batch, r.about ?? null, r.site ?? null],
   );
   return rows[0].id;
 }
@@ -78,15 +79,17 @@ async function findJobs(client: pg.Client, run: Run, draftModel: "haiku" | "sonn
   const { json, costUsd } = await claude("find-jobs", { known_keys: known.map((k) => k.canonical_key), max_pages_per_search: 5, max_age_days: 5 }, draftModel);
   const roles = parseFoundRoles(json).filter((r) => r.fit === "high");
   let created = 0;
+  const found: { id: string | null; company: string; role: string; url: string; years: string | null }[] = [];
   for (const r of roles) {
     const key = `role:${roleKey(r.company, r.role)}`;
     const cid = await companyId(client, r);
     const ins = await client.query(
-      `insert into public.job_postings (canonical_key, company, company_id, role, source_url, source, fit, fit_note, jd_text, triage, stage)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'new', 'people') on conflict (canonical_key) do nothing`,
-      [key, r.company.replace(/\s*\(YC\s+[A-Z]\d{2}\)/i, "").trim(), cid, r.role, r.url, r.source, r.fit, r.fit_note || null, r.jd_text ?? null],
+      `insert into public.job_postings (canonical_key, company, company_id, role, source_url, source, fit, fit_note, jd_text, years_asked, triage, stage)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'new', 'people') on conflict (canonical_key) do nothing returning id`,
+      [key, r.company.replace(/\s*\(YC\s+[A-Z]\d{2}\)/i, "").trim(), cid, r.role, r.url, r.source, r.fit, r.fit_note || null, r.jd_text ?? null, r.years_asked ?? null],
     );
     created += ins.rowCount ?? 0;
+    found.push({ id: (ins.rows[0]?.id as string | undefined) ?? null, company: r.company, role: r.role, url: r.url, years: r.years_asked ?? null });
   }
   // Coverage per source, so a run that only touched LinkedIn shows in Runs instead of hiding.
   const raw = (json as { coverage?: unknown }).coverage;
@@ -95,6 +98,13 @@ async function findJobs(client: pg.Client, run: Run, draftModel: "haiku" | "sonn
   const names = roles.map((r) => `${r.company} – ${r.role}`).join(", ");
   await log(client, run.id, `Find jobs: ${roles.length} high-fit roles returned${names ? ` (${names})` : ""}, ${created} new in the Inbox${costUsd ? `, API-equivalent cost $${costUsd.toFixed(2)}` : ""}.`);
   await log(client, run.id, cov ? `Coverage: ${cov}.` : "Coverage: not reported by the step.");
+  const result = {
+    found,
+    coverage: coverage.map((c) => ({ source: String(c.source ?? ""), seen: Number(c.seen ?? 0), opened: Number(c.opened ?? 0), passed: Number(c.passed ?? 0), note: String(c.note ?? "") })),
+    inbox_adds: created,
+    cost_usd: costUsd || null,
+  };
+  await client.query("update public.run_requests set result = $2 where id = $1", [run.id, JSON.stringify(result)]);
 }
 
 async function findPeople(client: pg.Client, run: Run, draftModel: "haiku" | "sonnet") {

@@ -128,7 +128,7 @@ Pipeline map (editable whiteboard): https://claude.ai/artifact/FMcQigS8WJ4fRKaCe
 - [x] Send to Claude pipeline (R3): lease, laptop Haiku draft, cloud fallback, approve draft → issue (migration 0022 applied; set each project's local folder in its Links form; cloud routine reads `jobs`-scope token; the routine prompt in Claude must be re-pasted from docs/routines/projects-agent.md)
 - [x] Jobs A: client tabs (one read, no round trip), Inbox drawer with J/K/Y/N/Enter (R11), years-asked chip + Stretch (migration 0023 applied; UI not checked in the browser)
 - [x] Jobs B: Pipeline by company, several people per company each with a role (founder / HR / PM / other) that picks the email skill, mark reached out (migration 0024 applied; UI not checked in the browser)
-- [ ] Jobs C: Runs detail (roles, coverage, cost), Companies as reach-out list
+- [x] Jobs C: Runs detail (roles found linked, coverage table, Inbox adds, cost; session usage not exposed by the CLI so skipped), Companies as reach-out list (about line, YC batch, site; no LinkedIn). Migration 0025 applied; runner now stores run results + years_asked + about/site (UI not checked in the browser)
 - [ ] Jobs D: auto people + drafts on Yes
 - [ ] Cold email: zero count, role-linked default, nudge age stripe
 - [ ] Today: colours, full-width calendar, closing panel, dated past briefs, Ongoing list, Claude queue strip

@@ -16,7 +16,7 @@ Find new roles for Adarsh and return them as JSON. You only read; you never appl
 
 ```json
 {
-  "roles": [ { "company": "SuperKalam (YC W23)", "role": "Founding Product Manager", "url": "https://…", "source": "linkedin", "fit": "high", "years_asked": "0-2", "fit_note": "0–2 yrs, PostHog + SQL, on-site Bengaluru", "jd_text": "…plain text of the JD…", "yc": true } ],
+  "roles": [ { "company": "SuperKalam (YC W23)", "role": "Founding Product Manager", "url": "https://…", "source": "linkedin", "fit": "high", "years_asked": "0-2", "about": "One line on what the company does", "site": "https://company.com", "fit_note": "0–2 yrs, PostHog + SQL, on-site Bengaluru", "jd_text": "…plain text of the JD…", "yc": true } ],
   "coverage": [
     { "source": "linkedin", "searches": 3, "seen": 40, "opened": 6, "passed": 1, "note": "" },
     { "source": "wellfound", "searches": 1, "seen": 0, "opened": 0, "passed": 0, "note": "login wall" }
@@ -24,4 +24,4 @@ Find new roles for Adarsh and return them as JSON. You only read; you never appl
 }
 ```
 
-`source` is one of linkedin, yc, wellfound, weekday, cutshort, foundit, greenhouse, ashby, lever, web. `coverage` lists all ten.
+`source` is one of linkedin, yc, wellfound, weekday, cutshort, foundit, greenhouse, ashby, lever, web. `coverage` lists all ten. `about` is one plain line (what the company builds, for whom); `site` is the company website, not the posting.
