@@ -270,6 +270,7 @@ async function tick() {
       `update public.run_requests set status = 'running', started_at = now(), heartbeat_at = now(), retry_after = null
         where id = (select id from public.run_requests
                      where (status = 'queued' or (status = 'waiting-limit' and retry_after <= now())) and kind <> 'nudge'
+                       and (not_before is null or not_before <= now())
                      order by created_at limit 1 for update skip locked)
         returning id, kind, payload, steps`,
     );

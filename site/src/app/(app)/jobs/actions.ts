@@ -34,8 +34,21 @@ export async function triageRole(id: string, decision: "yes" | "no"): Promise<Jo
   const { data, error } = await supabase.from("job_postings").update({ triage: decision }).eq("id", id).select("company,role").single();
   if (error) return FAILED;
   await logAction(supabase, { category: "jobs", kind: "triage", title: `${decision === "yes" ? "Approved" : "Discarded"}: ${data?.company} · ${data?.role}`, url: "/jobs", ref_id: id });
+  if (decision === "yes") await queueAfterYes(supabase);
   revalidatePath("/jobs");
   return { ok: true };
+}
+
+/**
+ * A Yes starts people + drafts on its own, but waits 10 minutes so several Yeses share one run (R2).
+ * A run still waiting out its delay absorbs the new Yes; a run already working does not, so a new one is queued.
+ */
+const AFTER_YES_DELAY_MS = 10 * 60 * 1000;
+async function queueAfterYes(supabase: Awaited<ReturnType<typeof serverClient>>) {
+  const { data: waiting } = await supabase.from("run_requests").select("id").eq("kind", "after-yes").eq("status", "queued").limit(1);
+  if (waiting?.length) return;
+  const { error } = await supabase.from("run_requests").insert({ kind: "after-yes", trigger: "auto", not_before: new Date(Date.now() + AFTER_YES_DELAY_MS).toISOString() });
+  if (!error) await logAction(supabase, { category: "runs", kind: "after-yes", title: "People + drafts queued (starts in 10 min)", status: "queued", url: "/jobs?tab=runs" });
 }
 
 export async function setStage(id: string, stage: string): Promise<JobActionResult> {

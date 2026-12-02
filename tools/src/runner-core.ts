@@ -1,7 +1,7 @@
 // Pure helpers for the laptop runner: which steps a run has, how a step calls Claude, and reading its answer.
 
 export type Step = "find-jobs" | "find-people" | "brief" | "draft" | "send-now";
-export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "send-now";
+export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now";
 
 /** Steps per run kind, in order. Drafting is two steps: Sonnet writes a brief, Haiku writes the email. */
 export function stepsFor(kind: RunKind): Step[] {
@@ -14,6 +14,8 @@ export function stepsFor(kind: RunKind): Step[] {
       return ["brief", "draft"];
     case "run-all":
       return ["find-jobs", "find-people", "brief", "draft"];
+    case "after-yes":
+      return ["find-people", "brief", "draft"];
     case "send-now":
       return ["send-now"];
   }

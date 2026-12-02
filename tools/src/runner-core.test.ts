@@ -19,6 +19,7 @@ describe("runner hardening", () => {
 describe("runner core", () => {
   it("plans steps and models", () => {
     expect(stepsFor("run-all")).toEqual(["find-jobs", "find-people", "brief", "draft"]);
+    expect(stepsFor("after-yes")).toEqual(["find-people", "brief", "draft"]);
     expect(stepsFor("draft-all")).toEqual(["brief", "draft"]);
     expect(modelFor("brief")).toBe("sonnet");
     expect(modelFor("draft")).toBe("haiku");

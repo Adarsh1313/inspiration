@@ -10,12 +10,13 @@ export const STAGE_LABEL: Record<Stage, string> = {
   replied: "Replied",
   closed: "Closed",
 };
-export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "send-now" | "nudge";
+export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now" | "nudge";
 export const RUN_LABEL: Record<RunKind, string> = {
   "find-jobs": "Find jobs",
   "find-people": "Find people",
   "draft-all": "Draft all",
   "run-all": "Run all",
+  "after-yes": "People + drafts after Yes",
   "send-now": "Send now",
   nudge: "Nudge",
 };
