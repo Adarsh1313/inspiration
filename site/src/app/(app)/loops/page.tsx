@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { LoopsBoard } from "@/components/loops-board";
+import { PageHeader } from "@/components/page-header";
+import { yesterdayLine, type Loop } from "@/lib/loops/loops";
+import { serverClient } from "@/lib/supabase";
+
+export const metadata: Metadata = { title: "Loops" };
+export const dynamic = "force-dynamic";
+
+export default async function Page() {
+  const supabase = await serverClient();
+  const now = new Date();
+  const y = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const [loops, projects, day] = await Promise.all([
+    supabase.from("loops").select("*").order("updated_at", { ascending: false }).limit(300),
+    supabase.from("projects").select("id,name").is("archived_at", null).order("name"),
+    supabase.from("loop_days").select("line").eq("day", y).maybeSingle(),
+  ]);
+  const all = (loops.data ?? []) as Loop[];
+  return (
+    <>
+      <PageHeader title="Loops" lede="What each Claude Code session finished and what is left. Read from your transcripts every night; add your own by hand." />
+      {loops.error && <p className="error" role="alert">Could not load loops. Apply migration 0032, then refresh.</p>}
+      <LoopsBoard loops={all} projects={(projects.data ?? []) as { id: string; name: string }[]} banner={yesterdayLine(all, (day.data?.line as string | undefined) ?? null, now)} nowIso={now.toISOString()} />
+    </>
+  );
+}

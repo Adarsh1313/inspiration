@@ -125,11 +125,11 @@ export async function readCardPage(supabase: SupabaseClient, slug: string): Prom
   };
 }
 
-export type NavCounts = { design: number; shelves: Record<Shelf, number>; jobs: number; thoughts: number; projects: number; watch: number; claudePending: number; nudges: number };
+export type NavCounts = { design: number; shelves: Record<Shelf, number>; jobs: number; thoughts: number; projects: number; loops: number; watch: number; claudePending: number; nudges: number };
 
 /** Counts for the side nav: one light query per area. Any failure counts as 0 so the shell never breaks. */
 export async function readNavCounts(supabase: SupabaseClient): Promise<NavCounts> {
-  const [cards, notes, jobs, projects, watch, pending, outreach] = await Promise.all([
+  const [cards, notes, jobs, projects, watch, pending, outreach, loops] = await Promise.all([
     supabase.from("cards").select("shelf,status").neq("status", "archived"),
     supabase.from("notes").select("id", { count: "exact", head: true }).eq("status", "active"),
     supabase.from("job_postings").select("id", { count: "exact", head: true }),
@@ -137,6 +137,7 @@ export async function readNavCounts(supabase: SupabaseClient): Promise<NavCounts
     supabase.from("watch_items").select("id", { count: "exact", head: true }),
     supabase.from("claude_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "drafted"]),
     supabase.from("outreach_emails").select("job_id,first_open_at,last_activity_at,sent_at,replied,bounced,nudge_status").not("job_id", "is", null).gte("sent_at", new Date(Date.now() - 60 * 86_400_000).toISOString()),
+    supabase.from("loops").select("id", { count: "exact", head: true }).neq("status", "closed"),
   ]);
   const shelves = shelfCounts((cards.data ?? []) as Pick<GalleryCard, "shelf" | "status">[]);
   return {
@@ -145,6 +146,7 @@ export async function readNavCounts(supabase: SupabaseClient): Promise<NavCounts
     jobs: jobs.count ?? 0,
     thoughts: notes.count ?? 0,
     projects: projects.count ?? 0,
+    loops: loops.count ?? 0,
     watch: watch.count ?? 0,
     claudePending: pending.count ?? 0,
     nudges: nudgeList((outreach.data ?? []) as Outreach[], new Date()).length,
