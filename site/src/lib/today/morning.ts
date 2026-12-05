@@ -6,13 +6,20 @@ export const LOOP_STALE_DAYS = 7;
 export const IDEA_STALE_DAYS = 7;
 export const ISSUE_STALE_DAYS = 14;
 
+const DROP_WORD: Record<string, string> = { title: "wrong title", location: "wrong location", old: "too old", size: "company size" };
+
 export type PortalRow = { source: string; seen: number; passed: number; fresh: number; drops: string[]; failed: boolean; note: string };
 
 /** True when a portal fetch failed: nothing seen and a note, or a note that says so. */
 export const runFailed = (r: SourceRun) => /fail|error|timed? ?out|captcha|login/i.test(r.note ?? "") || (r.seen === 0 && !!r.note?.trim());
 
-/** Top 2 reasons jobs dropped out, from the gaps between the counts. */
+/** Top 2 reasons jobs dropped out. The fetcher writes them in its note ("dropped: title 79, location 34"); else from the count gaps. */
 export function dropReasons(r: SourceRun): string[] {
+  const noted = /dropped:\s*([^;]+)/i.exec(r.note ?? "")?.[1];
+  if (noted) {
+    const parts = [...noted.matchAll(/([a-z][a-z ]*?)\s+(\d+)/gi)].map((m) => [m[1].trim(), Number(m[2])] as [string, number]);
+    if (parts.length) return parts.sort((a, b) => b[1] - a[1]).slice(0, 2).map(([why, n]) => `${n} ${DROP_WORD[why.toLowerCase()] ?? why}`);
+  }
   const gaps: [string, number][] = [
     ["blocked", r.blocked],
     ["no date", r.opened - r.has_date],

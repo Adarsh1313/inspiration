@@ -12,6 +12,9 @@ describe("runLog", () => {
   it("names the two biggest drop reasons", () => {
     expect(dropReasons(run({}))).toEqual(["10 no date", "8 no years"]);
   });
+  it("prefers the reasons the fetcher wrote in its note", () => {
+    expect(dropReasons(run({ note: "32 boards; dropped: title 1386, location 304, old 15, size 21" }))).toEqual(["1386 wrong title", "304 wrong location"]);
+  });
 });
 
 describe("overnight", () => {
