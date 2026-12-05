@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Band, Task } from "@/lib/jobs/funnel";
+import { FUNNEL_WINDOWS, type Band, type CumStep, type FunnelWindow, type Task } from "@/lib/jobs/funnel";
 
 /** The funnel: bands top to bottom, fixed widths (shape), live numbers. A dot marks a stage waiting on you. */
 export function FunnelView({ bands }: { bands: Band[] }) {
@@ -38,6 +38,29 @@ export function TodayList({ tasks }: { tasks: Task[] }) {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/** Found → Outreach started → Sent → Replied over one job set, with the window filter. */
+export function CumFunnel({ steps, window }: { steps: CumStep[]; window: FunnelWindow }) {
+  return (
+    <section className="cfunnel" aria-label="Funnel">
+      <div className="filter-row cfunnel-filter" role="group" aria-label="Window">
+        {FUNNEL_WINDOWS.map((w) => (
+          <Link key={w} href={`?window=${w}`} scroll={false} className={`chip chip-btn${w === window ? "" : " chip-idle"}`} aria-current={w === window ? "true" : undefined}>
+            {w === "all" ? "All" : `${w}D`}
+          </Link>
+        ))}
+      </div>
+      <ol className="cfunnel-steps">
+        {steps.map((s) => (
+          <li key={s.key} className="cstep">
+            <span className="cstep-label">{s.label}</span>
+            <strong className="cstep-count mono">{s.count}</strong>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

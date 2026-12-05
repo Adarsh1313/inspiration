@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { FunnelView, TodayList } from "@/components/jobs/funnel-view";
+import { CumFunnel, TodayList } from "@/components/jobs/funnel-view";
 import { LinkPaste } from "@/components/jobs/link-paste";
 import { SettingsDrawer } from "@/components/jobs/settings-drawer";
 import { PageHeader } from "@/components/page-header";
-import { foundLine, funnelBands, todayTasks } from "@/lib/jobs/funnel";
-import { readHome } from "@/lib/jobs/store";
+import { cumulativeFunnel, foundLine, parseWindow, todayTasks } from "@/lib/jobs/funnel";
+import { readCumulative, readHome } from "@/lib/jobs/store";
 import { serverClient } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Jobs" };
@@ -20,8 +20,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (sp.status) redirect("/jobs/saved");
   const supabase = await serverClient();
   const now = new Date();
-  const [home, resumeRow] = await Promise.all([
+  const window = parseWindow(sp.window);
+  const [home, cum, resumeRow] = await Promise.all([
     readHome(supabase, now).catch(() => null),
+    readCumulative(supabase).catch(() => null),
     supabase.from("hub_settings").select("value").eq("key", "resume").maybeSingle(),
   ]);
   const resume = (resumeRow.data?.value as { name: string; uploaded_at: string } | undefined) ?? null;
@@ -32,12 +34,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <PageHeader title="Jobs" lede={home ? `${foundLine(home.funnel)} · last run ${last}` : "Could not load the pipeline."} />
         <SettingsDrawer page="jobs" resume={resume} runs={home?.runs ?? []} sources={home?.sources ?? []} openOnLoad={sp.settings === "1"} />
       </div>
-      {home && (
-        <div className="jhome">
-          <FunnelView bands={funnelBands(home.funnel)} />
-          <TodayList tasks={todayTasks(home.funnel)} />
-        </div>
-      )}
+      {cum && <CumFunnel steps={cumulativeFunnel(cum, window, now)} window={window} />}
+      {home && <TodayList tasks={todayTasks(home.funnel)} />}
       <LinkPaste />
     </>
   );

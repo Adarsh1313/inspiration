@@ -195,9 +195,15 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - Paid Apollo actions beyond the existing people search budget (`apolloBudget`).
 - Third nudge, click tracking.
 
+## Build notes (decisions made during /implement)
+
+- Migrations are split per slice instead of one 0035: 0035 = `job_postings.outreach_started_at` + `outreach_emails.reply_at` (slice A, the funnel needs both). Jobs already at triage `yes` were backfilled with their first draft time, else `found_at`.
+- Slice A replaces the 8 bands with the 4-step funnel right away; `TodayList` stays under it until slice D removes it.
+- Found counts every job in the window, skipped ones too. Sent also counts drafts marked `sent` (Gmail-matched), not just tracker rows.
+
 ## Progress
 
-- [ ] **A. Funnel bug fix**: `cumulativeFunnel` + tests, 4-step funnel with 7D / 15D / 30D / All, replaces the 8 bands on `/jobs`.
+- [x] **A. Funnel bug fix**: `cumulativeFunnel` + tests, 4-step funnel with 7D / 15D / 30D / All, replaces the 8 bands on `/jobs`.
 - [ ] **B. Real replies + Cold email buckets**: migration 0035 (reply and nudge columns, `outreach_started_at`), `reply` agent route and Gmail thread check, `bucketOutreach`, Jobs | General page, mobile layout; removes `urgencyColumns`.
 - [ ] **C. Nudge rules**: business-days helper, `nudgeDue`, `renderNudge` templates, Draft nudge with max 2, Gone quiet.
 - [ ] **D. Jobs New tab**: tabs shell, logos, From today's run / Still deciding / Skipped, Start outreach triggers drafting, redirects from `/jobs/review` and `/jobs/stage/*`.

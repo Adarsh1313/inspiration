@@ -147,3 +147,18 @@ export async function readHome(db: SupabaseClient, now: Date) {
   };
   return { funnel, sources: ((await import("./sources")).latestPerSource((srcRuns.data ?? []) as import("./sources").SourceRun[])), runs: (runs.data ?? []) as Run[], lastRunAt: (runs.data?.[0]?.created_at as string | undefined) ?? null };
 }
+
+/** One job set for the cumulative funnel: every found job (skipped ones too) with its earliest send and real reply. */
+export async function readCumulative(db: SupabaseClient) {
+  const [roles, mail, drafts] = await Promise.all([
+    db.from("job_postings").select("id,found_at,outreach_started_at").order("found_at", { ascending: false }).limit(5000),
+    db.from("outreach_emails").select("job_id,sent_at,reply_at").not("job_id", "is", null).limit(5000),
+    db.from("drafts").select("job_id,sent_at").eq("status", "sent").not("job_id", "is", null).limit(5000),
+  ]);
+  const { joinMail } = await import("./funnel");
+  const sent = [
+    ...((mail.data ?? []) as { job_id: string | null; sent_at: string | null; reply_at: string | null }[]),
+    ...((drafts.data ?? []) as { job_id: string | null; sent_at: string | null }[]).map((d) => ({ ...d, reply_at: null })),
+  ];
+  return joinMail((roles.data ?? []) as { id: string; found_at: string; outreach_started_at: string | null }[], sent);
+}
