@@ -18,6 +18,7 @@ export type Outreach = {
   job_id: string | null;
   contact_id: string | null;
   nudge_status: "none" | "queued" | "drafted";
+  archived_at?: string | null;
 };
 
 export type OutreachFilter = "follow-up" | "opened" | "unopened" | "replied" | "linked" | "all";
@@ -160,4 +161,25 @@ export function parseSummaries(raw: unknown): IncomingSummary[] {
       bounced: s.bounced === true,
     }];
   });
+}
+
+export type OutreachView = "job" | "general" | "archived";
+export const OUTREACH_VIEWS: [OutreachView, string][] = [["job", "Job outreach"], ["general", "General outreach"], ["archived", "Archived"]];
+
+/** Job outreach is tied to a role, general outreach is not, archived is hidden from both and kept. */
+export function viewOutreach<T extends Outreach>(list: T[], view: OutreachView): T[] {
+  return list.filter((e) => (view === "archived" ? !!e.archived_at : !e.archived_at && (view === "job" ? !!e.job_id : !e.job_id)));
+}
+
+export type OutreachColumns<T> = { reply: T[]; follow: T[]; waiting: T[]; bounced: T[] };
+
+/** Three urgency columns: reply now (they answered), follow up (quiet 3+ days, warm first), waiting (sent recently). Bounced on the side. */
+export function urgencyColumns<T extends Outreach>(list: T[], now: Date, days = 3): OutreachColumns<T> {
+  const sorted = [...list].sort((a, b) => b.sent_at.localeCompare(a.sent_at));
+  const live = sorted.filter((e) => !e.bounced);
+  const reply = live.filter((e) => e.replied);
+  const open = live.filter((e) => !e.replied);
+  const follow = open.filter((e) => daysWaiting(e, now) >= days).sort((a, b) => b.opens - a.opens || daysWaiting(b, now) - daysWaiting(a, now));
+  const waiting = open.filter((e) => daysWaiting(e, now) < days);
+  return { reply, follow, waiting, bounced: sorted.filter((e) => e.bounced) };
 }

@@ -72,3 +72,34 @@ describe("nudge clock", () => {
     expect(nudgeList(list, now).map((e) => e.id)).toEqual(["2"]);
   });
 });
+
+import { urgencyColumns, viewOutreach } from "./outreach";
+
+describe("cold email views and columns", () => {
+  const now = new Date("2026-12-05T10:00:00Z");
+  const mk = (o: Partial<Outreach> & { id: string }): Outreach => ({
+    tracker_id: o.id, recipient: `${o.id}@x.com`, recipient_name: null, company: null, subject: "", thread_id: null, sent_at: "2026-12-04T00:00:00Z",
+    first_open_at: null, last_activity_at: null, opens: 0, replied: false, bounced: false, job_id: "j", contact_id: null, nudge_status: "none", archived_at: null, ...o,
+  });
+  const list = [
+    mk({ id: "a", replied: true }),
+    mk({ id: "b", sent_at: "2026-11-28T00:00:00Z", opens: 1 }),
+    mk({ id: "c", sent_at: "2026-11-27T00:00:00Z", opens: 4 }),
+    mk({ id: "d" }),
+    mk({ id: "e", job_id: null }),
+    mk({ id: "f", archived_at: "2026-12-01T00:00:00Z" }),
+    mk({ id: "g", bounced: true, sent_at: "2026-11-20T00:00:00Z" }),
+  ];
+  it("splits job, general and archived", () => {
+    expect(viewOutreach(list, "job").map((e) => e.id).sort()).toEqual(["a", "b", "c", "d", "g"]);
+    expect(viewOutreach(list, "general").map((e) => e.id)).toEqual(["e"]);
+    expect(viewOutreach(list, "archived").map((e) => e.id)).toEqual(["f"]);
+  });
+  it("orders follow-ups warm first and keeps bounces apart", () => {
+    const c = urgencyColumns(viewOutreach(list, "job"), now);
+    expect(c.reply.map((e) => e.id)).toEqual(["a"]);
+    expect(c.follow.map((e) => e.id)).toEqual(["c", "b"]);
+    expect(c.waiting.map((e) => e.id)).toEqual(["d"]);
+    expect(c.bounced.map((e) => e.id)).toEqual(["g"]);
+  });
+});

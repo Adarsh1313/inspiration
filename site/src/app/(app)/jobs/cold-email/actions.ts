@@ -4,6 +4,15 @@ import { revalidatePath } from "next/cache";
 import { serverClient } from "@/lib/supabase";
 import { logAction } from "@/lib/actions-log";
 
+/** Hide a row (or bring it back). History is kept; archived rows live under the Archived view. */
+export async function archiveOutreach(id: string, archived: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await (await serverClient()).from("outreach_emails").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id);
+  if (error) return { ok: false, error: "That did not save. Try again." };
+  revalidatePath("/jobs/cold-email");
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
 /** Queue a follow-up draft for the nightly sync. It writes a Gmail draft in the same thread and never sends. */
 export async function nudge(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabase = await serverClient();
