@@ -41,6 +41,6 @@ A new page `/loops` (side nav, below Projects). Each loop is a card: project chi
 
 ## Progress
 
-- [ ] **A. Migration 0032 + pure logic + tests.**
+- [x] **A. Migration 0032 + pure logic + tests.**
 - [ ] **B. Loops page**: banner, cards, filters, add loop, close, nav entry.
 - [ ] **C. Nightly runner job** (`pnpm runner loops`, dry run, Task Scheduler entry) and `loop-summary`.
