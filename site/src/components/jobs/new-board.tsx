@@ -91,7 +91,7 @@ export function NewBoard({ sections, links, domains, now, staleCount, showSenior
         <button type="button" className="nrow-open" onClick={() => { setCursor(i); setAsking(false); }}>
           <Logo name={r.company} domain={r.company_id ? (domains[r.company_id] ?? null) : null} />
           <span className="nrow-main">
-            <span className="nrow-title"><strong>{r.role}</strong><span className="jmuted"> · {r.company}</span>{r.added_by_me && <span className="chip chip-muted">added by me</span>}</span>
+            <span className="nrow-title"><strong>{r.role}</strong>{r.company ? <span className="jmuted"> · {r.company}</span> : null}{r.added_by_me && <span className="chip chip-muted">added by me</span>}</span>
             <span className="nrow-meta"><ExpChip r={r} /> <span className="mono">{r.source} · {formatDate(r.posted_on ?? r.found_at)}{daysOld(r, at) >= 2 ? ` · ${daysOld(r, at)} d undecided` : ""}</span></span>
             <Evidence r={r} />
           </span>
@@ -143,7 +143,7 @@ export function NewBoard({ sections, links, domains, now, staleCount, showSenior
                     <span className="nrow-open">
                       <Logo name={r.company} domain={r.company_id ? (domains[r.company_id] ?? null) : null} />
                       <span className="nrow-main">
-                        <span className="nrow-title"><strong>{r.role}</strong><span className="jmuted"> · {r.company}</span></span>
+                        <span className="nrow-title"><strong>{r.role}</strong>{r.company ? <span className="jmuted"> · {r.company}</span> : null}</span>
                         <span className="nrow-meta mono">skipped {formatDate(r.skipped_at)}{r.reject_reason ? ` · ${r.reject_reason}` : ""}</span>
                       </span>
                     </span>

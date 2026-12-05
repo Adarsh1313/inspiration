@@ -30,7 +30,7 @@ export function PipelineBoard({ rows }: { rows: PipelineRow[] }) {
           <details>
             <summary className="prow-sum">
               <Logo name={r.company} domain={r.domain} />
-              <span className="prow-title"><strong>{r.role}</strong><span className="jmuted"> · {r.company}</span></span>
+              <span className="prow-title"><strong>{r.role}</strong>{r.company ? <span className="jmuted"> · {r.company}</span> : null}</span>
               <ol className="psteps" aria-label="Steps">
                 {STEP_LABEL.map(([k, label]) => (
                   <li key={k} className="pstep" data-state={r.steps[k]} title={`${label}: ${STATE_WORD[r.steps[k]]}`}>

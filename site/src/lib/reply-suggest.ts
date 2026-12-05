@@ -36,3 +36,7 @@ export function parseSuggestion(text: string, minConfidence = 0.6): ReplyRead {
     return fallback;
   }
 }
+
+/** The open suggestion on a row: interview or rejected, not yet confirmed or dismissed. */
+export const openSuggestion = (e: { reply_suggestion?: string | null; reply_suggestion_state?: string | null }) =>
+  (e.reply_suggestion === "interview" || e.reply_suggestion === "rejected") && !e.reply_suggestion_state ? e.reply_suggestion : null;

@@ -1168,6 +1168,7 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
   .orow-head { display: none; }
   .orow-sum { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "person status" "co co" "subj subj" "sent opens"; row-gap: var(--space-1); padding: var(--space-3); }
   .orow-person { grid-area: person; } .orow-co { grid-area: co; } .orow-subj { grid-area: subj; } .orow-sent { grid-area: sent; } .orow-opens { grid-area: opens; justify-self: end; }
+  .orow-co:empty { display: none; }
   .orow-sum > span[role="cell"]:last-child { grid-area: status; }
   .otl { grid-template-columns: minmax(0, 1fr); }
   .otl-step { grid-template-columns: 5rem auto minmax(0, 1fr); align-items: baseline; }
@@ -1254,7 +1255,7 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .mrun-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .mrun-head .btn { margin-top: 0; }
 .mrun-table { width: 100%; border-collapse: collapse; margin-top: var(--space-2); font-size: var(--text-sm); }
-.mrun-table th, .mrun-table td { padding: var(--space-2) var(--space-3); border-bottom: var(--hairline) solid var(--line); text-align: left; }
+.mrun-table th, .mrun-table td { padding: var(--space-2) var(--space-3); vertical-align: top; border-bottom: var(--hairline) solid var(--line); text-align: left; }
 .mrun-table thead th { color: var(--ink-faint); font-weight: 500; }
 .mrun-table .num { text-align: right; }
 .mrun-table tr[data-failed] th { color: var(--danger); }
@@ -1270,11 +1271,11 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .ldue-meta { color: var(--ink-faint); }
 .ldue-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .ldue-acts .btn { margin-top: 0; }
-@media (max-width: 48rem) {
+@media (max-width: 64rem) {
   .morning { grid-template-columns: minmax(0, 1fr); }
-  .ldue { position: static; }
-  .movn-area { min-width: 0; }
+  .ldue { position: static; order: -1; }
 }
+@media (max-width: 48rem) { .movn-area { min-width: 0; } }
 
 /* Command center: Controls and How it works */
 .cc-cols { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: var(--space-6); margin-top: var(--space-7); align-items: start; }

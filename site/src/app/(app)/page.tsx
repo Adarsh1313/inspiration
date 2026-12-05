@@ -13,11 +13,16 @@ import { WeekStrip } from "@/components/command/week-strip";
 export default async function CommandCenterPage() {
   const now = new Date();
   const db = await serverClient();
-  const [cc, week, runs] = await Promise.all([
+  const [cc, week, runs, portals] = await Promise.all([
     readCommandCenter(db, now).catch(() => null),
     readWeek(db, now).catch(() => null),
     db.from("run_requests").select("kind,status,created_at,finished_at").in("kind", Object.keys(CONTROL_KINDS)).order("created_at", { ascending: false }).limit(200),
+    db.from("source_runs").select("created_at").order("created_at", { ascending: false }).limit(1),
   ]);
+  // The nightly portal fetch writes source_runs without a run request, so it counts as the last Fetch jobs run.
+  const fetched = portals.data?.[0]?.created_at as string | undefined;
+  const runRows = [...(runs.data ?? []), ...(fetched ? [{ kind: "fetch-jobs", status: "done", created_at: fetched, finished_at: fetched }] : [])]
+    .sort((x, y) => (y.finished_at ?? y.created_at).localeCompare(x.finished_at ?? x.created_at));
   if (!cc) return (<><PageHeader title="Command center" lede="What needs you, and what is running on its own." /><p className="error" role="alert">Could not load. Refresh in a moment.</p></>);
   return (
     <>
@@ -26,7 +31,7 @@ export default async function CommandCenterPage() {
       {week && <WeekStrip days={week} />}
       <Health cc={cc} />
       <div className="cc-cols">
-        <Controls last={lastRuns(runs.data ?? [])} />
+        <Controls last={lastRuns(runRows)} />
         <HowItWorks />
       </div>
     </>

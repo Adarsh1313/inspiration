@@ -1,6 +1,7 @@
 import { ArchiveButton } from "@/components/jobs/archive-button";
 import { NudgeButton } from "@/components/jobs/nudge-button";
-import { Suggestion, openSuggestion } from "@/components/jobs/suggestion";
+import { Suggestion } from "@/components/jobs/suggestion";
+import { openSuggestion } from "@/lib/reply-suggest";
 import { addBusinessDays } from "@/lib/business-days";
 import { formatDate } from "@/lib/format";
 import { NUDGE1_DAYS, NUDGE2_DAYS, bucketOf, gmailUrl, nudgeDue, statusLabel, type Outreach } from "@/lib/outreach";
@@ -47,7 +48,7 @@ export function OutreachTable({ rows, roleOf, now }: { rows: Outreach[]; roleOf:
           <details key={e.id} className="orow" role="row">
             <summary className="orow-sum">
               <span className="orow-person" role="cell"><strong>{e.recipient_name || e.recipient}</strong></span>
-              <span className="orow-co" role="cell">{(e.job_id && roleOf.get(e.job_id)) || e.company || "—"}</span>
+              <span className="orow-co" role="cell">{(e.job_id && roleOf.get(e.job_id)) || e.company || ""}</span>
               <span className="orow-subj" role="cell">{e.subject || "(no subject)"}</span>
               <span className="mono orow-sent" role="cell">{short(e.sent_at)}</span>
               <span className="mono orow-opens" role="cell">{e.opens} {e.opens === 1 ? "open" : "opens"}</span>

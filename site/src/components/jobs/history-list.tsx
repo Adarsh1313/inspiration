@@ -18,7 +18,7 @@ export function HistoryList({ items, now }: { items: HistoryItem[]; now: Date })
               <Logo name={e.company ?? e.recipient} domain={domain} />
               <span className="prow-title">
                 <strong>{e.recipient_name || e.recipient}</strong>
-                <span className="jmuted"> · {e.company ?? "—"}{role ? ` · ${role}` : ""}</span>
+                {(e.company || role) && <span className="jmuted"> · {[e.company, role].filter(Boolean).join(" · ")}</span>}
               </span>
               <ol className="psteps" aria-label="Steps">
                 <li className="pstep" data-state="done">Sent <span className="mono">{short(e.sent_at)}</span></li>

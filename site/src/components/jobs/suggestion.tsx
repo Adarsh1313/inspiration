@@ -16,6 +16,3 @@ export function Suggestion({ id, suggestion, reason }: { id: string; suggestion:
     </div>
   );
 }
-
-export const openSuggestion = (e: { reply_suggestion?: string | null; reply_suggestion_state?: string | null }) =>
-  (e.reply_suggestion === "interview" || e.reply_suggestion === "rejected") && !e.reply_suggestion_state ? e.reply_suggestion : null;
