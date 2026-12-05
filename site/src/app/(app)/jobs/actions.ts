@@ -231,3 +231,10 @@ export async function triageLink(id: string, decision: "yes" | "no", reason?: Re
   revalidatePath("/jobs");
   return { ok: true };
 }
+
+export async function setCompanyNotes(companyId: string, notes: string): Promise<JobActionResult> {
+  const { error } = await (await serverClient()).from("companies").update({ notes: notes.trim().slice(0, 2000) || null }).eq("id", companyId);
+  if (error) return FAILED;
+  revalidatePath("/jobs/companies");
+  return { ok: true };
+}
