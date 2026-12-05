@@ -1,6 +1,7 @@
 // The laptop runner for the jobs pipeline (Task Scheduler). Runs as hub_worker; Claude never touches the database:
 // each step's JSON answer is validated here and written by this script.
 //   pnpm runner tick       claim the oldest queued run (not nudges: the cloud sync does those) and run it
+//   pnpm runner loops      nightly: summarise Claude Code sessions into /loops (--dry-run prints what it read)
 //   pnpm runner schedule   queue a scheduled Find jobs unless a manual one ran in the last 2 days
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,6 +13,8 @@ import { cli, connect, repoRoot } from "./env";
 import { cliResult, extractJson, modelFor, parseContacts, parseDrafts, remainingSteps, stepPrompt, STALE_RUN_MINUTES, toolsFor, usageLimitRetry, type RunKind, type Step, type StepStatus } from "./runner-core";
 import { DRAFT_LEASE_MINUTES, draftPrompt, parseDraft } from "../../site/src/lib/projects/draft";
 import { S3MediaStore } from "./worker/media-store";
+import { LIGHT_KINDS, runLight } from "./light-runs";
+import { syncLoops } from "./loops";
 
 type Run = { id: string; kind: RunKind; payload: Record<string, unknown>; steps: StepStatus };
 const STEP_TIMEOUT_MS = 25 * 60_000;
@@ -287,13 +290,17 @@ async function tick() {
     const { rows } = await client.query<Run>(
       `update public.run_requests set status = 'running', started_at = now(), heartbeat_at = now(), retry_after = null
         where id = (select id from public.run_requests
-                     where (status = 'queued' or (status = 'waiting-limit' and retry_after <= now())) and kind <> 'nudge'
+                     where (status = 'queued' or (status = 'waiting-limit' and retry_after <= now())) and kind <> 'nudge' and not (kind = any($1))
                        and (not_before is null or not_before <= now())
                      order by created_at limit 1 for update skip locked)
         returning id, kind, payload, steps`,
+      [LIGHT_KINDS],
     );
     const run = rows[0];
-    if (!run) return;
+    if (!run) {
+      await runLight(client);
+      return;
+    }
     const pulse = setInterval(() => void client.query("update public.run_requests set heartbeat_at = now() where id = $1", [run.id]).catch(() => undefined), 60_000);
     const draftModel = await setting<"haiku" | "sonnet">(client, "draft_model", "haiku");
     const done: StepStatus = { ...run.steps };
@@ -342,9 +349,19 @@ async function schedule() {
   }
 }
 
+async function loops() {
+  const client = await connect();
+  try {
+    console.log(await syncLoops(client, { dryRun: process.argv.includes("--dry-run") }));
+  } finally {
+    await client.end();
+  }
+}
+
 cli(async () => {
   const cmd = process.argv[2];
   if (cmd === "tick") await tick();
+  else if (cmd === "loops") await loops();
   else if (cmd === "schedule") await schedule();
-  else throw new Error("Usage: pnpm runner tick|schedule");
+  else throw new Error("Usage: pnpm runner tick|schedule|loops [--dry-run]");
 });

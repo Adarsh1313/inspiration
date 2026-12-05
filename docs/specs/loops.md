@@ -1,6 +1,6 @@
 # Spec: Loops (Claude Code work, per project)
 
-Status: in progress
+Status: done
 Source: wireframe Loops.dc.html (read live), the user's decisions in the hand-over brief.
 
 ## Problem Statement
@@ -43,4 +43,4 @@ A new page `/loops` (side nav, below Projects). Each loop is a card: project chi
 
 - [x] **A. Migration 0032 + pure logic + tests.**
 - [x] **B. Loops page**: banner, cards, filters, add loop, close, nav entry.
-- [ ] **C. Nightly runner job** (`pnpm runner loops`, dry run, Task Scheduler entry) and `loop-summary`.
+- [x] **C. Nightly runner job** (`pnpm runner loops`, dry run, Task Scheduler entry) and `loop-summary`.
