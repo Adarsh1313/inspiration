@@ -1,6 +1,6 @@
 # Spec: Jobs redesign (funnel home, To review, Companies, settings drawer, cold email views, Apollo sync)
 
-Status: in progress
+Status: done
 Source: wireframes (Claude artifact 38322575-f867-4327-a467-5f7a7333fd89: Main, Inbox, ColdEmail, Companies, Settings), the user's decisions in the hand-over brief, docs/research/jobs-pipeline-sources.md. Replaces the tab layout from docs/specs/jobs-pipeline.md; the data model, runner and agent API from that spec stay.
 
 ## Problem Statement
@@ -68,4 +68,4 @@ Source: wireframes (Claude artifact 38322575-f867-4327-a467-5f7a7333fd89: Main, 
 - [x] **D. Stage lists + Companies lookup book.**
 - [x] **E. Extension Alt+J capture.**
 - [x] **F. Cold email**: Archive, Archived, General outreach, urgency columns.
-- [ ] **G. Apollo contact sync** (read-only).
+- [x] **G. Apollo contact sync** (read-only): 28 saved contacts read via apollo_contacts_search, 26 added and 2 matched existing by email; no credits spent. Mapper in site/src/lib/jobs/apollo.ts.
