@@ -1110,3 +1110,12 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .loop-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-1); }
 .loop-form fieldset label { display: flex; align-items: center; gap: var(--space-2); }
 .loop-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+/* Project actions */
+.pact { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+.pact-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pact-line { margin: 0; font-size: var(--text-sm); }
+.pact-line .mono { color: var(--ink-faint); font-size: var(--text-xs); margin-right: var(--space-2); }
+.pact-issues { margin: var(--space-1) 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); }
+.pideas > summary { cursor: pointer; font-size: var(--text-sm); color: var(--ink-muted); padding: var(--space-1) 0; }
+.pideas[open] > summary { margin-bottom: var(--space-2); }

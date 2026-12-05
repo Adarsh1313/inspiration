@@ -15,12 +15,14 @@ export type Project = {
   archived_at: string | null;
   design_wants: string[];
   design_avoid: string[];
+  issues?: unknown;
+  issues_synced_at?: string | null;
 };
 
 export type DesignPick = { id: string; project_id: string; card_slug: string; reason: string; status: "pending" | "approved" | "rejected"; title: string | null };
 export type ProjectEntry = Entry & { project_id: string };
 
-export const PROJECT_COLUMNS = "id,slug,name,repo,local_url,local_path,live_url,colour,position,archived_at,design_wants,design_avoid";
+export const PROJECT_COLUMNS = "id,slug,name,repo,local_url,local_path,live_url,colour,position,archived_at,design_wants,design_avoid,issues,issues_synced_at";
 export const ENTRY_COLUMNS = "id,project_id,day,seq,text,rev,ticketed_at,issues";
 
 /** Every project (active and archived, in board order) with all their entries. */

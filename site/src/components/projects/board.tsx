@@ -5,12 +5,13 @@ import { reorderProjects, restoreProject } from "@/app/(app)/projects/actions";
 import { browserClient } from "@/lib/supabase-browser";
 import type { DesignPick, Project, ProjectEntry } from "@/lib/projects/store";
 import { ProjectCard } from "./project-card";
+import type { ProjectExtra } from "./project-actions";
 
 const TICK_MS = 30_000;
 
 type Change = { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> };
 
-export function ProjectsBoard({ initialProjects, initialEntries, initialPicks }: { initialProjects: Project[]; initialEntries: ProjectEntry[]; initialPicks: DesignPick[] }) {
+export function ProjectsBoard({ initialProjects, initialEntries, initialPicks, extras }: { initialProjects: Project[]; initialEntries: ProjectEntry[]; initialPicks: DesignPick[]; extras: Record<string, ProjectExtra> }) {
   const [picks, setPicks] = useState(initialPicks);
   const [projects, setProjects] = useState(initialProjects);
   const [entries, setEntries] = useState(initialEntries);
@@ -96,6 +97,7 @@ export function ProjectsBoard({ initialProjects, initialEntries, initialPicks }:
               picks={picks.filter((k) => k.project_id === p.id)}
               onPicks={(next) => setPicks((all) => [...all.filter((k) => k.project_id !== p.id), ...next])}
               now={now}
+              extra={extras[p.id] ?? { server: null, next: null, runner: "off" }}
               onEntry={upsertEntry}
               onGone={removeEntry}
               onChange={(patch) => patchProject(p.id, patch)}

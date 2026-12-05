@@ -4,6 +4,9 @@ import { ProjectsBoard } from "@/components/projects/board";
 import { readPicks, readProjects, readRequests } from "@/lib/projects/store";
 import { ClaudeQueue } from "@/components/projects/claude-queue";
 import { serverClient } from "@/lib/supabase";
+import { runnerLiveness, type ServerRow } from "@/lib/projects/local";
+import { nextLoop, type Loop } from "@/lib/loops/loops";
+import type { ProjectExtra } from "@/components/projects/project-actions";
 
 export const metadata: Metadata = { title: "Active projects" };
 export const dynamic = "force-dynamic";
@@ -15,11 +18,20 @@ export default async function Page() {
     readPicks(supabase).catch(() => []),
     readRequests(supabase).catch(() => []),
   ]);
+  const [servers, loops, seen] = await Promise.all([
+    supabase.from("project_servers").select("*"),
+    supabase.from("loops").select("*").neq("status", "closed"),
+    supabase.from("hub_settings").select("value").eq("key", "runner_seen_at").maybeSingle(),
+  ]);
+  const runner = runnerLiveness((seen.data?.value as string | undefined) ?? null, new Date());
+  const byServer = new Map((servers.data ?? []).map((s) => [s.project_id as string, s as ServerRow]));
+  const extras: Record<string, ProjectExtra> = {};
+  for (const p of projects) extras[p.id] = { server: byServer.get(p.id) ?? null, next: nextLoop((loops.data ?? []) as Loop[], p.id), runner };
   return (
     <>
-      <PageHeader title="Active projects" lede="One card per project. Dump ideas here, then turn them into issues." />
+      <PageHeader title="Active projects" lede="Run, open and see what is next. Ideas are folded under each card." />
       <ClaudeQueue key={requests.map((r) => r.id).join()} initial={requests} projects={projects} />
-      <ProjectsBoard initialProjects={projects} initialEntries={entries} initialPicks={picks} />
+      <ProjectsBoard initialProjects={projects} initialEntries={entries} initialPicks={picks} extras={extras} />
     </>
   );
 }

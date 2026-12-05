@@ -1,6 +1,6 @@
 # Spec: Projects revamp (one action card per project)
 
-Status: in progress
+Status: done
 Source: wireframe Projects.dc.html, the user's decisions. Builds on docs/specs/active-projects.md and docs/specs/projects-agent.md.
 
 ## Problem Statement
@@ -42,4 +42,4 @@ Each card on `/projects` shows, above the fold: name, a chip (open loops, open i
 
 - [x] **A. Migration 0033 + pure helpers + tests.**
 - [x] **B. Runner**: `project-run`, `project-sync` handlers, liveness.
-- [ ] **C. Card UI**: buttons, Next, issues, ideas folded under the card, run state polling.
+- [x] **C. Card UI**: buttons, Next, issues, ideas folded under the card, run state polling.

@@ -11,6 +11,7 @@ import { EntryEditor } from "./entry-editor";
 import { ListTextarea } from "./list-textarea";
 import { Menu } from "./menu";
 import { DesignPicks, WantsAvoidSheet } from "./design-picks";
+import { ProjectActions, type ProjectExtra } from "./project-actions";
 
 type DragProps = {
   onDragStart: () => void;
@@ -21,8 +22,9 @@ type DragProps = {
 };
 
 export function ProjectCard({
-  project, entries, picks, onPicks, now, onEntry, onGone, onChange, drag,
+  project, entries, picks, onPicks, now, onEntry, onGone, onChange, drag, extra,
 }: {
+  extra: ProjectExtra;
   project: Project;
   picks: DesignPick[];
   onPicks: (next: DesignPick[]) => void;
@@ -117,15 +119,19 @@ export function ProjectCard({
       </header>
       <WantsAvoidSheet project={project} open={editingDesign} onClose={() => setEditingDesign(false)} onSaved={onChange} />
       <div className="pcard-body">
-        <DesignPicks picks={picks} onPicks={onPicks} onProject={onChange} />
-        <EntryEditor projectId={project.id} slug={project.slug} name={project.name} open={open} onEntry={onEntry} onGone={onGone} />
-        {blocks.length > 0 && (
-          <ul className="pblocks">
-            {blocks.map((b) => (
-              <BlockRow key={b.entry.id} block={b} slug={project.slug} onEntry={onEntry} onGone={onGone} />
-            ))}
-          </ul>
-        )}
+        <ProjectActions project={project} extra={extra} />
+        <details className="pideas" open={open ? true : undefined}>
+          <summary>Ideas <span className="mono">({entries.length})</span></summary>
+          <DesignPicks picks={picks} onPicks={onPicks} onProject={onChange} />
+          <EntryEditor projectId={project.id} slug={project.slug} name={project.name} open={open} onEntry={onEntry} onGone={onGone} />
+          {blocks.length > 0 && (
+            <ul className="pblocks">
+              {blocks.map((b) => (
+                <BlockRow key={b.entry.id} block={b} slug={project.slug} onEntry={onEntry} onGone={onGone} />
+              ))}
+            </ul>
+          )}
+        </details>
       </div>
     </section>
   );

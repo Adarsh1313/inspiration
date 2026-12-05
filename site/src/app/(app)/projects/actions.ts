@@ -198,3 +198,16 @@ export async function redraftRequest(id: string): Promise<ActionResult> {
   nav();
   return error ? FAIL : { ok: true };
 }
+
+/** Queue start or stop of a project's dev server for the laptop runner. */
+export async function runProject(projectId: string, action: "start" | "stop"): Promise<ActionResult> {
+  const supabase = await serverClient();
+  const { data: p } = await supabase.from("projects").select("id,name,local_path").eq("id", projectId).maybeSingle();
+  if (!p) return { ok: false, error: "That project is gone." };
+  if (action === "start" && !p.local_path) return { ok: false, error: "Add the local folder first (Edit links)." };
+  const { error } = await supabase.from("run_requests").insert({ kind: "project-run", trigger: "manual", payload: { project_id: projectId, action } });
+  if (error) return { ok: false, error: "Could not queue that." };
+  await supabase.from("project_servers").upsert({ project_id: projectId, status: action === "start" ? "starting" : "stopping", updated_at: new Date().toISOString() });
+  revalidatePath("/projects");
+  return { ok: true };
+}
