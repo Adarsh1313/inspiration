@@ -17,9 +17,11 @@ export async function POST(req: Request) {
       db.from("job_postings").select("id,company_id,stage,triage").eq("triage", "yes"),
     ]);
     const roleList = (roles.data ?? []) as { id: string; company_id: string | null; stage: Stage; triage: string }[];
-    const rows = emails.map((e) => ({
+    // General emails never link to a role or move a stage. A null archived_at is left out so a hub-side Archive is not undone by the next sync.
+    const rows = emails.map(({ archived_at, ...e }) => ({
       ...e,
-      ...matchOutreach({ recipient: e.recipient, company: e.company ?? null }, contacts.data ?? [], companies.data ?? [], roleList),
+      ...(archived_at ? { archived_at } : {}),
+      ...(e.kind === "general" ? { job_id: null, contact_id: null } : matchOutreach({ recipient: e.recipient, company: e.company ?? null }, contacts.data ?? [], companies.data ?? [], roleList)),
       updated_at: new Date().toISOString(),
     }));
     const { error } = await db.from("outreach_emails").upsert(rows, { onConflict: "tracker_id" });

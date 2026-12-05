@@ -103,3 +103,12 @@ describe("cold email views and columns", () => {
     expect(c.bounced.map((e) => e.id)).toEqual(["g"]);
   });
 });
+
+describe("tracker kind and archive", () => {
+  const base = { tracker_id: "t1", recipient: "a@b.com", sent_at: "2026-12-01T00:00:00Z" };
+  it("passes kind and archived_at through; unknown kinds become job", () => {
+    const [a, b] = parseSummaries({ emails: [{ ...base, kind: "general", archived_at: "2026-12-02T00:00:00Z" }, { ...base, tracker_id: "t2", kind: "weird" }] });
+    expect(a).toMatchObject({ kind: "general", archived_at: "2026-12-02T00:00:00.000Z" });
+    expect(b).toMatchObject({ kind: "job", archived_at: null });
+  });
+});

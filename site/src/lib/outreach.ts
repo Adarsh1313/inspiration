@@ -19,6 +19,7 @@ export type Outreach = {
   contact_id: string | null;
   nudge_status: "none" | "queued" | "drafted";
   archived_at?: string | null;
+  kind?: "job" | "general";
 };
 
 export type OutreachFilter = "follow-up" | "opened" | "unopened" | "replied" | "linked" | "all";
@@ -134,6 +135,8 @@ export type IncomingSummary = {
   opens?: number;
   replied?: boolean;
   bounced?: boolean;
+  kind?: "job" | "general";
+  archived_at?: string | null;
 };
 
 const iso = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
@@ -159,6 +162,8 @@ export function parseSummaries(raw: unknown): IncomingSummary[] {
       opens: typeof s.opens === "number" && s.opens >= 0 ? Math.floor(s.opens) : 0,
       replied: s.replied === true,
       bounced: s.bounced === true,
+      kind: s.kind === "general" ? "general" : "job",
+      archived_at: iso(s.archived_at),
     }];
   });
 }
@@ -166,9 +171,11 @@ export function parseSummaries(raw: unknown): IncomingSummary[] {
 export type OutreachView = "job" | "general" | "archived";
 export const OUTREACH_VIEWS: [OutreachView, string][] = [["job", "Job outreach"], ["general", "General outreach"], ["archived", "Archived"]];
 
+const kindOf = (e: Outreach): "job" | "general" => e.kind ?? (e.job_id ? "job" : "general");
+
 /** Job outreach is tied to a role, general outreach is not, archived is hidden from both and kept. */
 export function viewOutreach<T extends Outreach>(list: T[], view: OutreachView): T[] {
-  return list.filter((e) => (view === "archived" ? !!e.archived_at : !e.archived_at && (view === "job" ? !!e.job_id : !e.job_id)));
+  return list.filter((e) => (view === "archived" ? !!e.archived_at : !e.archived_at && (view === "job" ? kindOf(e) === "job" : kindOf(e) === "general")));
 }
 
 export type OutreachColumns<T> = { reply: T[]; follow: T[]; waiting: T[]; bounced: T[] };
