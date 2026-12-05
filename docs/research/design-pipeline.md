@@ -88,6 +88,22 @@ One entry point: `/design-grill` (merged skill, see §6). Stages are files, so a
 3. Write `flows.md` for the top 3 journeys; find the broken steps.
 4. Review stage on the worst 3 screens first; fix per screen, not a big-bang restyle.
 
+### Retrofit order (checked 2026-12-05)
+
+Ranked by what a recruiter sees from the resume and how big the gap is. 6 of 8 hub projects already have `design/DESIGN.md` + `tokens.css`; the work is mostly landing pages, not new systems.
+
+| # | Project | On resume? | State | Work |
+| --- | --- | --- | --- | --- |
+| 1 | FamilyAtlas | PDF: live link | Strong look, but the first screen is a suitcase and "scroll to unpack": no headline or product shot above the fold | Headline + one real product screen in the first viewport, then Unslop pass |
+| 2 | LocalFlow | V4: GitHub link only | Has a design system, no landing page | Build a landing page from its `design/` (persuade + show the dictation working) |
+| 3 | Agent Kanban | PDF: landing, V4: GitHub | "The Pass" landing, live, distinct | Unslop / critique pass only |
+| 4 | Resurface | PDF: live, V4: GitHub | Distinct "lost and found" landing, live | Unslop / critique pass only |
+| 5 | Portfolio | Not linked | No `design/` | Full `design-grill` only if it goes on the resume |
+| 6 | Email Tracker | Not linked | Has `design/`, no landing | Landing only if it goes on the resume |
+| — | TabDesk, Inspiration | No | Old / private | Skip |
+
+The two resumes disagree: the PDF links live landings, V4 links GitHub repos. Recruiters click live pages more than repos; point both at landings once LocalFlow has one.
+
 ## 8. Open questions
 
 - Default base kit: shadcn/Radix, or trial Astryx first?
