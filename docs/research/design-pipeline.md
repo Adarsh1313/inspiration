@@ -104,6 +104,18 @@ Ranked by what a recruiter sees from the resume and how big the gap is. 6 of 8 h
 
 The two resumes disagree: the PDF links live landings, V4 links GitHub repos. Recruiters click live pages more than repos; point both at landings once LocalFlow has one.
 
+### Retrofit to-dos
+
+Each item runs in a new session inside that project's repo. Tick here when done.
+
+- [ ] **FamilyAtlas**: put a headline and one real product screen in the first viewport (keep the suitcase as the signature element below it). Run `/unslop` on the landing page. Then run `checklist-design`.
+- [ ] **LocalFlow**: build a landing page from the existing `design/` that shows dictation working. Use `/design-grill` revamp mode (landing = loud end of tokens), then `/to-spec`, `/implement`, `/unslop`.
+- [ ] **Resumes**: point the V4 resume at live landings (Agent Kanban, Resurface, LocalFlow once live) instead of GitHub repos. Make the PDF and V4 match.
+- [ ] **Agent Kanban**: run `/unslop` (review only) on the landing page and fix what it flags.
+- [ ] **Resurface**: run `/unslop` (review only) on the landing page and fix what it flags.
+- [ ] **Portfolio** (only if it goes on the resume): run the full `/design-grill`.
+- [ ] **Email Tracker** (only if it goes on the resume): build a landing page from its `design/`.
+
 ## 8. Open questions
 
 - Default base kit: shadcn/Radix, or trial Astryx first?
