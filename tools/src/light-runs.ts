@@ -1,11 +1,17 @@
 // Light run kinds: quick laptop jobs that need no Claude-in-Chrome step. Claimed before the heavy pipeline runs.
 import type pg from "pg";
 import { HANDLERS, LIGHT_KINDS, registerLight, type Light } from "./light-registry";
+import { fetchJobs } from "./jobs-fetch/run";
 import { summariseLoop, syncLoops } from "./loops";
 import "./projects-run";
 
 export { LIGHT_KINDS };
 
+registerLight("fetch-jobs", async (c, p) => {
+  const line = await fetchJobs(c, { runId: String(p._run_id ?? "") || null });
+  await c.query("insert into public.action_events (category, kind, title, detail, status) values ('runs', 'run', 'fetch-jobs finished', $1, 'done')", [line.slice(-300)]).catch(() => undefined);
+  return line;
+});
 registerLight("loops-sync", (c) => syncLoops(c));
 registerLight("loop-summary", summariseLoop);
 
@@ -23,7 +29,7 @@ export async function runLight(client: pg.Client): Promise<boolean> {
   try {
     const h = HANDLERS[run.kind];
     if (!h) throw new Error(`No handler for ${run.kind}`);
-    await finish("done", await h(client, run.payload ?? {}));
+    await finish("done", await h(client, { ...(run.payload ?? {}), _run_id: run.id }));
   } catch (e) {
     await finish("failed", e instanceof Error ? e.message : String(e));
   }

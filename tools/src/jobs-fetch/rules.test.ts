@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fromAshby, fromGreenhouse, fromLever } from "./ats";
 import { dedupe, judge, uncheckedReason } from "./rules";
-import { parseYcPage } from "./yc";
+import { parseYcPage, relativeDay } from "./yc";
 import type { RawJob } from "./types";
 
 const now = new Date("2026-12-05T10:00:00Z");
@@ -29,6 +29,13 @@ describe("parseYcPage", () => {
     const [j] = parseYcPage(`<div id="app" data-page="${page}"></div>`);
     expect(j).toMatchObject({ source: "yc", company: "X", url: "https://www.ycombinator.com/companies/x/jobs/1", board_years: "0+ years", yc: true, posted_on: null });
     expect(parseYcPage("<html></html>")).toEqual([]);
+  });
+  it("turns the board's rough age into a date", () => {
+    expect(relativeDay("27 days", now)).toBe("2026-11-08");
+    expect(relativeDay("about 2 months", now)).toBe("2026-10-06");
+    expect(relativeDay("3 weeks", now)).toBe("2026-11-14");
+    expect(relativeDay("2 hours", now)).toBe("2026-12-05");
+    expect(relativeDay("whenever", now)).toBeNull();
   });
 });
 

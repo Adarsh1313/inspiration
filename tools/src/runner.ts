@@ -350,8 +350,8 @@ async function schedule() {
   try {
     const { rows } = await client.query("select kind, trigger, status, created_at::text from public.run_requests where created_at > now() - interval '3 days'");
     if (!shouldSchedule(rows, new Date())) return console.log("Skipped: a manual Find ran in the last 2 days.");
-    await client.query("insert into public.run_requests (kind, trigger) values ('find-jobs', 'schedule')");
-    console.log("Queued a scheduled Find jobs.");
+    await client.query("insert into public.run_requests (kind, trigger) values ('fetch-jobs', 'schedule')");
+    console.log("Queued a scheduled fetch-jobs.");
   } finally {
     await client.end();
   }

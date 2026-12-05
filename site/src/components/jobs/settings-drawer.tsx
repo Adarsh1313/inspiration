@@ -8,6 +8,7 @@ import { useAct } from "@/components/jobs/pipeline";
 import { formatDate } from "@/lib/format";
 import { parseRunResult, RUN_LABEL, type RunKind } from "@/lib/jobs/pipeline";
 import type { Run } from "@/lib/jobs/store";
+import { dropHint, sourceLine, type SourceLine } from "@/lib/jobs/sources";
 
 export type DrawerPage = "jobs" | "cold-email";
 
@@ -87,7 +88,7 @@ function Tokens({ only }: { only?: string }) {
   );
 }
 
-function JobsSections({ resume, runs }: { resume: { name: string; uploaded_at: string } | null; runs: Run[] }) {
+function JobsSections({ resume, runs, sources }: { resume: { name: string; uploaded_at: string } | null; runs: Run[]; sources: SourceLine[] }) {
   const { act, pending, error } = useAct();
   const coverage = runs.map((r) => parseRunResult(r.result)).find((r) => r && r.coverage.length)?.coverage ?? [];
   return (
@@ -98,8 +99,17 @@ function JobsSections({ resume, runs }: { resume: { name: string; uploaded_at: s
         </div>
         <p className="hint">Years 0–2 · India + remote · up to 1000 staff · posted in the last 7 days.</p>
       </Section>
-      <Section title="Sources · last run (passed / seen)">
-        {coverage.length === 0 ? (
+      <Section title="Sources · last run (kept / seen)">
+        {sources.length > 0 ? (
+          <ul className="ext-list">
+            {sources.map((s) => (
+              <li key={s.source}>
+                <span className="mono">{s.source}</span>
+                <span className="mono ext-meta">{sourceLine(s)}{s.note ? ` · ${s.note}` : ""}{dropHint(s) ? " · kept nothing in 3 runs, consider dropping" : ""}</span>
+              </li>
+            ))}
+          </ul>
+        ) : coverage.length === 0 ? (
           <p className="hint">No source numbers yet. They appear after the next run.</p>
         ) : (
           <ul className="ext-list">
@@ -113,7 +123,7 @@ function JobsSections({ resume, runs }: { resume: { name: string; uploaded_at: s
         )}
       </Section>
       <Section title="Runs">
-        <p className="hint">Automatic: every 2 days at 07:00, skipped if you ran it in the last 2 days. Runs happen on your laptop.</p>
+        <p className="hint">Automatic: Wed and Fri at 09:00, skipped if you ran it in the last 2 days. Runs happen on your laptop, with no browser and no paid tools.</p>
         <div className="row jruns-buttons">
           {(["fetch-jobs", "find-jobs", "find-people", "draft-all"] as RunKind[]).map((k) => (
             <button key={k} type="button" className={k === "fetch-jobs" ? "btn" : "btn secondary"} disabled={pending} onClick={() => act(() => queueRun(k))}>
@@ -170,7 +180,7 @@ function ColdEmailSections({ resume }: { resume: { name: string; uploaded_at: st
 }
 
 /** One ⚙ button, one right-hand drawer. Its sections depend on the page. */
-export function SettingsDrawer({ page, resume, runs = [], openOnLoad = false }: { page: DrawerPage; resume: { name: string; uploaded_at: string } | null; runs?: Run[]; openOnLoad?: boolean }) {
+export function SettingsDrawer({ page, resume, runs = [], sources = [], openOnLoad = false }: { page: DrawerPage; resume: { name: string; uploaded_at: string } | null; runs?: Run[]; sources?: SourceLine[]; openOnLoad?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -190,7 +200,7 @@ export function SettingsDrawer({ page, resume, runs = [], openOnLoad = false }: 
             <h2 className="drawer-title">{page === "jobs" ? "Jobs settings" : "Cold email settings"}</h2>
             <button type="button" className="icon-btn" aria-label="Close" onClick={() => dialog.current?.close()}><X size={16} strokeWidth={1.5} /></button>
           </div>
-          {open && (page === "jobs" ? <JobsSections resume={resume} runs={runs} /> : <ColdEmailSections resume={resume} />)}
+          {open && (page === "jobs" ? <JobsSections resume={resume} runs={runs} sources={sources} /> : <ColdEmailSections resume={resume} />)}
         </div>
       </dialog>
     </>

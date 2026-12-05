@@ -21,6 +21,7 @@
     "design:health": "tsx src/design-health.ts",
     "design-picks": "tsx src/design-picks.ts",
     "jobs:import": "tsx src/jobs-import.ts",
+    "jobs:fetch": "tsx src/jobs-fetch.ts",
     "runner": "tsx src/runner.ts"
   },
   "dependencies": {

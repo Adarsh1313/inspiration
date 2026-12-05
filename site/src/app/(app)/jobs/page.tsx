@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <>
       <div className="watch-head">
         <PageHeader title="Jobs" lede={home ? `${foundLine(home.funnel)} · last run ${last}` : "Could not load the pipeline."} />
-        <SettingsDrawer page="jobs" resume={resume} runs={home?.runs ?? []} openOnLoad={sp.settings === "1"} />
+        <SettingsDrawer page="jobs" resume={resume} runs={home?.runs ?? []} sources={home?.sources ?? []} openOnLoad={sp.settings === "1"} />
       </div>
       {home && (
         <div className="jhome">

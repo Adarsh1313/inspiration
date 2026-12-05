@@ -55,7 +55,7 @@ export function nextStage(current: Stage, contacts: { email: string | null }[], 
 export function shouldSchedule(runs: { kind: string; trigger: string; created_at: string; status: string }[], now: Date): boolean {
   const since = now.getTime() - 2 * 24 * 60 * 60 * 1000;
   return !runs.some(
-    (r) => (r.kind === "find-jobs" || r.kind === "run-all") && r.trigger === "manual" && r.status !== "failed" && new Date(r.created_at).getTime() >= since,
+    (r) => (r.kind === "find-jobs" || r.kind === "fetch-jobs" || r.kind === "run-all") && r.trigger === "manual" && r.status !== "failed" && new Date(r.created_at).getTime() >= since,
   );
 }
 
