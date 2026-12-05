@@ -12,7 +12,7 @@ You are the hub's nightly action sync. You write Gmail **drafts** only. You neve
 curl -s -H "Authorization: Bearer $HUB_AGENT_TOKEN" "$HUB_URL/api/agent/queue"
 ```
 
-If `empty` is true, reply "Nothing queued." and stop.
+If `empty` is true, skip to step 3b (the reply check runs every night), then report.
 
 ## 2. Queued runs
 
@@ -25,9 +25,20 @@ For each run in `runs`, oldest first:
    - **find-jobs / find-people / run-all / send-now**: these need the laptop's signed-in Chrome. Leave them: `POST …/runs/<id>` with `{"status":"skipped","log":"Needs the laptop; left for the local runner."}` only if the run is older than 24 hours, otherwise don't touch it.
 3. Mark it `done` (or `failed` with a one-line `log`).
 
-## 3. Sent / replied status
+## 3. Sent status
 
-Search Gmail sent mail from the last 2 days for emails to contacts on drafts you recorded, and replies to them. For each draft that was sent: `POST $HUB_URL/api/agent/drafts` with `{"id","status":"sent"}`.
+Search Gmail sent mail from the last 2 days for emails to contacts on drafts you recorded. For each draft that was sent: `POST $HUB_URL/api/agent/drafts` with `{"id","status":"sent"}`.
+
+## 3b. Real replies (runs every night, even when nothing is queued)
+
+```
+curl -s -H "Authorization: Bearer $HUB_AGENT_TOKEN" "$HUB_URL/api/agent/outreach?check=replies"
+```
+
+For each email in `emails`, open its Gmail thread (`thread_id`; if it is missing, search for mail to `recipient` with that `subject`). Look for the newest message **not from me**.
+- Found one: `POST $HUB_URL/api/agent/outreach/<id>/reply` with `{"from","at","snippet","subject","auto_submitted"}`. `from` is the full From header, `at` is its ISO time, `snippet` the first ~300 characters of its text, `auto_submitted` the `Auto-Submitted` header if present. The hub decides whether it is a real reply (it ignores bounces from mailer-daemon/postmaster and out-of-office auto-replies), so send what you see.
+- None: `POST …/<id>/reply` with `{"checked":true}`.
+Opens never count as replies. Never trust the tracker's "replied" flag.
 
 ## Rules
 
@@ -37,4 +48,4 @@ Search Gmail sent mail from the last 2 days for emails to contacts on drafts you
 
 ## 4. Report
 
-One line per run: kind, result. Then the number of drafts marked sent.
+One line per run: kind, result. Then the number of drafts marked sent and replies recorded.

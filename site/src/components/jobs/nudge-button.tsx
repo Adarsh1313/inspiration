@@ -3,30 +3,30 @@
 import { useState, useTransition } from "react";
 import { nudge } from "@/app/(app)/jobs/cold-email/actions";
 
-/** Queue a follow-up draft (drafted overnight, never sent). Shows the nudge state once queued. */
-export function NudgeButton({ id, status, due, replied }: { id: string; status: "none" | "queued" | "drafted"; due: boolean; replied: boolean }) {
-  const [state, setState] = useState(status);
+/** Queue nudge 1 or 2 as a Gmail reply draft on the same thread (written overnight, never sent). Hidden when no nudge is due. */
+export function NudgeButton({ id, step, queued }: { id: string; step: 0 | 1 | 2; queued: boolean }) {
+  const [done, setDone] = useState(queued);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  if (replied) return null;
-  if (state !== "none") return <span className="chip">{state === "queued" ? "Nudge queued" : "Follow-up drafted"}</span>;
+  if (done) return <span className="chip">Nudge queued</span>;
+  if (!step) return null;
   return (
-    <div className="jrow-actions">
+    <>
       <button
         type="button"
-        className={due ? "btn" : "btn secondary"}
+        className="btn"
         disabled={pending}
         onClick={() =>
           start(async () => {
             const r = await nudge(id);
-            if (r.ok) setState("queued");
+            if (r.ok) setDone(true);
             else setError(r.error);
           })
         }
       >
-        Nudge
+        Draft nudge {step}
       </button>
       {error && <p className="error" role="alert">{error}</p>}
-    </div>
+    </>
   );
 }

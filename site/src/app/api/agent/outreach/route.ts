@@ -6,6 +6,20 @@ import { logAction } from "@/lib/actions-log";
 
 export const OPTIONS = preflight;
 
+/** GET ?check=replies → threads the nightly Gmail check should look at: no real reply yet, not archived or bounced, last 60 days. */
+export async function GET(req: Request) {
+  return withAgent(req, "cold-email", async (db) => {
+    const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
+    const { data, error } = await db
+      .from("outreach_emails")
+      .select("id,recipient,subject,thread_id,sent_at,reply_checked_at")
+      .is("reply_at", null).is("archived_at", null).eq("bounced", false).gte("sent_at", since)
+      .order("sent_at", { ascending: false }).limit(300);
+    if (error) throw new Error(error.message);
+    return json(req, { emails: data ?? [] });
+  });
+}
+
 /** POST { emails: [...] } from the email-tracker: upsert by tracker_id, link roles/contacts, move linked roles forward. */
 export async function POST(req: Request) {
   return withAgent(req, "cold-email", async (db) => {

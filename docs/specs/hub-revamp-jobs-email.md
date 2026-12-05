@@ -200,11 +200,18 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - Migrations are split per slice instead of one 0035: 0035 = `job_postings.outreach_started_at` + `outreach_emails.reply_at` (slice A, the funnel needs both). Jobs already at triage `yes` were backfilled with their first draft time, else `found_at`.
 - Slice A replaces the 8 bands with the 4-step funnel right away; `TodayList` stays under it until slice D removes it.
 - Found counts every job in the window, skipped ones too. Sent also counts drafts marked `sent` (Gmail-matched), not just tracker rows.
+- 0036 (slice B) = `reply_from`, `reply_snippet`, `reply_checked_at`, `nudge1_at`, `nudge2_at`. Old drafted nudges were backfilled as `nudge1_at`.
+- Slice B pulled `business-days.ts` and `nudgeDue` forward from C: Gone quiet and Nudge now need them. C keeps the template, the step-aware Draft nudge payload and the `/nudged` change.
+- A real reply is judged by the hub, not the sync: the sync posts what it sees to `/reply` and `realReply` rejects my own mail, bounces and auto-replies. "Me" is `ALLOWED_EMAIL`.
+- Bounced rows get their own group (collapsed under the table), so bucket counts still sum to rows. A queued nudge is not "due" again, so it drops out of Nudge now until drafted.
+- With no bucket picked, the table shows every live email (Nudge now, replied, not opened, waiting, quiet in that order). Archived only shows under its tab. General hides archived rows.
+- Mobile: rows turn into cards; the actions sit in the opened row (not a separate menu), since the row already opens on tap.
+- The sync's reply check lives in `docs/routines/action-sync.md` step 3b and runs every night, not only when work is queued. `GET /api/agent/outreach?check=replies` lists the threads.
 
 ## Progress
 
 - [x] **A. Funnel bug fix**: `cumulativeFunnel` + tests, 4-step funnel with 7D / 15D / 30D / All, replaces the 8 bands on `/jobs`.
-- [ ] **B. Real replies + Cold email buckets**: migration 0035 (reply and nudge columns, `outreach_started_at`), `reply` agent route and Gmail thread check, `bucketOutreach`, Jobs | General page, mobile layout; removes `urgencyColumns`.
+- [x] **B. Real replies + Cold email buckets**: migration 0035 (reply and nudge columns, `outreach_started_at`), `reply` agent route and Gmail thread check, `bucketOutreach`, Jobs | General page, mobile layout; removes `urgencyColumns`.
 - [ ] **C. Nudge rules**: business-days helper, `nudgeDue`, `renderNudge` templates, Draft nudge with max 2, Gone quiet.
 - [ ] **D. Jobs New tab**: tabs shell, logos, From today's run / Still deciding / Skipped, Start outreach triggers drafting, redirects from `/jobs/review` and `/jobs/stage/*`.
 - [ ] **E. Pipeline**: people picker (max 3), founder-only teardown, Add person, step row, status machine.

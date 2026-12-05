@@ -1,4 +1,5 @@
 // Pure logic for cold email: follow-up rules, filters, linking to roles and contacts. No I/O.
+import { businessDaysBetween } from "./business-days";
 import { companyKey, type Stage } from "./jobs/pipeline";
 
 export type Outreach = {
@@ -20,63 +21,101 @@ export type Outreach = {
   nudge_status: "none" | "queued" | "drafted";
   archived_at?: string | null;
   kind?: "job" | "general";
+  reply_at?: string | null;
+  reply_from?: string | null;
+  reply_snippet?: string | null;
+  nudge1_at?: string | null;
+  nudge2_at?: string | null;
 };
-
-export type OutreachFilter = "follow-up" | "opened" | "unopened" | "replied" | "linked" | "all";
-export const OUTREACH_FILTERS: [OutreachFilter, string][] = [
-  ["linked", "Role emails"],
-  ["follow-up", "Needs follow-up"],
-  ["opened", "Opened"],
-  ["unopened", "Not opened"],
-  ["replied", "Replied"],
-  ["all", "All"],
-];
-/** The view you land on: only threads tied to a role. Everything else sits behind a filter. */
-export const DEFAULT_OUTREACH_FILTER: OutreachFilter = "linked";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Opened, no reply, not bounced, and the last activity (or send) is at least `days` old, and not nudged yet. */
-export function needsFollowUp(e: Pick<Outreach, "first_open_at" | "last_activity_at" | "sent_at" | "replied" | "bounced" | "nudge_status">, days: number, now: Date): boolean {
-  if (e.replied || e.bounced || !e.first_open_at || e.nudge_status !== "none") return false;
-  const last = new Date(e.last_activity_at ?? e.first_open_at ?? e.sent_at).getTime();
-  return now.getTime() - last >= days * DAY;
-}
-
-/** Whole days since the last sign of life (open, activity or send). The nudge clock. */
+/** Whole days since the last sign of life (open, activity or send). */
 export function daysWaiting(e: Pick<Outreach, "first_open_at" | "last_activity_at" | "sent_at">, now: Date): number {
   const last = new Date(e.last_activity_at ?? e.first_open_at ?? e.sent_at).getTime();
   return Math.max(0, Math.floor((now.getTime() - last) / DAY));
 }
 
-/** Traffic light for a waiting thread: yellow at 2 days, red at 5 (same as the Command center). */
-export function waitLevel(days: number): "ok" | "warn" | "late" {
-  return days >= 5 ? "late" : days >= 2 ? "warn" : "ok";
+export const NUDGE1_DAYS = 3;
+export const NUDGE2_DAYS = 9;
+export const QUIET_DAYS = 10;
+
+type NudgeFields = Pick<Outreach, "sent_at" | "reply_at" | "archived_at" | "bounced" | "nudge1_at" | "nudge2_at" | "nudge_status">;
+
+/** Which nudge is due now: 1 after 3 business days with no nudge, 2 after 9 (from the send) once nudge 1 exists, never a third. A queued nudge is not due again. */
+export function nudgeDue(e: NudgeFields, now: Date): 0 | 1 | 2 {
+  if (e.reply_at || e.archived_at || e.bounced || e.nudge_status === "queued") return 0;
+  const since = businessDaysBetween(e.sent_at, now);
+  if (!e.nudge1_at) return since >= NUDGE1_DAYS ? 1 : 0;
+  if (!e.nudge2_at) return since >= NUDGE2_DAYS ? 2 : 0;
+  return 0;
 }
 
-/** The emails that need a nudge: tied to a role, opened, quiet for `days`, not nudged yet. One definition for the nav, the Command center and the page. */
-export function nudgeList<T extends Outreach>(list: T[], now: Date, days = 3): T[] {
-  return list.filter((e) => !!e.job_id && needsFollowUp(e, days, now));
+/** Last time we wrote to them: the send or the latest nudge. The gone-quiet clock. */
+export function lastTouch(e: Pick<Outreach, "sent_at" | "nudge1_at" | "nudge2_at">): string {
+  return [e.sent_at, e.nudge1_at, e.nudge2_at].filter((x): x is string => !!x).sort().at(-1)!;
 }
 
-export function filterOutreach<T extends Outreach>(list: T[], filter: OutreachFilter, now: Date, days = 3): T[] {
-  const keep = (e: T) => {
-    switch (filter) {
-      case "follow-up":
-        return needsFollowUp(e, days, now);
-      case "opened":
-        return !!e.first_open_at;
-      case "unopened":
-        return !e.first_open_at && !e.bounced;
-      case "replied":
-        return e.replied;
-      case "linked":
-        return !!e.job_id;
-      case "all":
-        return true;
-    }
-  };
-  return list.filter(keep).sort((a, b) => b.sent_at.localeCompare(a.sent_at));
+export function isGoneQuiet(e: NudgeFields, now: Date): boolean {
+  return !e.reply_at && !e.archived_at && !e.bounced && businessDaysBetween(lastTouch(e), now) >= QUIET_DAYS;
+}
+
+export type BucketKey = "nudgeNow" | "replied" | "notOpened" | "quiet" | "archived" | "waiting" | "bounced";
+/** The big tabs, in order. Waiting and bounced are not tabs. */
+export const BUCKET_TABS: [BucketKey, string][] = [
+  ["nudgeNow", "Nudge now"],
+  ["replied", "They replied"],
+  ["notOpened", "Not opened"],
+  ["quiet", "Gone quiet"],
+  ["archived", "Archived"],
+];
+
+/**
+ * One bucket per row, first match wins: Archived → They replied (a real reply, never the tracker flag) → bounced →
+ * Gone quiet → Nudge now → Not opened → Waiting. Newest first inside each bucket.
+ */
+export function bucketOf(e: Outreach, now: Date): BucketKey {
+  if (e.archived_at) return "archived";
+  if (e.reply_at) return "replied";
+  if (e.bounced) return "bounced";
+  if (isGoneQuiet(e, now)) return "quiet";
+  if (nudgeDue(e, now) > 0) return "nudgeNow";
+  if (!e.first_open_at) return "notOpened";
+  return "waiting";
+}
+
+export function bucketOutreach<T extends Outreach>(list: T[], now: Date): Record<BucketKey, T[]> {
+  const out: Record<BucketKey, T[]> = { nudgeNow: [], replied: [], notOpened: [], quiet: [], archived: [], waiting: [], bounced: [] };
+  for (const e of [...list].sort((a, b) => b.sent_at.localeCompare(a.sent_at))) out[bucketOf(e, now)].push(e);
+  return out;
+}
+
+/** Nudges due on role emails: one definition for the nav count, the Command center, the brief and the page. */
+export function nudgeNow<T extends Outreach>(list: T[], now: Date): T[] {
+  return list.filter((e) => !!e.job_id && bucketOf(e, now) === "nudgeNow");
+}
+
+export type ReplyEvidence = { from: string; at: string; snippet?: string; subject?: string; auto_submitted?: string | null };
+
+/** A real reply: from someone else, not a bounce, not an auto-reply. Opens never count. */
+export function realReply(r: ReplyEvidence, me: string): { ok: true } | { ok: false; reason: "mine" | "bounce" | "auto" | "invalid" } {
+  const from = (r.from ?? "").toLowerCase();
+  if (!from.includes("@") || Number.isNaN(Date.parse(r.at))) return { ok: false, reason: "invalid" };
+  if (me && from.includes(me.toLowerCase())) return { ok: false, reason: "mine" };
+  if (/mailer-daemon|postmaster/.test(from)) return { ok: false, reason: "bounce" };
+  if (r.auto_submitted && r.auto_submitted.toLowerCase() !== "no") return { ok: false, reason: "auto" };
+  if (/out of (the )?office|automatic reply|auto-?reply|autoreply/i.test(`${r.subject ?? ""} ${r.snippet ?? ""}`)) return { ok: false, reason: "auto" };
+  return { ok: true };
+}
+
+/** Validate the sync's reply payload. */
+export function parseReply(raw: unknown): ReplyEvidence | null {
+  const s = (raw ?? {}) as Record<string, unknown>;
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : undefined);
+  const from = str(s.from, 254);
+  const at = typeof s.at === "string" && !Number.isNaN(Date.parse(s.at)) ? new Date(s.at).toISOString() : null;
+  if (!from || !at) return null;
+  return { from, at, snippet: str(s.snippet, 500), subject: str(s.subject, 300), auto_submitted: str(s.auto_submitted, 60) ?? null };
 }
 
 const FREE_MAIL = new Set(["gmail", "googlemail", "yahoo", "outlook", "hotmail", "icloud", "proton", "protonmail", "live", "aol"]);
@@ -168,25 +207,22 @@ export function parseSummaries(raw: unknown): IncomingSummary[] {
   });
 }
 
-export type OutreachView = "job" | "general" | "archived";
-export const OUTREACH_VIEWS: [OutreachView, string][] = [["job", "Job outreach"], ["general", "General outreach"], ["archived", "Archived"]];
-
 const kindOf = (e: Outreach): "job" | "general" => e.kind ?? (e.job_id ? "job" : "general");
 
-/** Job outreach is tied to a role, general outreach is not, archived is hidden from both and kept. */
-export function viewOutreach<T extends Outreach>(list: T[], view: OutreachView): T[] {
-  return list.filter((e) => (view === "archived" ? !!e.archived_at : !e.archived_at && (view === "job" ? kindOf(e) === "job" : kindOf(e) === "general")));
+/** Jobs | General toggle. Archived rows stay in the Jobs list (they have their own bucket); General hides them. */
+export function byKind<T extends Outreach>(list: T[], kind: "job" | "general"): T[] {
+  return list.filter((e) => kindOf(e) === kind && (kind === "job" || !e.archived_at));
 }
 
-export type OutreachColumns<T> = { reply: T[]; follow: T[]; waiting: T[]; bounced: T[] };
+/** The Gmail thread when we know it, else a Gmail search for mail to that person. */
+export function gmailUrl(e: Pick<Outreach, "thread_id" | "recipient">): string {
+  return e.thread_id ? `https://mail.google.com/mail/u/0/#all/${encodeURIComponent(e.thread_id)}` : `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(`to:${e.recipient}`)}`;
+}
 
-/** Three urgency columns: reply now (they answered), follow up (quiet 3+ days, warm first), waiting (sent recently). Bounced on the side. */
-export function urgencyColumns<T extends Outreach>(list: T[], now: Date, days = 3): OutreachColumns<T> {
-  const sorted = [...list].sort((a, b) => b.sent_at.localeCompare(a.sent_at));
-  const live = sorted.filter((e) => !e.bounced);
-  const reply = live.filter((e) => e.replied);
-  const open = live.filter((e) => !e.replied);
-  const follow = open.filter((e) => daysWaiting(e, now) >= days).sort((a, b) => b.opens - a.opens || daysWaiting(b, now) - daysWaiting(a, now));
-  const waiting = open.filter((e) => daysWaiting(e, now) < days);
-  return { reply, follow, waiting, bounced: sorted.filter((e) => e.bounced) };
+/** Short status for a row's chip. */
+export function statusLabel(e: Outreach, now: Date): string {
+  const b = bucketOf(e, now);
+  if (b === "nudgeNow") return `Nudge ${nudgeDue(e, now)} due`;
+  if (e.nudge_status === "queued") return "Nudge queued";
+  return { replied: "Replied", notOpened: "Not opened", quiet: "Gone quiet", archived: "Archived", waiting: e.nudge2_at ? "Nudged twice" : e.nudge1_at ? "Nudged" : "Waiting", bounced: "Bounced" }[b];
 }

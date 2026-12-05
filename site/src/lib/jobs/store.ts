@@ -122,12 +122,12 @@ export async function readUnchecked(db: SupabaseClient, status: "new" | "pulled"
 export async function readHome(db: SupabaseClient, now: Date) {
   const [roles, mail, unchecked, runs, srcRuns] = await Promise.all([
     db.from("job_postings").select("company,triage,stage,exp_bucket,found_at").neq("triage", "no").order("found_at", { ascending: false }).limit(1000),
-    db.from("outreach_emails").select("job_id,recipient_name,recipient,company,replied,bounced,sent_at,archived_at,first_open_at,last_activity_at,opens,nudge_status").order("sent_at", { ascending: false }).limit(500),
+    db.from("outreach_emails").select("job_id,recipient_name,recipient,company,replied,bounced,sent_at,archived_at,first_open_at,last_activity_at,opens,nudge_status,reply_at,nudge1_at,nudge2_at").order("sent_at", { ascending: false }).limit(500),
     db.from("unchecked_links").select("id", { count: "exact", head: true }).eq("status", "new"),
     db.from("run_requests").select("id,kind,status,trigger,log,created_at,started_at,finished_at,result").order("created_at", { ascending: false }).limit(5),
     db.from("source_runs").select("source,seen,opened,blocked,has_date,has_experience,passed,shortlisted,note,created_at").order("created_at", { ascending: false }).limit(60),
   ]);
-  const { needsFollowUp } = await import("../outreach");
+  const { nudgeDue } = await import("../outreach");
   const funnel: import("./funnel").FunnelInput = {
     roles: (roles.data ?? []) as import("./funnel").FunnelRole[],
     mail: ((mail.data ?? []) as (import("../outreach").Outreach & { archived_at: string | null })[]).map((m) => ({
@@ -135,12 +135,12 @@ export async function readHome(db: SupabaseClient, now: Date) {
       recipient_name: m.recipient_name,
       recipient: m.recipient,
       company: m.company,
-      replied: m.replied,
+      replied: !!m.reply_at,
       bounced: m.bounced,
       sent_at: m.sent_at,
       archived_at: m.archived_at,
       opens: m.opens,
-      due: needsFollowUp(m, 3, now),
+      due: nudgeDue(m, now) > 0,
     })),
     uncheckedNew: unchecked.count ?? 0,
     now,

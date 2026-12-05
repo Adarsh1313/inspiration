@@ -28,14 +28,14 @@ describe("week strip", () => {
   });
 
   it("moves an overdue nudge to today and skips replied or unlinked threads", () => {
-    const days = buildWeek({ ...empty, outreach: [mail({}), mail({ id: "o2", replied: true }), mail({ id: "o3", job_id: null })] }, now);
+    const days = buildWeek({ ...empty, outreach: [mail({}), mail({ id: "o2", reply_at: "2026-11-29T04:30:00Z" }), mail({ id: "o3", job_id: null })] }, now);
     const nudges = days.flatMap((d) => d.events.filter((e) => e.id.startsWith("nudge-")));
     expect(nudges.map((e) => e.id)).toEqual(["nudge-o1"]);
     expect(nudges[0].day).toBe("2026-12-02");
   });
 
   it("shows a future nudge on its due day", () => {
-    const days = buildWeek({ ...empty, outreach: [mail({ first_open_at: "2026-12-02T03:00:00Z" })] }, now);
-    expect(days.find((d) => d.events.some((e) => e.id === "nudge-o1"))?.date).toBe("2026-12-05");
+    const days = buildWeek({ ...empty, outreach: [mail({ sent_at: "2026-12-01T04:30:00Z" })] }, now);
+    expect(days.find((d) => d.events.some((e) => e.id === "nudge-o1"))?.date).toBe("2026-12-04"); // Tue + 3 business days
   });
 });

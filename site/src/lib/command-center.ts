@@ -2,7 +2,7 @@
 // buildCommandCenter is pure (tested); readCommandCenter does the parallel count queries and feeds it.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currentHealth } from "./design-health";
-import { nudgeList, type Outreach } from "./outreach";
+import { nudgeNow, type Outreach } from "./outreach";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -155,10 +155,10 @@ export async function readCommandCenter(db: SupabaseClient, now: Date): Promise<
     count(db.from("watch_items").select("id", head)),
     count(db.from("job_postings").select("id", head).eq("triage", "yes").gte("found_at", week)),
     count(db.from("outreach_emails").select("id", head).gte("sent_at", week)),
-    count(db.from("outreach_emails").select("id", head).eq("replied", true).gte("last_activity_at", week)),
+    count(db.from("outreach_emails").select("id", head).gte("reply_at", week)),
   ]);
 
-  const emails = ((outreach.data ?? []) as Outreach[]).filter((e) => nudgeList([e], now).length > 0);
+  const emails = nudgeNow((outreach.data ?? []) as Outreach[], now);
   const statuses = (runs.data ?? []) as { status: string }[];
   const log = (lastFind.data?.[0] as { log?: string } | undefined)?.log ?? "";
   const linkedin = /linkedin[^;\n]*(signed out|sign in|captcha|login)/i.exec(log);
@@ -171,7 +171,7 @@ export async function readCommandCenter(db: SupabaseClient, now: Date): Promise<
       ready,
       drafted: { count: Math.max(drafted, 0), oldest: draftedOld },
       stale,
-      nudges: { count: emails.length, oldest: emails.map((e) => e.last_activity_at ?? e.first_open_at ?? e.sent_at).sort()[0] ?? null },
+      nudges: { count: emails.length, oldest: emails.map((e) => e.sent_at).sort()[0] ?? null },
       runs: {
         queued: statuses.filter((s) => s.status === "queued").length,
         running: statuses.filter((s) => s.status === "running").length,

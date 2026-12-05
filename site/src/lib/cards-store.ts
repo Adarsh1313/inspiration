@@ -3,7 +3,7 @@ import { DuplicateKeyError, type CardStore, type Shelf } from "@hub/capture";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AgentCard } from "./agent-access";
 import { shelfCounts, type GalleryCard } from "./gallery";
-import { nudgeList, type Outreach } from "./outreach";
+import { nudgeNow, type Outreach } from "./outreach";
 import { serverClient } from "./supabase";
 
 type Client = Awaited<ReturnType<typeof serverClient>>;
@@ -136,7 +136,7 @@ export async function readNavCounts(supabase: SupabaseClient): Promise<NavCounts
     supabase.from("projects").select("id", { count: "exact", head: true }).is("archived_at", null),
     supabase.from("watch_items").select("id", { count: "exact", head: true }),
     supabase.from("claude_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "drafted"]),
-    supabase.from("outreach_emails").select("job_id,first_open_at,last_activity_at,sent_at,replied,bounced,nudge_status").not("job_id", "is", null).gte("sent_at", new Date(Date.now() - 60 * 86_400_000).toISOString()),
+    supabase.from("outreach_emails").select("job_id,first_open_at,last_activity_at,sent_at,replied,bounced,nudge_status,reply_at,archived_at,nudge1_at,nudge2_at").not("job_id", "is", null).gte("sent_at", new Date(Date.now() - 60 * 86_400_000).toISOString()),
     supabase.from("loops").select("id", { count: "exact", head: true }).neq("status", "closed"),
   ]);
   const shelves = shelfCounts((cards.data ?? []) as Pick<GalleryCard, "shelf" | "status">[]);
@@ -149,6 +149,6 @@ export async function readNavCounts(supabase: SupabaseClient): Promise<NavCounts
     loops: loops.count ?? 0,
     watch: watch.count ?? 0,
     claudePending: pending.count ?? 0,
-    nudges: nudgeList((outreach.data ?? []) as Outreach[], new Date()).length,
+    nudges: nudgeNow((outreach.data ?? []) as Outreach[], new Date()).length,
   };
 }

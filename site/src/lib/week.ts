@@ -1,9 +1,9 @@
 // The Command center's week strip: what runs on its own and what is due from Adarsh, Monday to Sunday (IST). Pure.
-import { needsFollowUp, type Outreach } from "./outreach";
+import { addBusinessDays } from "./business-days";
+import { NUDGE1_DAYS, NUDGE2_DAYS, nudgeDue, type Outreach } from "./outreach";
 
 const DAY = 24 * 60 * 60 * 1000;
 const IST = 5.5 * 60 * 60 * 1000;
-export const NUDGE_DAYS = 3; // same clock as nudgeList
 export const STALE_DAYS = 14; // R10: approved with no outreach
 
 export type WeekEvent = {
@@ -60,12 +60,12 @@ export function buildWeek(input: WeekInput, now: Date): WeekDay[] {
   for (const s of SCHEDULE) for (const d of days) if (s.days.includes(isoWeekday(d.date))) d.events.push({ id: `${s.id}-${d.date}`, day: d.date, time: s.time, kind: "auto", title: s.title, what: s.what, href: s.href });
 
   for (const e of input.outreach) {
-    if (!e.job_id || e.replied || e.bounced || !e.first_open_at || e.nudge_status !== "none") continue;
-    const last = new Date(e.last_activity_at ?? e.first_open_at ?? e.sent_at);
-    const due = istDate(new Date(last.getTime() + NUDGE_DAYS * DAY));
+    if (!e.job_id || e.reply_at || e.bounced || e.archived_at || e.nudge_status === "queued" || e.nudge2_at) continue;
+    const step = e.nudge1_at ? 2 : 1;
+    const due = istDate(addBusinessDays(e.sent_at, step === 1 ? NUDGE1_DAYS : NUDGE2_DAYS));
     if (due > days[6].date) continue;
     const who = e.recipient_name ?? e.recipient;
-    put({ id: `nudge-${e.id}`, day: due, time: null, kind: "you", title: `Nudge ${who}`, what: `${e.company ?? "This company"} opened "${e.subject}" but hasn't replied. A short follow-up is due ${NUDGE_DAYS} days after the last sign of life.`, href: "/jobs/cold-email?filter=follow-up", overdue: needsFollowUp(e, NUDGE_DAYS + 1, now) });
+    put({ id: `nudge-${e.id}`, day: due, time: null, kind: "you", title: `Nudge ${step} · ${who}`, what: `No reply from ${e.company ?? "them"} to "${e.subject}". Nudge ${step} is due ${step === 1 ? NUDGE1_DAYS : NUDGE2_DAYS} business days after the send.`, href: "/jobs/cold-email?bucket=nudgeNow", overdue: nudgeDue(e, now) > 0 && due < today });
   }
 
   for (const r of input.approved) {
@@ -89,7 +89,7 @@ export async function readWeek(db: Db, now: Date): Promise<WeekDay[]> {
   const since = new Date(now.getTime() - 60 * DAY).toISOString();
   const head = { count: "exact" as const, head: true };
   const [outreach, approved, drafts, issues] = await Promise.all([
-    db.from("outreach_emails").select("*").not("job_id", "is", null).eq("replied", false).eq("bounced", false).gte("sent_at", since),
+    db.from("outreach_emails").select("*").not("job_id", "is", null).is("reply_at", null).eq("bounced", false).gte("sent_at", since),
     db.from("job_postings").select("id,company,role,found_at").eq("triage", "yes").in("stage", ["people", "ready", "drafted"]),
     db.from("drafts").select("id", head).eq("status", "drafted"),
     db.from("claude_requests").select("id", head).eq("status", "drafted"),

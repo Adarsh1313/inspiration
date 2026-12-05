@@ -1128,3 +1128,47 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .cstep + .cstep { border-left: var(--hairline) solid var(--line); }
 .cstep-label { font-size: var(--text-xs); color: var(--ink-faint); }
 .cstep-count { font-size: var(--text-lg); color: var(--ink); font-weight: var(--weight-medium); }
+
+/* Cold email: Jobs | General toggle, bucket tabs, one table */
+.seg { display: inline-flex; margin-top: var(--space-5); padding: var(--space-1); gap: var(--space-1); background: var(--pill); border-radius: var(--radius-md); }
+.seg-btn { padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); color: var(--ink-muted); text-decoration: none; font-size: var(--text-sm); transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.seg-btn[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-card); }
+.seg-btn:focus-visible, .btab:focus-visible, .orow-sum:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.btabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
+.btab { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink-muted); text-decoration: none; transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+@media (hover: hover) { .btab:hover { border-color: var(--line-strong); } }
+.btab[aria-current="page"] { border-color: var(--ink); color: var(--ink); }
+.btab-count { font-size: var(--text-lg); color: var(--ink); }
+.btab-label { font-size: var(--text-sm); }
+.btab[data-bucket="nudgeNow"] .btab-count { color: var(--accent); }
+.otable { margin-top: var(--space-3); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
+.orow-head, .orow-sum { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 2fr) 4.5rem 4.5rem 7.5rem; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-4); }
+.orow-head { font-size: var(--text-xs); color: var(--ink-faint); border-bottom: var(--hairline) solid var(--line); }
+.orow + .orow { border-top: var(--hairline) solid var(--line); }
+.orow-sum { cursor: pointer; list-style: none; font-size: var(--text-sm); transition: background-color var(--dur-fast) var(--ease-out); }
+.orow-sum::-webkit-details-marker { display: none; }
+@media (hover: hover) { .orow-sum:hover { background: var(--surface-sunken); } }
+.orow[open] .orow-sum { background: var(--surface-sunken); }
+.orow-sum > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orow-co, .orow-subj { color: var(--ink-muted); }
+.ostatus[data-bucket="nudgeNow"] { border-color: var(--accent); color: var(--accent); }
+.ostatus[data-bucket="replied"] { background: var(--pill); color: var(--ink); }
+.ostatus[data-bucket="bounced"] { border-color: var(--danger); color: var(--danger); }
+.orow-body { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); background: var(--surface-sunken); }
+.orow-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.orow-actions .btn { margin-top: 0; }
+.otl { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
+.otl-step { display: grid; gap: var(--space-1); padding-top: var(--space-2); border-top: var(--hairline) solid var(--line-strong); color: var(--ink-faint); font-size: var(--text-xs); }
+.otl-step[data-done] { border-top-color: var(--ink); color: var(--ink); }
+.otl-label { font-size: var(--text-sm); }
+.otl-note { color: var(--ink-muted); overflow-wrap: anywhere; }
+@media (max-width: 48rem) {
+  .btabs { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--space-1); }
+  .btab { flex: 0 0 auto; min-width: 7.5rem; scroll-snap-align: start; }
+  .orow-head { display: none; }
+  .orow-sum { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "person status" "co co" "subj subj" "sent opens"; row-gap: var(--space-1); padding: var(--space-3); }
+  .orow-person { grid-area: person; } .orow-co { grid-area: co; } .orow-subj { grid-area: subj; } .orow-sent { grid-area: sent; } .orow-opens { grid-area: opens; justify-self: end; }
+  .orow-sum > span[role="cell"]:last-child { grid-area: status; }
+  .otl { grid-template-columns: minmax(0, 1fr); }
+  .otl-step { grid-template-columns: 5rem auto minmax(0, 1fr); align-items: baseline; }
+}

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { briefHtml, briefText, buildBrief, istDay, type BriefData, type BriefSection } from "./brief";
 import { readCommandCenter, topWaiting } from "./command-center";
 import { currentHealth } from "./design-health";
-import { needsFollowUp, type Outreach } from "./outreach";
+import { nudgeNow, type Outreach } from "./outreach";
 
 export async function gatherBrief(db: SupabaseClient, now: Date): Promise<BriefData> {
   const since = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
@@ -32,7 +32,7 @@ export async function gatherBrief(db: SupabaseClient, now: Date): Promise<BriefD
     inbox: (inbox.data ?? []) as BriefData["inbox"],
     pendingRequests: requests.count ?? 0,
     pendingPicks: (picks.data ?? []).map((p) => ({ project: projectName.get(p.project_id as string) ?? "a project", title: p.card_slug as string })),
-    followUps: emails.filter((e) => needsFollowUp(e, 3, now)).map((e) => ({ recipient: e.recipient_name || e.recipient, subject: e.subject })),
+    followUps: nudgeNow(emails, now).map((e) => ({ recipient: e.recipient_name || e.recipient, subject: e.subject })),
     runs: (runs.data ?? []) as BriefData["runs"],
     draftsMade: drafts.count ?? 0,
     nudgesDrafted: nudges.count ?? 0,
