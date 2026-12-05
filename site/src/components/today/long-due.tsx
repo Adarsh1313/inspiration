@@ -19,7 +19,7 @@ export function LongDue({ items }: { items: DueItem[] }) {
         <ul>
           {items.map((i) => (
             <li key={`${i.kind}:${i.id}:${i.title}`} className="ldue-item">
-              <p className="ldue-meta"><span className="chip chip-muted">{KIND[i.kind]}</span> {i.where} · <span className="mono">{i.days}d</span></p>
+              <p className="ldue-meta">{KIND[i.kind]} · {i.where} · <span className="mono">{i.days}d</span></p>
               <p className="ldue-title">{i.title}</p>
               <div className="ldue-acts">
                 <button type="button" className="btn secondary" disabled={pending} onClick={() => act(() => dueDone(i.kind, i.id))}>Done</button>

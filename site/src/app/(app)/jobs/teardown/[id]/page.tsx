@@ -16,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!data?.teardown_md) notFound();
   return (
     <>
-      <p className="hint"><Link className="link" href="/jobs?tab=pipeline">Pipeline</Link> › Teardown</p>
+      <p className="hint"><Link className="link" href="/jobs?tab=pipeline">Back to Pipeline</Link></p>
       <PageHeader title={`${data.name} teardown`} lede={`Written ${formatDate(data.teardown_at)}. Attached to founder drafts only.`} />
       <JdBody text={data.teardown_md.replace(/^#+\s*/gm, "")} />
     </>
