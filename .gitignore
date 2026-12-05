@@ -15,3 +15,4 @@ design-library/refs/*/original.*
 
 site/AGENTS.md
 extension/dist/
+tools/.cache/
