@@ -50,7 +50,7 @@ Code fetches, dedupes and applies rules. The LLM (Haiku) only reads survivors' J
 
 ## Progress
 
-- [ ] **A. ATS + YC fetchers, rules, dedupe** (pure, fixtures, tests) and the `source_runs` + `fetch-jobs` migration.
+- [x] **A. ATS + YC fetchers, rules, dedupe** (pure, fixtures, tests) and the `source_runs` + `fetch-jobs` migration.
 - [ ] **B. Orchestrator + runner kind** (writes roles, unchecked links, source runs; Haiku experience fallback; `pnpm jobs:fetch`).
 - [ ] **C. Trials**: JobSpy script, Cutshort parser, manual-capture note.
 - [ ] **D. Drawer sources panel** (kept / seen per source from `source_runs`).
