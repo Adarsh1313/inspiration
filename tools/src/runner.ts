@@ -8,9 +8,10 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type pg from "pg";
+import { pickPeople } from "../../site/src/lib/jobs/people";
 import { apolloBudget, parseFoundRoles, roleKey, shouldSchedule, companyKey, ycBatch, type FoundRole } from "../../site/src/lib/jobs/pipeline";
 import { cli, connect, repoRoot } from "./env";
-import { cliResult, extractJson, modelFor, parseContacts, parseDrafts, remainingSteps, stepPrompt, STALE_RUN_MINUTES, toolsFor, usageLimitRetry, type RunKind, type Step, type StepStatus } from "./runner-core";
+import { cliResult, extractJson, modelFor, parseContacts, parseDrafts, parseTeardowns, remainingSteps, stepPrompt, STALE_RUN_MINUTES, toolsFor, usageLimitRetry, type RunKind, type Step, type StepStatus } from "./runner-core";
 import { DRAFT_LEASE_MINUTES, draftPrompt, parseDraft } from "../../site/src/lib/projects/draft";
 import { S3MediaStore } from "./worker/media-store";
 import { LIGHT_KINDS, runLight } from "./light-runs";
@@ -120,7 +121,7 @@ async function findPeople(client: pg.Client, run: Run, draftModel: "haiku" | "so
   );
   if (!roles.length) return log(client, run.id, "Find people: nobody needed.");
   const cap = await setting(client, "apollo_cap", 20);
-  const { json, costUsd } = await claude("find-people", { roles, apollo_reveals_left: apolloBudget(0, cap), people_per_company: "2-5" }, draftModel);
+  const { json, costUsd } = await claude("find-people", { roles, apollo_reveals_left: apolloBudget(0, cap), people_per_role: "up to 3: the founder, the hiring manager, then one person close to the role" }, draftModel);
   const contacts = parseContacts(json, new Set(roles.map((r) => r.company_id as string)));
   let added = 0;
   for (const c of contacts) {
@@ -137,6 +138,26 @@ async function findPeople(client: pg.Client, run: Run, draftModel: "haiku" | "so
   await log(client, run.id, `Find people: ${added} new contacts${costUsd ? ` ($${costUsd.toFixed(2)})` : ""}.`);
 }
 
+/** Founder-only teardown, once per company: companies of started roles that have a founder with an email and no teardown yet. */
+async function teardowns(client: pg.Client, run: Run, draftModel: "haiku" | "sonnet") {
+  const { rows: companies } = await client.query(
+    `select c.id as company_id, c.name, c.domain, c.site, c.about,
+            (select json_agg(json_build_object('role', j.role, 'url', j.source_url, 'jd', left(coalesce(j.jd_text, ''), 3000))) from public.job_postings j
+              where j.company_id = c.id and j.triage = 'yes' and j.stage in ('people', 'ready')) as roles
+       from public.companies c
+      where c.teardown_md is null
+        and exists (select 1 from public.job_postings j where j.company_id = c.id and j.triage = 'yes' and j.stage in ('people', 'ready'))
+        and exists (select 1 from public.contacts p where p.company_id = c.id and p.email is not null and not p.reached_out
+                     and (p.person_role = 'founder' or p.title ~* '(founder|ceo)'))
+      limit 5`,
+  );
+  if (!companies.length) return log(client, run.id, "Teardown: no founder to write one for.");
+  const { json, costUsd } = await claude("teardown", { companies }, draftModel);
+  const list = parseTeardowns(json, new Set(companies.map((c) => c.company_id as string)));
+  for (const t of list) await client.query("update public.companies set teardown_md = $2, teardown_at = now() where id = $1", [t.company_id, t.markdown]);
+  await log(client, run.id, `Teardown: ${list.length} of ${companies.length} companies${costUsd ? ` ($${costUsd.toFixed(2)})` : ""}.`);
+}
+
 async function resumeFile(client: pg.Client): Promise<string | null> {
   const r = await setting<{ path?: string } | null>(client, "resume", null);
   const store = S3MediaStore.fromEnv();
@@ -148,23 +169,49 @@ async function resumeFile(client: pg.Client): Promise<string | null> {
 }
 
 async function draftAll(client: pg.Client, run: Run, draftModel: "haiku" | "sonnet") {
-  const { rows: targets } = await client.query(
-    `select j.id as job_id, j.company, j.role, j.source_url, left(coalesce(j.jd_text, ''), 6000) as jd_text, j.fit_note,
-            p.id as contact_id, p.name, p.title, p.email, p.linkedin_url, p.person_role
+  const { rows: all } = await client.query(
+    `select j.id as job_id, j.company_id, j.company, j.role, j.source_url, left(coalesce(j.jd_text, ''), 6000) as jd_text, j.fit_note,
+            p.id as contact_id, p.id, p.name, p.title, p.email, p.linkedin_url, p.person_role, p.reached_out,
+            exists (select 1 from public.drafts d where d.job_id = j.id and d.contact_id = p.id) as drafted
        from public.job_postings j join public.contacts p on p.company_id = j.company_id
-      where j.triage = 'yes' and j.stage = 'ready' and p.email is not null and not p.reached_out
-        and not exists (select 1 from public.drafts d where d.job_id = j.id and d.contact_id = p.id)
-      order by j.found_at limit 20`,
+      where j.triage = 'yes' and j.stage = 'ready' and p.email is not null
+      order by j.found_at`,
   );
+  // At most 3 relevant people per role (founder, hiring manager, someone close); only founders get the teardown.
+  const byJob = new Map<string, typeof all>();
+  for (const r of all) byJob.set(r.job_id, [...(byJob.get(r.job_id) ?? []), r]);
+  const tdDir = mkdtempSync(join(tmpdir(), "hub-teardown-"));
+  const { rows: tds } = await client.query<{ id: string; name: string; teardown_md: string }>(
+    "select id, name, teardown_md from public.companies where teardown_md is not null and id = any($1)",
+    [[...new Set(all.map((r) => r.company_id as string))]],
+  );
+  const tdPath = new Map(
+    tds.map((t) => {
+      const f = join(tdDir, `${t.name.replace(/[^a-z0-9]+/gi, "-")}-teardown.md`);
+      writeFileSync(f, t.teardown_md);
+      return [t.id, f] as const;
+    }),
+  );
+  const targets = [...byJob.values()]
+    .flatMap((rows) =>
+      pickPeople(rows, rows[0].role as string)
+        .filter((p) => !p.drafted)
+        .map((p) => ({
+          ...p,
+          skill: p.tier === "founder" ? "founder-job-outreach-email" : "hr-job-outreach-email",
+          teardown_path: p.tier === "founder" ? (tdPath.get(p.company_id as string) ?? null) : null,
+        })),
+    )
+    .slice(0, 20);
   if (!targets.length) return log(client, run.id, "Draft all: nothing ready to draft.");
   const briefs = await claude("brief", { targets }, draftModel);
   const resume = await resumeFile(client);
-  const { json, costUsd } = await claude("draft", { briefs: briefs.json, resume_path: resume, skill: "person_role founder or pm: founder-job-outreach-email; hr: hr-job-outreach-email; no person_role: pick by the contact's title" }, draftModel);
+  const { json, costUsd } = await claude("draft", { briefs: briefs.json, resume_path: resume, skill: "use each target's `skill`; attach `teardown_path` only when it is set (founders)" }, draftModel);
   const drafts = parseDrafts(json, new Set(targets.map((t) => t.job_id as string)));
   for (const d of drafts) {
     await client.query(
-      "insert into public.drafts (job_id, contact_id, subject, body, brief, model, gmail_draft_id, gmail_url) values ($1, $2, $3, $4, $5, $6, $7, $8)",
-      [d.job_id, d.contact_id, d.subject, d.body, JSON.stringify(d.brief ?? null), draftModel, d.gmail_draft_id ?? null, d.gmail_url ?? null],
+      "insert into public.drafts (job_id, contact_id, subject, body, brief, model, gmail_draft_id, gmail_url, teardown) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+      [d.job_id, d.contact_id, d.subject, d.body, JSON.stringify(d.brief ?? null), draftModel, d.gmail_draft_id ?? null, d.gmail_url ?? null, targets.some((t) => t.contact_id === d.contact_id && !!t.teardown_path)],
     );
     await client.query("update public.job_postings set stage = 'drafted' where id = $1 and stage in ('people', 'ready')", [d.job_id]);
   }
@@ -201,6 +248,7 @@ async function enrichCards(client: pg.Client, run: Run) {
 const STEP: Record<Step, ((c: pg.Client, r: Run, m: "haiku" | "sonnet") => Promise<unknown>) | null> = {
   "find-jobs": findJobs,
   "find-people": findPeople,
+  teardown: teardowns,
   brief: null, // runs inside draftAll, with "draft"
   draft: draftAll,
   "send-now": sendDraft,

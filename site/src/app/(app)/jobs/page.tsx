@@ -5,13 +5,15 @@ import { CumFunnel } from "@/components/jobs/funnel-view";
 import { LinkPaste } from "@/components/jobs/link-paste";
 import { logoDomain } from "@/components/jobs/logo";
 import { NewBoard } from "@/components/jobs/new-board";
-import { Pipeline } from "@/components/jobs/pipeline";
+import { PipelineBoard, type PipelineRow } from "@/components/jobs/pipeline-board";
 import { SettingsDrawer } from "@/components/jobs/settings-drawer";
 import { PageHeader } from "@/components/page-header";
 import { resolveExperience } from "@/lib/jobs/experience";
 import { cumulativeFunnel, parseWindow } from "@/lib/jobs/funnel";
 import { newTabSections, staleUndecided } from "@/lib/jobs/new-tab";
-import { ROLE_COLUMNS, readCumulative, readHome, readPipeline, readUnchecked, type Role } from "@/lib/jobs/store";
+import { pickPeople, pipelineStatus, rowSteps, type Candidate } from "@/lib/jobs/people";
+import { ROLE_COLUMNS, readCumulative, readHome, readUnchecked, type Role } from "@/lib/jobs/store";
+import { gmailUrl, type Outreach } from "@/lib/outreach";
 import { serverClient } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Jobs" };
@@ -54,7 +56,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {cum && <CumFunnel steps={cumulativeFunnel(cum, window, now)} window={window} tab={tab} />}
       </div>
       {tab === "new" && <NewTab showSenior={sp.senior === "1"} now={now} />}
-      {tab === "pipeline" && <PipelineTab />}
+      {tab === "pipeline" && <PipelineTab now={now} />}
       {tab === "history" && <div className="placeholder">History of every cold email since 1 Sep arrives with the Gmail import.</div>}
       <LinkPaste />
     </>
@@ -76,11 +78,50 @@ async function NewTab({ showSenior, now }: { showSenior: boolean; now: Date }) {
   return <NewBoard sections={newTabSections(roles, now, { senior: showSenior })} links={links} domains={domains} now={now.toISOString()} staleCount={staleUndecided(roles, now).length} showSenior={showSenior} />;
 }
 
-async function PipelineTab() {
-  const data = await readPipeline(await serverClient()).catch(() => null);
-  if (!data) return <p className="error" role="alert">Could not load the pipeline.</p>;
-  const roles = data.roles.filter((r) => r.triage === "yes" && r.stage !== "closed");
-  return roles.length === 0 ? <div className="placeholder">Nothing in the pipeline. Start outreach on a role in New.</div> : <Pipeline roles={roles} contacts={data.contacts} drafts={data.drafts} />;
+async function PipelineTab({ now }: { now: Date }) {
+  const supabase = await serverClient();
+  const [roles, companies, contacts, drafts, mail, run] = await Promise.all([
+    supabase.from("job_postings").select("id,company_id,company,role,source_url,stage,reject_reason,outreach_started_at,found_at").eq("triage", "yes").order("outreach_started_at", { ascending: false, nullsFirst: false }).limit(300),
+    supabase.from("companies").select("id,domain,site,teardown_at"),
+    supabase.from("contacts").select("id,company_id,name,title,email,person_role,reached_out"),
+    supabase.from("drafts").select("job_id,contact_id,status,teardown,gmail_url,created_at"),
+    supabase.from("outreach_emails").select("*").not("job_id", "is", null),
+    supabase.from("run_requests").select("status,created_at").eq("kind", "after-yes").order("created_at", { ascending: false }).limit(1),
+  ]);
+  if (roles.error) return <p className="error" role="alert">Could not load the pipeline.</p>;
+  const list = (roles.data ?? []).filter((r) => r.stage !== "closed" || r.reject_reason === "rejected");
+  if (!list.length) return <div className="placeholder">Nothing in the pipeline. Start outreach on a role in New.</div>;
+  const co = new Map((companies.data ?? []).map((c) => [c.id as string, c]));
+  const last = run.data?.[0];
+  const runState = !last ? null : ["queued", "running", "waiting-limit"].includes(last.status) ? ("active" as const) : ("finished" as const);
+  const rows: PipelineRow[] = list.map((r) => {
+    // Shown people ignore "reached out": once drafted or sent they still belong to this row.
+    const pool = ((contacts.data ?? []) as (Candidate & { company_id: string })[]).filter((c) => c.company_id === r.company_id).map((c) => ({ ...c, reached_out: false }));
+    const people = pickPeople(pool, r.role);
+    const jobDrafts = (drafts.data ?? []).filter((d) => d.job_id === r.id);
+    const emails = ((mail.data ?? []) as Outreach[]).filter((e) => e.job_id === r.id);
+    const sent = emails.length > 0 || jobDrafts.some((d) => d.status === "sent");
+    const c = r.company_id ? co.get(r.company_id) : undefined;
+    // A run that finished before this role was started says nothing about it.
+    const rs = runState === "finished" && last && r.outreach_started_at && last.created_at < r.outreach_started_at ? null : runState;
+    return {
+      id: r.id,
+      role: r.role,
+      company: r.company ?? "",
+      companyId: r.company_id,
+      domain: logoDomain(c as { domain: string | null; site: string | null } | undefined),
+      posting: r.source_url,
+      gmail: emails[0] ? gmailUrl(emails[0]) : (jobDrafts.find((d) => d.gmail_url)?.gmail_url ?? null),
+      hasTeardown: !!c?.teardown_at,
+      steps: rowSteps({ picked: people, hasTeardown: !!c?.teardown_at, drafts: jobDrafts.length, sent, run: rs }),
+      status: pipelineStatus(r, emails, now),
+      people: people.map((p) => {
+        const d = jobDrafts.find((x) => x.contact_id === p.id);
+        return { id: p.id, name: p.name, title: p.title, email: p.email, tier: p.tier, draft: d ? { status: d.status, teardown: !!d.teardown, gmail_url: d.gmail_url } : null };
+      }),
+    };
+  });
+  return <PipelineBoard rows={rows} />;
 }
 
 /** Roles saved before experience was resolved get it worked out on read (nothing is written). */

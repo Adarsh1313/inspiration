@@ -249,3 +249,27 @@ export async function setCompanyNotes(companyId: string, notes: string): Promise
   revalidatePath("/jobs/companies");
   return { ok: true };
 }
+
+// ---- Pipeline: Add person ----
+
+const ADD_ROLES = { founder: { person_role: "founder", title: "Founder" }, manager: { person_role: "other", title: "Hiring manager" }, close: { person_role: "pm", title: "Close to the role" }, hr: { person_role: "hr", title: "HR" } } as const;
+export type AddRole = keyof typeof ADD_ROLES;
+
+/** Add someone to a started role when Apollo found nobody: writes the contact and queues their draft at once. */
+export async function addPerson(jobId: string, p: { name: string; email: string; role: AddRole; linkedin: string }): Promise<JobActionResult> {
+  const email = p.email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Add a valid email." };
+  const linkedin = p.linkedin.trim();
+  if (linkedin && !/^https?:\/\/(www\.)?linkedin\.com\/in\//i.test(linkedin)) return { ok: false, error: "That isn't a LinkedIn profile link." };
+  const kind = ADD_ROLES[p.role] ?? ADD_ROLES.close;
+  const supabase = await serverClient();
+  const { data: job } = await supabase.from("job_postings").select("company_id,company,role").eq("id", jobId).single();
+  if (!job?.company_id) return { ok: false, error: "That role has no company." };
+  const { error } = await supabase.from("contacts").insert({ company_id: job.company_id, name: p.name.trim().slice(0, 120), title: kind.title, email, email_source: "manual", linkedin_url: linkedin || null, person_role: kind.person_role, source: "manual" });
+  if (error) return { ok: false, error: error.code === "23505" ? "That person is already listed." : "That did not save. Try again." };
+  await supabase.from("job_postings").update({ stage: "ready" }).eq("id", jobId).in("stage", ["people", "drafted"]);
+  await logAction(supabase, { category: "jobs", kind: "contact", title: `Person added: ${p.name || email} · ${job.company}`, url: "/jobs?tab=pipeline", ref_id: jobId });
+  await queueAfterYes(supabase);
+  revalidatePath("/jobs");
+  return { ok: true };
+}

@@ -19,7 +19,7 @@ describe("runner hardening", () => {
 describe("runner core", () => {
   it("plans steps and models", () => {
     expect(stepsFor("run-all")).toEqual(["find-jobs", "find-people", "brief", "draft"]);
-    expect(stepsFor("after-yes")).toEqual(["find-people", "brief", "draft"]);
+    expect(stepsFor("after-yes")).toEqual(["find-people", "teardown", "brief", "draft"]);
     expect(stepsFor("draft-all")).toEqual(["brief", "draft"]);
     expect(modelFor("brief")).toBe("sonnet");
     expect(modelFor("draft")).toBe("haiku");
@@ -58,5 +58,13 @@ describe("runner core", () => {
     ] }, new Set(["j1"]));
     expect(out).toHaveLength(2);
     expect(out[1].gmail_url).toBeUndefined();
+  });
+});
+
+import { parseTeardowns } from "./runner-core";
+describe("parseTeardowns", () => {
+  it("keeps one long-enough markdown per known company", () => {
+    const long = "x".repeat(250);
+    expect(parseTeardowns({ teardowns: [{ company_id: "c1", markdown: long }, { company_id: "zz", markdown: long }, { company_id: "c1", markdown: "short" }] }, new Set(["c1"]))).toEqual([{ company_id: "c1", markdown: long }]);
   });
 });

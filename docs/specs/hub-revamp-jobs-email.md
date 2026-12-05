@@ -215,6 +215,11 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - Start outreach queues `after-yes` with no 10-minute delay; a queued run still absorbs later starts.
 - Logos come from the company's domain (or site host) via the Google favicon service, falling back to the first letter. No logo column was added.
 - The 8-band funnel, `todayTasks`, `foundLine` and the To review board are deleted; `/jobs/review` and `/jobs/stage/*` redirect. Until slice E, Pipeline shows the old pipeline component; History is a placeholder until F.
+- 0038 (slice E) = `companies.teardown_md`, `companies.teardown_at`, `drafts.teardown`. The teardown is markdown stored on the company and shown at `/jobs/teardown/<company id>`; the runner writes it to a temp `.md` file and attaches it to founder drafts.
+- The runner's `after-yes` is now find people → **teardown** → brief → draft. The new step prompt is `docs/routines/jobs/teardown.md`. Drafting runs `pickPeople` per role (max 3), so founders get `founder-job-outreach-email` + teardown and everyone else `hr-job-outreach-email`.
+- A role has one function, the first that matches (design before product), so a PM is not the hiring manager for a Product Designer. HR/recruiters only fill a slot left empty by the three tiers.
+- Add person roles map onto the existing `person_role` values (Hiring manager → `other` with that title, Close to the role → `pm`); no new enum.
+- Step states come from the latest `after-yes` run: running while it is queued/working, failed once it finished without that step's output.
 
 ## Progress
 
@@ -222,7 +227,7 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - [x] **B. Real replies + Cold email buckets**: migration 0035 (reply and nudge columns, `outreach_started_at`), `reply` agent route and Gmail thread check, `bucketOutreach`, Jobs | General page, mobile layout; removes `urgencyColumns`.
 - [x] **C. Nudge rules**: business-days helper, `nudgeDue`, `renderNudge` templates, Draft nudge with max 2, Gone quiet.
 - [x] **D. Jobs New tab**: tabs shell, logos, From today's run / Still deciding / Skipped, Start outreach triggers drafting, redirects from `/jobs/review` and `/jobs/stage/*`.
-- [ ] **E. Pipeline**: people picker (max 3), founder-only teardown, Add person, step row, status machine.
+- [x] **E. Pipeline**: people picker (max 3), founder-only teardown, Add person, step row, status machine.
 - [ ] **F. Sent detection + History**: Gmail sent matching, import since 1 Sep with personal-mail filter, History tab and filters.
 - [ ] **G. Haiku reply suggestions**: classify, Confirm / Dismiss.
 - [ ] **H. Today morning view**: run log, overnight links, Long due rail.

@@ -1,6 +1,6 @@
 // Pure helpers for the laptop runner: which steps a run has, how a step calls Claude, and reading its answer.
 
-export type Step = "find-jobs" | "find-people" | "brief" | "draft" | "send-now" | "enrich";
+export type Step = "find-jobs" | "find-people" | "teardown" | "brief" | "draft" | "send-now" | "enrich";
 export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now" | "enrich-cards";
 
 /** Steps per run kind, in order. Drafting is two steps: Sonnet writes a brief, Haiku writes the email. */
@@ -15,7 +15,7 @@ export function stepsFor(kind: RunKind): Step[] {
     case "run-all":
       return ["find-jobs", "find-people", "brief", "draft"];
     case "after-yes":
-      return ["find-people", "brief", "draft"];
+      return ["find-people", "teardown", "brief", "draft"];
     case "send-now":
       return ["send-now"];
     case "enrich-cards":
@@ -37,6 +37,8 @@ export function toolsFor(step: Step, gmailTools: string[]): string[] {
       return ["WebSearch", "WebFetch", chrome, reach];
     case "find-people":
       return ["WebSearch", "WebFetch", chrome, reach];
+    case "teardown":
+      return ["WebSearch", "WebFetch", chrome];
     case "enrich":
       return ["WebSearch", "WebFetch", "Read"];
     case "brief":
@@ -106,7 +108,7 @@ export function parseContacts(raw: unknown, companyIds: Set<string>): FoundConta
   });
 }
 
-export type MadeDraft = { job_id: string; contact_id: string; subject: string; body: string; gmail_draft_id?: string; gmail_url?: string; brief?: unknown };
+export type MadeDraft = { job_id: string; contact_id: string; subject: string; body: string; gmail_draft_id?: string; gmail_url?: string; brief?: unknown; teardown?: boolean };
 
 export function parseDrafts(raw: unknown, jobIds: Set<string>): MadeDraft[] {
   const list = (raw as { drafts?: unknown })?.drafts;
@@ -123,6 +125,18 @@ export function parseDrafts(raw: unknown, jobIds: Set<string>): MadeDraft[] {
       gmail_draft_id: typeof d.gmail_draft_id === "string" ? d.gmail_draft_id : undefined,
       gmail_url: typeof d.gmail_url === "string" && d.gmail_url.startsWith("https://mail.google.com/") ? d.gmail_url : undefined,
       brief: d.brief,
+      teardown: d.teardown === true,
     }];
+  });
+}
+
+/** Teardowns from the teardown step: one markdown write-up per company in the run. */
+export function parseTeardowns(raw: unknown, companyIds: Set<string>): { company_id: string; markdown: string }[] {
+  const list = (raw as { teardowns?: unknown })?.teardowns;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((x) => {
+    const t = x as Record<string, unknown>;
+    if (typeof t.company_id !== "string" || !companyIds.has(t.company_id) || typeof t.markdown !== "string" || t.markdown.trim().length < 200) return [];
+    return [{ company_id: t.company_id, markdown: t.markdown.trim().slice(0, 40000) }];
   });
 }
