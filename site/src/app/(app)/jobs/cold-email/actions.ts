@@ -41,3 +41,28 @@ export async function nudge(id: string): Promise<{ ok: true } | { ok: false; err
   revalidatePath("/jobs/cold-email");
   return { ok: true };
 }
+
+/** Confirm Haiku's read of a reply. Only this moves the role: Interview → stage interview, Rejected → closed (rejected). */
+export async function confirmSuggestion(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await serverClient();
+  const { data: e } = await supabase.from("outreach_emails").select("id,job_id,reply_suggestion,recipient,company").eq("id", id).single();
+  if (!e || (e.reply_suggestion !== "interview" && e.reply_suggestion !== "rejected")) return { ok: false, error: "Nothing to confirm." };
+  if (e.job_id) {
+    const patch = e.reply_suggestion === "interview" ? { stage: "interview" } : { stage: "closed", reject_reason: "rejected" };
+    const { error } = await supabase.from("job_postings").update(patch).eq("id", e.job_id);
+    if (error) return { ok: false, error: "That did not save. Try again." };
+  }
+  await supabase.from("outreach_emails").update({ reply_suggestion_state: "confirmed" }).eq("id", id);
+  await logAction(supabase, { category: "jobs", kind: "reply", title: `${e.reply_suggestion === "interview" ? "Interview" : "Rejected"}: ${e.company ?? e.recipient}`, url: "/jobs?tab=pipeline", ref_id: e.job_id ?? id });
+  revalidatePath("/jobs");
+  revalidatePath("/jobs/cold-email");
+  return { ok: true };
+}
+
+export async function dismissSuggestion(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await (await serverClient()).from("outreach_emails").update({ reply_suggestion_state: "dismissed" }).eq("id", id);
+  if (error) return { ok: false, error: "That did not save. Try again." };
+  revalidatePath("/jobs");
+  revalidatePath("/jobs/cold-email");
+  return { ok: true };
+}

@@ -7,6 +7,7 @@ import { logoDomain } from "@/components/jobs/logo";
 import { NewBoard } from "@/components/jobs/new-board";
 import { HistoryList, type HistoryItem } from "@/components/jobs/history-list";
 import { PipelineBoard, type PipelineRow } from "@/components/jobs/pipeline-board";
+import { Suggestion, openSuggestion } from "@/components/jobs/suggestion";
 import { SettingsDrawer } from "@/components/jobs/settings-drawer";
 import { PageHeader } from "@/components/page-header";
 import { resolveExperience } from "@/lib/jobs/experience";
@@ -118,6 +119,10 @@ async function PipelineTab({ now }: { now: Date }) {
       hasTeardown: !!c?.teardown_at,
       steps: rowSteps({ picked: people, hasTeardown: !!c?.teardown_at, drafts: jobDrafts.length, sent, run: rs }),
       status: pipelineStatus(r, emails, now),
+      suggestion: (() => {
+        const e = emails.find((x) => openSuggestion(x));
+        return e ? <Suggestion id={e.id} suggestion={openSuggestion(e)!} reason={e.reply_suggestion_reason ?? null} /> : null;
+      })(),
       people: people.map((p) => {
         const d = jobDrafts.find((x) => x.contact_id === p.id);
         return { id: p.id, name: p.name, title: p.title, email: p.email, tier: p.tier, draft: d ? { status: d.status, teardown: !!d.teardown, gmail_url: d.gmail_url } : null };

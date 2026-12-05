@@ -1242,3 +1242,8 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .hrow-links { display: flex; gap: var(--space-3); font-size: var(--text-sm); }
 .psteps .mono { margin-left: var(--space-1); }
 @media (max-width: 64rem) { .hrow-sum { grid-template-columns: auto minmax(0, 1fr); } .hrow-links { grid-column: 1 / -1; } }
+
+/* Haiku's suggested status: Confirm / Dismiss */
+.sugg { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sugg .btn { margin-top: 0; }
+.sugg-reason { margin: 0; }

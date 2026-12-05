@@ -1,5 +1,6 @@
 import { ArchiveButton } from "@/components/jobs/archive-button";
 import { NudgeButton } from "@/components/jobs/nudge-button";
+import { Suggestion, openSuggestion } from "@/components/jobs/suggestion";
 import { addBusinessDays } from "@/lib/business-days";
 import { formatDate } from "@/lib/format";
 import { NUDGE1_DAYS, NUDGE2_DAYS, bucketOf, gmailUrl, nudgeDue, statusLabel, type Outreach } from "@/lib/outreach";
@@ -54,6 +55,7 @@ export function OutreachTable({ rows, roleOf, now }: { rows: Outreach[]; roleOf:
             </summary>
             <div className="orow-body">
               <Timeline e={e} />
+              {openSuggestion(e) && <Suggestion id={e.id} suggestion={openSuggestion(e)!} reason={e.reply_suggestion_reason ?? null} />}
               <div className="orow-actions">
                 <a className="btn secondary" href={gmailUrl(e)} target="_blank" rel="noreferrer">Gmail</a>
                 <NudgeButton id={e.id} step={nudgeDue(e, now)} queued={e.nudge_status === "queued"} />

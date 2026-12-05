@@ -225,6 +225,9 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - Personal mail = free-mail recipient with no known company named. Cold mail to a work address with no known company is kept as General. A company matches by recipient domain, else by its name as whole words (3+ letters, longest wins).
 - History's "Nudge due" uses the bucket (so a gone-quiet thread is not also "nudge due").
 - The cloud routine's prompt changed (`docs/routines/action-sync.md` steps 3 and 3b); the scheduled routine must be updated with the new text before it does sent detection, the History import or the reply check.
+- 0040 (slice G) = `reply_suggestion`, `reply_suggestion_reason`, `reply_suggestion_state` (`confirmed` | `dismissed`), and `reject_reason` gains `rejected`. 0041 lets `hub_worker` read outreach rows and write only the suggestion columns on rows with a real reply.
+- Haiku runs on the laptop runner (`claude -p --model haiku`, each `pnpm runner tick`, 5 replies at most), not in the hub: the site has no Anthropic API key. A failed or unsure read (confidence < 0.6) is stored as "replied", so each reply is read once.
+- Suggestions show with Confirm / Dismiss in the Pipeline row and in the opened Cold email row. Confirm on a reply not tied to a role only marks it confirmed.
 
 ## Progress
 
@@ -234,6 +237,6 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - [x] **D. Jobs New tab**: tabs shell, logos, From today's run / Still deciding / Skipped, Start outreach triggers drafting, redirects from `/jobs/review` and `/jobs/stage/*`.
 - [x] **E. Pipeline**: people picker (max 3), founder-only teardown, Add person, step row, status machine.
 - [x] **F. Sent detection + History**: Gmail sent matching, import since 1 Sep with personal-mail filter, History tab and filters.
-- [ ] **G. Haiku reply suggestions**: classify, Confirm / Dismiss.
+- [x] **G. Haiku reply suggestions**: classify, Confirm / Dismiss.
 - [ ] **H. Today morning view**: run log, overnight links, Long due rail.
 - [ ] **I. Command center**: Controls with keycaps, How it works accordion with one image per page.

@@ -17,6 +17,7 @@ import { S3MediaStore } from "./worker/media-store";
 import { LIGHT_KINDS, runLight } from "./light-runs";
 import { syncLoops } from "./loops";
 import { syncIssues } from "./projects-run";
+import { classifyReplies } from "./reply-classify";
 
 type Run = { id: string; kind: RunKind; payload: Record<string, unknown>; steps: StepStatus };
 const STEP_TIMEOUT_MS = 25 * 60_000;
@@ -342,6 +343,7 @@ async function tick() {
     await beat(client);
     await recoverStale(client);
     await maybeSyncIssues(client).catch(() => undefined);
+    await classifyReplies(client).catch((e) => console.error(`Reply read: ${e instanceof Error ? e.message : e}`));
     await draftRequests(client).catch((e) => console.error(`Draft stage: ${e instanceof Error ? e.message : e}`));
     const { rows } = await client.query<Run>(
       `update public.run_requests set status = 'running', started_at = now(), heartbeat_at = now(), retry_after = null

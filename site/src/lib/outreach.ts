@@ -26,6 +26,9 @@ export type Outreach = {
   reply_snippet?: string | null;
   nudge1_at?: string | null;
   nudge2_at?: string | null;
+  reply_suggestion?: "interview" | "rejected" | "replied" | null;
+  reply_suggestion_reason?: string | null;
+  reply_suggestion_state?: "confirmed" | "dismissed" | null;
 };
 
 const DAY = 24 * 60 * 60 * 1000;
