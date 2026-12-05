@@ -17,7 +17,7 @@ function place() {
     btn.disabled = true;
     btn.textContent = "Saving…";
     const r = (await chrome.runtime.sendMessage({ type: "saveJob", job: readJob() })) as ApiResult<{ created: boolean }>;
-    btn.textContent = r.ok ? (r.data.created ? "Saved to Inbox" : "Already in the hub") : r.error;
+    btn.textContent = r.ok ? (r.data.created ? "Saved to To review" : "Already in the hub") : r.error;
     if (!r.ok) btn.disabled = false;
   });
   anchor.insertAdjacentElement("afterend", btn);

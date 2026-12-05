@@ -7,7 +7,7 @@ import { serverClient } from "@/lib/supabase";
 import { AGENT_PREFIX, AGENT_SCOPES, hashToken, newToken, type AgentScope } from "@/lib/ext-token";
 import { RUN_LABEL, STAGES, isPersonRole, type RunKind, type Stage } from "@/lib/jobs/pipeline";
 import { logAction } from "@/lib/actions-log";
-import { jobFromHtml } from "@/lib/jobs/job-html";
+import { jobFromHtml, sourceOfUrl } from "@/lib/jobs/job-html";
 import { resolveExperience } from "@/lib/jobs/experience";
 import { addFoundRole, addUncheckedLink } from "@/lib/jobs/store";
 
@@ -172,18 +172,6 @@ export async function revokeAgentToken(id: string): Promise<JobActionResult> {
 
 const PRIVATE_HOST = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/i;
 
-function sourceOf(url: string): string {
-  const h = new URL(url).hostname.replace(/^www\./, "");
-  if (h.includes("linkedin")) return "linkedin";
-  if (h.includes("wellfound")) return "wellfound";
-  if (h.includes("naukri")) return "naukri";
-  if (h.includes("ycombinator") || h.includes("workatastartup")) return "yc";
-  if (h.includes("greenhouse")) return "greenhouse";
-  if (h.includes("lever.co")) return "lever";
-  if (h.includes("ashbyhq")) return "ashby";
-  return "manual";
-}
-
 /** Paste a job link on the home page: read the page, keep the role in To review as "added by me". A page that can't be read is kept as an unchecked link. */
 export async function addRoleByLink(input: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
   let url: URL;
@@ -203,12 +191,12 @@ export async function addRoleByLink(input: string): Promise<{ ok: true; message:
   }
   const job = html ? jobFromHtml(html, url.href) : null;
   if (!job) {
-    await addUncheckedLink(supabase, { url: url.href, title: url.pathname.split("/").filter(Boolean).pop()?.replace(/[-_]+/g, " ") ?? url.hostname, source: sourceOf(url.href), reason: html ? "no-jd" : "blocked" });
+    await addUncheckedLink(supabase, { url: url.href, title: url.pathname.split("/").filter(Boolean).pop()?.replace(/[-_]+/g, " ") ?? url.hostname, source: sourceOfUrl(url.href), reason: html ? "no-jd" : "blocked" });
     revalidatePath("/jobs");
     return { ok: true, message: "Could not read that page, so it is kept in Unchecked links." };
   }
   const exp = resolveExperience({ title: job.role, boardField: job.years_text, jd: job.jd_text });
-  const r = await addFoundRole(supabase, { company: job.company, role: job.role, url: url.href, source: sourceOf(url.href), fit: "medium", fit_note: "Added by me", jd_text: job.jd_text ?? undefined }, { exp, added_by_me: true, posted_on: job.posted_on });
+  const r = await addFoundRole(supabase, { company: job.company, role: job.role, url: url.href, source: sourceOfUrl(url.href), fit: "medium", fit_note: "Added by me", jd_text: job.jd_text ?? undefined }, { exp, added_by_me: true, posted_on: job.posted_on });
   await logAction(supabase, { category: "jobs", kind: "save", title: `Added role: ${job.company} · ${job.role}`, url: "/jobs/review", ref_id: r.id });
   revalidatePath("/jobs");
   return { ok: true, message: r.created ? `Added ${job.role} at ${job.company} to To review.` : "That role is already in the hub." };

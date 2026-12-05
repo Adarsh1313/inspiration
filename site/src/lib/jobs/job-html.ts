@@ -105,3 +105,25 @@ export function jobFromHtml(html: string, _url = ""): PageJob | null {
   const desc = html.match(/<meta[^>]+(?:property=["']og:description["']|name=["']description["'])[^>]+content=["']([^"']*)["']/i)?.[1];
   return { role: m[1].trim(), company: m[2].trim(), jd_text: desc ? decode(desc) : null, years_text: null, posted_on: null, location: null };
 }
+
+/** Which board a job link belongs to, by host. Unknown hosts are "manual". */
+export function sourceOfUrl(url: string): string {
+  let h = "";
+  try {
+    h = new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "manual";
+  }
+  if (h.includes("linkedin")) return "linkedin";
+  if (h.includes("wellfound") || h.includes("angel.co")) return "wellfound";
+  if (h.includes("naukri")) return "naukri";
+  if (h.includes("ycombinator") || h.includes("workatastartup")) return "yc";
+  if (h.includes("greenhouse")) return "greenhouse";
+  if (h.includes("lever.co")) return "lever";
+  if (h.includes("ashbyhq")) return "ashby";
+  if (h.includes("cutshort")) return "cutshort";
+  if (h.includes("foundit") || h.includes("monster")) return "foundit";
+  if (h.includes("instahyre")) return "instahyre";
+  if (h.includes("weekday")) return "weekday";
+  return "manual";
+}

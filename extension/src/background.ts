@@ -1,4 +1,5 @@
 // Service worker: the only part that talks to the hub. Listeners are registered at top level (MV3 rule).
+import { readJob } from "./job-meta";
 import { due, enqueue, expire, failed, jobId, succeeded, type Job, type NewJob } from "./queue";
 import type { ApiResult, Item, PageMeta, Request, Settings, Status } from "./types";
 
@@ -141,4 +142,34 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.token || changes.hubUrl) void flush(); // a new token may unblock queued writes
+});
+
+// ---- Alt+J: save the job page in front of you to To review ----
+
+/** A short note on the page itself, so you see the result without opening anything. */
+function toast(message: string) {
+  const el = document.createElement("div");
+  el.setAttribute("role", "status");
+  el.textContent = message;
+  el.style.cssText = "position:fixed;z-index:2147483647;right:16px;bottom:16px;max-width:320px;padding:10px 14px;border-radius:10px;background:#111;color:#fff;font:14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+async function saveJobFromTab(tab: chrome.tabs.Tab | undefined) {
+  if (!tab?.id || !tab.url || !/^https?:/.test(tab.url)) return;
+  const say = (message: string) => chrome.scripting.executeScript({ target: { tabId: tab.id! }, func: toast, args: [message] }).catch(() => undefined);
+  try {
+    const [res] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readJob });
+    const job = res?.result;
+    if (!job?.role || !job.company) return void (await say("Hub: could not read a job here. Use the side panel to fill it in."));
+    const r = await api<{ created: boolean }>("/api/ext/jobs", { method: "POST", body: job });
+    await say(r.ok ? (r.data.created ? `Saved to To review: ${job.role}` : "Already in the hub") : `Hub: ${r.error}`);
+  } catch {
+    await say("Hub: could not read this page.");
+  }
+}
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === "save-job") void saveJobFromTab(tab);
 });

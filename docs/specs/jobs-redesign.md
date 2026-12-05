@@ -66,6 +66,6 @@ Source: wireframes (Claude artifact 38322575-f867-4327-a467-5f7a7333fd89: Main, 
 - [x] **B. Jobs home**: funnel, today list, paste bar, settings drawer, routes.
 - [x] **C. To review**: groups, evidence, unchecked links, N reasons, Added by me.
 - [x] **D. Stage lists + Companies lookup book.**
-- [ ] **E. Extension Alt+J capture.**
+- [x] **E. Extension Alt+J capture.**
 - [ ] **F. Cold email**: Archive, Archived, General outreach, urgency columns.
 - [ ] **G. Apollo contact sync** (read-only).

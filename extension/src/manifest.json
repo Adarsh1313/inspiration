@@ -53,6 +53,10 @@
   "commands": {
     "_execute_action": {
       "description": "Open hub notes"
+    },
+    "save-job": {
+      "suggested_key": { "default": "Alt+J" },
+      "description": "Save this job page to To review"
     }
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { htmlToText, jobFromHtml } from "./job-html";
+import { htmlToText, jobFromHtml, sourceOfUrl } from "./job-html";
 
 const ld = (o: unknown) => `<html><head><script type="application/ld+json">${JSON.stringify(o)}</script></head><body></body></html>`;
 
@@ -37,5 +37,15 @@ describe("jobFromHtml", () => {
 describe("htmlToText", () => {
   it("keeps paragraphs and bullets", () => {
     expect(htmlToText("<p>Hi &amp; bye</p><ul><li>One</li><li>Two</li></ul>")).toBe("Hi & bye\n\n- One\n- Two");
+  });
+});
+
+describe("sourceOfUrl", () => {
+  it("names the board by host", () => {
+    expect(sourceOfUrl("https://www.linkedin.com/jobs/view/1")).toBe("linkedin");
+    expect(sourceOfUrl("https://wellfound.com/jobs/1")).toBe("wellfound");
+    expect(sourceOfUrl("https://boards.greenhouse.io/x/jobs/1")).toBe("greenhouse");
+    expect(sourceOfUrl("https://example.com/careers")).toBe("manual");
+    expect(sourceOfUrl("nonsense")).toBe("manual");
   });
 });

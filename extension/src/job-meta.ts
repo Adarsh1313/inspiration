@@ -1,5 +1,5 @@
 // Reads a job posting from the page it runs in. Self-contained so it can be injected with chrome.scripting.
-export type JobMeta = { url: string; role: string; company: string; jd_text: string };
+export type JobMeta = { url: string; role: string; company: string; jd_text: string; years_text?: string; posted_on?: string };
 
 export function readJob(): JobMeta {
   const pick = (...sels: string[]) => {
@@ -11,7 +11,7 @@ export function readJob(): JobMeta {
   };
   const meta = (sel: string) => document.querySelector(sel)?.getAttribute("content")?.trim() ?? "";
   // JobPosting JSON-LD, when the page has it, is the most reliable source.
-  let ld: { title?: string; hiringOrganization?: { name?: string }; description?: string } | null = null;
+  let ld: { title?: string; hiringOrganization?: { name?: string }; description?: string; datePosted?: string; experienceRequirements?: string | { monthsOfExperience?: number | string } } | null = null;
   for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
     try {
       const j = JSON.parse(s.textContent ?? "");
@@ -39,5 +39,9 @@ export function readJob(): JobMeta {
   // LinkedIn's search pages show a job in a pane; link to the job itself.
   const id = new URLSearchParams(location.search).get("currentJobId");
   const url = location.hostname.endsWith("linkedin.com") && id ? `https://www.linkedin.com/jobs/view/${id}/` : location.href;
-  return { url, role: role.slice(0, 160), company: company.slice(0, 120), jd_text: jd.slice(0, 20000) };
+  const exp = ld?.experienceRequirements;
+  const months = typeof exp === "object" && exp ? Number(exp.monthsOfExperience) : NaN;
+  const years_text = typeof exp === "string" ? exp : Number.isFinite(months) ? (months % 12 === 0 ? `${months / 12} years` : `${months} months`) : undefined;
+  const posted_on = typeof ld?.datePosted === "string" ? ld.datePosted.slice(0, 10) : undefined;
+  return { url, role: role.slice(0, 160), company: company.slice(0, 120), jd_text: jd.slice(0, 20000), ...(years_text ? { years_text } : {}), ...(posted_on ? { posted_on } : {}) };
 }
