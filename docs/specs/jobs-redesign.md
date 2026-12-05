@@ -62,7 +62,7 @@ Source: wireframes (Claude artifact 38322575-f867-4327-a467-5f7a7333fd89: Main, 
 
 ## Progress
 
-- [ ] **A. Schema 0030 + pure logic**: migration, experience, funnel, job-html, tests.
+- [x] **A. Schema 0030 + pure logic**: migration, experience, funnel, job-html, tests.
 - [ ] **B. Jobs home**: funnel, today list, paste bar, settings drawer, routes.
 - [ ] **C. To review**: groups, evidence, unchecked links, N reasons, Added by me.
 - [ ] **D. Stage lists + Companies lookup book.**

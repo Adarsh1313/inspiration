@@ -1,13 +1,14 @@
 // Pure logic for the jobs pipeline: keys, stages, run scheduling, Apollo budget, CSV import and step results. No I/O.
 
-export type Stage = "people" | "ready" | "drafted" | "reached-out" | "replied" | "closed";
-export const STAGES: Stage[] = ["people", "ready", "drafted", "reached-out", "replied", "closed"];
+export type Stage = "people" | "ready" | "drafted" | "reached-out" | "replied" | "interview" | "closed";
+export const STAGES: Stage[] = ["people", "ready", "drafted", "reached-out", "replied", "interview", "closed"];
 export const STAGE_LABEL: Record<Stage, string> = {
   people: "People needed",
   ready: "Ready to draft",
   drafted: "Drafted",
   "reached-out": "Reached out",
   replied: "Replied",
+  interview: "Interview",
   closed: "Closed",
 };
 export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now" | "nudge" | "enrich-cards";
@@ -42,7 +43,7 @@ export function roleKey(company: string, role: string): string {
 
 /** The stage a role should be in, from its contacts and drafts. Reached-out and later only move forward by outreach. */
 export function nextStage(current: Stage, contacts: { email: string | null }[], drafts: { status: string }[]): Stage {
-  if (current === "reached-out" || current === "replied" || current === "closed") return current;
+  if (current === "reached-out" || current === "replied" || current === "interview" || current === "closed") return current;
   if (drafts.some((d) => d.status === "sent")) return "reached-out";
   if (drafts.length > 0) return "drafted";
   if (contacts.some((c) => c.email)) return "ready";
