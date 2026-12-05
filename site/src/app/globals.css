@@ -1072,3 +1072,10 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 /* Settings drawer sections */
 .dsec { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: var(--hairline) solid var(--line); }
 .dsec-title { margin: 0; font-size: var(--text-base); font-weight: var(--weight-medium); }
+
+/* To review: list + detail */
+.review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; margin-top: var(--space-3); }
+.review-detail { position: sticky; top: calc(var(--topbar-h) + var(--space-4)); display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); max-height: calc(100vh - var(--topbar-h) - var(--space-8)); overflow: auto; }
+.review-detail .drawer-foot { flex-wrap: wrap; align-items: center; }
+.jrow-inbox[data-lane] { border-style: dashed; }
+@media (max-width: 900px) { .review { grid-template-columns: minmax(0, 1fr); } .review-detail { position: static; max-height: none; } }
