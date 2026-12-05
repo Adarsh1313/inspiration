@@ -7,6 +7,9 @@ import { serverClient } from "@/lib/supabase";
 import { AGENT_PREFIX, AGENT_SCOPES, hashToken, newToken, type AgentScope } from "@/lib/ext-token";
 import { RUN_LABEL, STAGES, isPersonRole, type RunKind, type Stage } from "@/lib/jobs/pipeline";
 import { logAction } from "@/lib/actions-log";
+import { jobFromHtml } from "@/lib/jobs/job-html";
+import { resolveExperience } from "@/lib/jobs/experience";
+import { addFoundRole, addUncheckedLink } from "@/lib/jobs/store";
 
 export type JobActionResult = { ok: true } | { ok: false; error: string };
 
@@ -29,9 +32,13 @@ export async function deleteJob(id: string): Promise<JobActionResult> {
 
 const FAILED: JobActionResult = { ok: false, error: "That did not save. Try again." };
 
-export async function triageRole(id: string, decision: "yes" | "no"): Promise<JobActionResult> {
+export const REJECT_REASONS = ["too-senior", "wrong-domain", "other"] as const;
+export type RejectReason = (typeof REJECT_REASONS)[number];
+
+export async function triageRole(id: string, decision: "yes" | "no", reason?: RejectReason): Promise<JobActionResult> {
   const supabase = await serverClient();
-  const { data, error } = await supabase.from("job_postings").update({ triage: decision }).eq("id", id).select("company,role").single();
+  const patch = decision === "no" ? { triage: decision, reject_reason: reason && REJECT_REASONS.includes(reason) ? reason : null } : { triage: decision };
+  const { data, error } = await supabase.from("job_postings").update(patch).eq("id", id).select("company,role").single();
   if (error) return FAILED;
   await logAction(supabase, { category: "jobs", kind: "triage", title: `${decision === "yes" ? "Approved" : "Discarded"}: ${data?.company} · ${data?.role}`, url: "/jobs", ref_id: id });
   if (decision === "yes") await queueAfterYes(supabase);
@@ -159,4 +166,68 @@ export async function createAgentToken(name: string, scopes: string[]): Promise<
 export async function revokeAgentToken(id: string): Promise<JobActionResult> {
   const { error } = await (await serverClient()).from("agent_tokens").update({ revoked_at: new Date().toISOString() }).eq("id", id).is("revoked_at", null);
   return error ? FAILED : { ok: true };
+}
+
+// ---- To review: links, unchecked links ----
+
+const PRIVATE_HOST = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/i;
+
+function sourceOf(url: string): string {
+  const h = new URL(url).hostname.replace(/^www\./, "");
+  if (h.includes("linkedin")) return "linkedin";
+  if (h.includes("wellfound")) return "wellfound";
+  if (h.includes("naukri")) return "naukri";
+  if (h.includes("ycombinator") || h.includes("workatastartup")) return "yc";
+  if (h.includes("greenhouse")) return "greenhouse";
+  if (h.includes("lever.co")) return "lever";
+  if (h.includes("ashbyhq")) return "ashby";
+  return "manual";
+}
+
+/** Paste a job link on the home page: read the page, keep the role in To review as "added by me". A page that can't be read is kept as an unchecked link. */
+export async function addRoleByLink(input: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+  let url: URL;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    return { ok: false, error: "That is not a link." };
+  }
+  if (!/^https?:$/.test(url.protocol) || PRIVATE_HOST.test(url.hostname)) return { ok: false, error: "Paste a public http(s) job link." };
+  const supabase = await serverClient();
+  let html = "";
+  try {
+    const res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; personal-hub)" }, signal: AbortSignal.timeout(10_000), redirect: "follow" });
+    if (res.ok) html = (await res.text()).slice(0, 2_000_000);
+  } catch {
+    /* fall through to the unchecked lane */
+  }
+  const job = html ? jobFromHtml(html, url.href) : null;
+  if (!job) {
+    await addUncheckedLink(supabase, { url: url.href, title: url.pathname.split("/").filter(Boolean).pop()?.replace(/[-_]+/g, " ") ?? url.hostname, source: sourceOf(url.href), reason: html ? "no-jd" : "blocked" });
+    revalidatePath("/jobs");
+    return { ok: true, message: "Could not read that page, so it is kept in Unchecked links." };
+  }
+  const exp = resolveExperience({ title: job.role, boardField: job.years_text, jd: job.jd_text });
+  const r = await addFoundRole(supabase, { company: job.company, role: job.role, url: url.href, source: sourceOf(url.href), fit: "medium", fit_note: "Added by me", jd_text: job.jd_text ?? undefined }, { exp, added_by_me: true, posted_on: job.posted_on });
+  await logAction(supabase, { category: "jobs", kind: "save", title: `Added role: ${job.company} · ${job.role}`, url: "/jobs/review", ref_id: r.id });
+  revalidatePath("/jobs");
+  return { ok: true, message: r.created ? `Added ${job.role} at ${job.company} to To review.` : "That role is already in the hub." };
+}
+
+/** Y pulls an unchecked link in as a shortlisted role; N dismisses it with a reason. */
+export async function triageLink(id: string, decision: "yes" | "no", reason?: RejectReason): Promise<JobActionResult> {
+  const supabase = await serverClient();
+  const { data: link } = await supabase.from("unchecked_links").select("url,title,company,source").eq("id", id).single();
+  if (!link) return FAILED;
+  if (decision === "no") {
+    const { error } = await supabase.from("unchecked_links").update({ status: "dismissed", reject_reason: reason && REJECT_REASONS.includes(reason) ? reason : null }).eq("id", id);
+    if (error) return FAILED;
+  } else {
+    const r = await addFoundRole(supabase, { company: link.company || new URL(link.url).hostname.replace(/^www\./, ""), role: link.title || "Role", url: link.url, source: link.source, fit: "medium", fit_note: "Pulled in from an unchecked link" }, { triage: "yes", added_by_me: true });
+    await supabase.from("unchecked_links").update({ status: "pulled" }).eq("id", id);
+    await supabase.from("job_postings").update({ triage: "yes" }).eq("id", r.id);
+    await queueAfterYes(supabase);
+  }
+  revalidatePath("/jobs");
+  return { ok: true };
 }

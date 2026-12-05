@@ -1,5 +1,6 @@
 // Server-side reads and writes for the jobs pipeline (owner session or service role).
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ExpBucket, ExpSource, Experience } from "./experience";
 import { companyKey, roleKey, ycBatch, type FoundRole, type PersonRole, type Stage } from "./pipeline";
 
 export type Company = { id: string; name: string; name_key: string; domain: string | null; sources: string[]; yc: boolean; yc_batch: string | null; linkedin_url: string | null; about: string | null; site: string | null };
@@ -18,11 +19,20 @@ export type Role = {
   triage: "new" | "yes" | "no";
   stage: Stage;
   found_at: string;
+  years_min: number | null;
+  years_max: number | null;
+  exp_evidence: string | null;
+  exp_source: ExpSource | null;
+  exp_bucket: ExpBucket | null;
+  reject_reason: string | null;
+  added_by_me: boolean;
+  posted_on: string | null;
 };
+export type UncheckedLink = { id: string; url: string; title: string; company: string | null; source: string; reason: string; status: "new" | "pulled" | "dismissed"; seen_at: string };
 export type Draft = { id: string; job_id: string | null; contact_id: string | null; subject: string; status: string; gmail_url: string | null; created_at: string };
 export type Run = { id: string; kind: string; status: string; trigger: string; log: string; created_at: string; started_at: string | null; finished_at: string | null; result: unknown };
 
-export const ROLE_COLUMNS = "id,company_id,company,role,source_url,source,fit,fit_note,jd_text,years_asked,triage,stage,found_at";
+export const ROLE_COLUMNS = "id,company_id,company,role,source_url,source,fit,fit_note,jd_text,years_asked,triage,stage,found_at,years_min,years_max,exp_evidence,exp_source,exp_bucket,reject_reason,added_by_me,posted_on";
 
 /** Find or create a company by its key, adding the source. */
 export async function upsertCompany(db: SupabaseClient, name: string, source: string, yc = false, info: { about?: string | null; site?: string | null } = {}): Promise<string> {
@@ -42,7 +52,7 @@ export async function upsertCompany(db: SupabaseClient, name: string, source: st
 }
 
 /** Add a found role to the Inbox unless the same company + role is already known (including discarded ones). */
-export async function addFoundRole(db: SupabaseClient, r: FoundRole, opts: { triage?: "new" | "yes" } = {}): Promise<{ id: string; created: boolean }> {
+export async function addFoundRole(db: SupabaseClient, r: FoundRole, opts: { triage?: "new" | "yes"; exp?: Experience; added_by_me?: boolean; posted_on?: string | null } = {}): Promise<{ id: string; created: boolean }> {
   const key = `role:${roleKey(r.company, r.role)}`;
   const { data: dup } = await db.from("job_postings").select("id").eq("canonical_key", key).maybeSingle();
   if (dup) return { id: dup.id as string, created: false };
@@ -62,6 +72,13 @@ export async function addFoundRole(db: SupabaseClient, r: FoundRole, opts: { tri
       years_asked: r.years_asked ?? null,
       triage: opts.triage ?? "new",
       stage: "people",
+      years_min: opts.exp?.min ?? null,
+      years_max: opts.exp?.max ?? null,
+      exp_evidence: opts.exp?.evidence ?? null,
+      exp_source: opts.exp?.source ?? null,
+      exp_bucket: opts.exp?.bucket ?? null,
+      added_by_me: opts.added_by_me ?? false,
+      posted_on: opts.posted_on ?? null,
     })
     .select("id")
     .single();
@@ -85,4 +102,47 @@ export async function readPipeline(db: SupabaseClient) {
     drafts: (drafts.data ?? []) as Draft[],
     runs: (runs.data ?? []) as Run[],
   };
+}
+
+/** Keep a link the bot saw but could not open. A link seen before keeps its status. */
+export async function addUncheckedLink(db: SupabaseClient, l: { url: string; title?: string; company?: string | null; source?: string; reason?: string }): Promise<boolean> {
+  const { error } = await db.from("unchecked_links").upsert(
+    { url: l.url, title: (l.title ?? "").slice(0, 200), company: l.company ?? null, source: l.source ?? "web", reason: l.reason ?? "other" },
+    { onConflict: "url", ignoreDuplicates: true },
+  );
+  return !error;
+}
+
+export async function readUnchecked(db: SupabaseClient, status: "new" | "pulled" | "dismissed" = "new"): Promise<UncheckedLink[]> {
+  const { data } = await db.from("unchecked_links").select("id,url,title,company,source,reason,status,seen_at").eq("status", status).order("seen_at", { ascending: false }).limit(300);
+  return (data ?? []) as UncheckedLink[];
+}
+
+/** What the Jobs home needs: light role rows, outreach rows, the unchecked count and the last runs. */
+export async function readHome(db: SupabaseClient, now: Date) {
+  const [roles, mail, unchecked, runs] = await Promise.all([
+    db.from("job_postings").select("company,triage,stage,exp_bucket,found_at").neq("triage", "no").order("found_at", { ascending: false }).limit(1000),
+    db.from("outreach_emails").select("job_id,recipient_name,recipient,company,replied,bounced,sent_at,archived_at,first_open_at,last_activity_at,opens,nudge_status").order("sent_at", { ascending: false }).limit(500),
+    db.from("unchecked_links").select("id", { count: "exact", head: true }).eq("status", "new"),
+    db.from("run_requests").select("id,kind,status,trigger,log,created_at,started_at,finished_at,result").order("created_at", { ascending: false }).limit(5),
+  ]);
+  const { needsFollowUp } = await import("../outreach");
+  const funnel: import("./funnel").FunnelInput = {
+    roles: (roles.data ?? []) as import("./funnel").FunnelRole[],
+    mail: ((mail.data ?? []) as (import("../outreach").Outreach & { archived_at: string | null })[]).map((m) => ({
+      job_id: m.job_id,
+      recipient_name: m.recipient_name,
+      recipient: m.recipient,
+      company: m.company,
+      replied: m.replied,
+      bounced: m.bounced,
+      sent_at: m.sent_at,
+      archived_at: m.archived_at,
+      opens: m.opens,
+      due: needsFollowUp(m, 3, now),
+    })),
+    uncheckedNew: unchecked.count ?? 0,
+    now,
+  };
+  return { funnel, runs: (runs.data ?? []) as Run[], lastRunAt: (runs.data?.[0]?.created_at as string | undefined) ?? null };
 }

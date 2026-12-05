@@ -11,9 +11,10 @@ export const STAGE_LABEL: Record<Stage, string> = {
   interview: "Interview",
   closed: "Closed",
 };
-export type RunKind = "find-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now" | "nudge" | "enrich-cards";
+export type RunKind = "find-jobs" | "fetch-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now" | "nudge" | "enrich-cards";
 export const RUN_LABEL: Record<RunKind, string> = {
-  "find-jobs": "Find jobs",
+  "find-jobs": "Find jobs (LinkedIn, in Chrome)",
+  "fetch-jobs": "Find jobs",
   "find-people": "Find people",
   "draft-all": "Draft all",
   "run-all": "Run all",
