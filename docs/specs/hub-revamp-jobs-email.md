@@ -220,6 +220,11 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - A role has one function, the first that matches (design before product), so a PM is not the hiring manager for a Product Designer. HR/recruiters only fill a slot left empty by the three tiers.
 - Add person roles map onto the existing `person_role` values (Hiring manager → `other` with that title, Close to the role → `pm`); no new enum.
 - Step states come from the latest `after-yes` run: running while it is queued/working, failed once it finished without that step's output.
+- 0039 (slice F) = `outreach_emails.source` (`tracker` | `gmail`), `drafts.thread_id`, run kinds `gmail-import` and `sync-tracking` (cloud only; the laptop runner skips them like `nudge`).
+- One endpoint does both jobs: `POST /api/agent/outreach/sent` takes a batch of sent mail, marks matching hub drafts sent (and the role `reached-out`), and keeps cold mail as history. Gmail-only rows use `tracker_id = gmail:<thread_id>`, so a re-import is idempotent; a thread the tracker already has is only filled in, never duplicated.
+- Personal mail = free-mail recipient with no known company named. Cold mail to a work address with no known company is kept as General. A company matches by recipient domain, else by its name as whole words (3+ letters, longest wins).
+- History's "Nudge due" uses the bucket (so a gone-quiet thread is not also "nudge due").
+- The cloud routine's prompt changed (`docs/routines/action-sync.md` steps 3 and 3b); the scheduled routine must be updated with the new text before it does sent detection, the History import or the reply check.
 
 ## Progress
 
@@ -228,7 +233,7 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - [x] **C. Nudge rules**: business-days helper, `nudgeDue`, `renderNudge` templates, Draft nudge with max 2, Gone quiet.
 - [x] **D. Jobs New tab**: tabs shell, logos, From today's run / Still deciding / Skipped, Start outreach triggers drafting, redirects from `/jobs/review` and `/jobs/stage/*`.
 - [x] **E. Pipeline**: people picker (max 3), founder-only teardown, Add person, step row, status machine.
-- [ ] **F. Sent detection + History**: Gmail sent matching, import since 1 Sep with personal-mail filter, History tab and filters.
+- [x] **F. Sent detection + History**: Gmail sent matching, import since 1 Sep with personal-mail filter, History tab and filters.
 - [ ] **G. Haiku reply suggestions**: classify, Confirm / Dismiss.
 - [ ] **H. Today morning view**: run log, overnight links, Long due rail.
 - [ ] **I. Command center**: Controls with keycaps, How it works accordion with one image per page.

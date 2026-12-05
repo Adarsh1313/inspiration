@@ -11,17 +11,19 @@ export const STAGE_LABEL: Record<Stage, string> = {
   interview: "Interview",
   closed: "Closed",
 };
-export type RunKind = "find-jobs" | "fetch-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now" | "nudge" | "enrich-cards";
+export type RunKind = "find-jobs" | "fetch-jobs" | "find-people" | "draft-all" | "run-all" | "after-yes" | "send-now" | "nudge" | "enrich-cards" | "gmail-import" | "sync-tracking";
 export const RUN_LABEL: Record<RunKind, string> = {
   "find-jobs": "Find jobs (LinkedIn, in Chrome)",
   "fetch-jobs": "Find jobs",
   "find-people": "Find people",
   "draft-all": "Draft all",
   "run-all": "Run all",
-  "after-yes": "People + drafts after Yes",
+  "after-yes": "People, teardown and drafts",
   "send-now": "Send now",
   nudge: "Nudge",
   "enrich-cards": "Fix design cards",
+  "gmail-import": "Re-import Gmail",
+  "sync-tracking": "Sync tracking",
 };
 
 const SUFFIX = /\b(pvt|private|ltd|limited|inc|llc|technologies|technology|labs|ai|\(yc [a-z]\d{2}\))\b\.?/g;

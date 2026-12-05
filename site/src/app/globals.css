@@ -1235,3 +1235,10 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .addp .btn { margin-top: 0; }
 .addp .error { grid-column: 1 / -1; }
 @media (max-width: 64rem) { .prow-sum { grid-template-columns: auto minmax(0, 1fr); } .psteps { grid-column: 1 / -1; flex-wrap: wrap; } .addp { grid-template-columns: minmax(0, 1fr); } }
+
+/* Jobs › History */
+.hrow[data-due] { box-shadow: inset calc(var(--hairline) * 3) 0 0 var(--accent); }
+.hrow-sum { cursor: default; grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.hrow-links { display: flex; gap: var(--space-3); font-size: var(--text-sm); }
+.psteps .mono { margin-left: var(--space-1); }
+@media (max-width: 64rem) { .hrow-sum { grid-template-columns: auto minmax(0, 1fr); } .hrow-links { grid-column: 1 / -1; } }

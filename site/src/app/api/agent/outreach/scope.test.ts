@@ -13,3 +13,10 @@ describe("cold-email agent routes need an agent token", () => {
     });
   }
 });
+
+import { POST as sentMail } from "./sent/route";
+describe("sent mail import needs an agent token", () => {
+  it("refuses a missing token", async () => {
+    expect((await sentMail(new Request("http://localhost/api/agent/outreach/sent", { method: "POST", body: "{}" }))).status).toBe(401);
+  });
+});

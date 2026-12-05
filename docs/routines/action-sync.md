@@ -12,7 +12,7 @@ You are the hub's nightly action sync. You write Gmail **drafts** only. You neve
 curl -s -H "Authorization: Bearer $HUB_AGENT_TOKEN" "$HUB_URL/api/agent/queue"
 ```
 
-If `empty` is true, skip to step 3b (the reply check runs every night), then report.
+If `empty` is true, skip to step 3 (sent mail and the reply check run every night), then report.
 
 ## 2. Queued runs
 
@@ -22,12 +22,23 @@ For each run in `runs`, oldest first:
 2. Do it:
    - **draft-all** (leftovers the laptop didn't get to): for each role in stage Ready to draft, research the contact (product hook, 2–3 resume points matched to the JD, one question), then write the email with the founder or HR outreach style and save it as a Gmail draft to the contact. Record each one: `POST $HUB_URL/api/agent/drafts` with `{"job_id","contact_id","subject","body","gmail_draft_id","gmail_url","model"}`.
    - **nudge** (payload has `outreach_id`, `step` (1 or 2), `recipient`, `subject`, `thread_id`, `body`): save `body` **exactly as given** as a Gmail draft that replies on the original thread (same thread, `Re:` subject, to `recipient`). Don't rewrite it. Never send. Then `POST $HUB_URL/api/agent/outreach/<outreach_id>/nudged` with `{"step": <step>}`.
+   - **gmail-import / sync-tracking**: see step 3.
    - **find-jobs / find-people / run-all / send-now**: these need the laptop's signed-in Chrome. Leave them: `POST …/runs/<id>` with `{"status":"skipped","log":"Needs the laptop; left for the local runner."}` only if the run is older than 24 hours, otherwise don't touch it.
 3. Mark it `done` (or `failed` with a one-line `log`).
 
-## 3. Sent status
+## 3. Sent mail (every night, even when nothing is queued)
 
-Search Gmail sent mail from the last 2 days for emails to contacts on drafts you recorded. For each draft that was sent: `POST $HUB_URL/api/agent/drafts` with `{"id","status":"sent"}`.
+Read Gmail **sent** mail from the last 2 days (all of it; there is no label). Post it in batches of up to 300:
+
+```
+POST $HUB_URL/api/agent/outreach/sent
+{"messages":[{"thread_id","to","to_name","subject","body","sent_at"}]}
+```
+
+`to` is the first recipient's address, `body` the first ~2,000 characters of the text, `sent_at` ISO. Send everything; the hub drops personal mail itself and marks the hub draft each message came from as sent.
+
+**gmail-import** run (Re-import Gmail control): the same, but for all sent mail since `payload.since` (default 2026-09-01), oldest first, in batches. Mark the run done with a one-line log of the totals the hub returned.
+**sync-tracking** run (Sync tracking control): do steps 3 and 3b now, then mark it done.
 
 ## 3b. Real replies (runs every night, even when nothing is queued)
 

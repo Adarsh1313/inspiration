@@ -5,6 +5,7 @@ import { CumFunnel } from "@/components/jobs/funnel-view";
 import { LinkPaste } from "@/components/jobs/link-paste";
 import { logoDomain } from "@/components/jobs/logo";
 import { NewBoard } from "@/components/jobs/new-board";
+import { HistoryList, type HistoryItem } from "@/components/jobs/history-list";
 import { PipelineBoard, type PipelineRow } from "@/components/jobs/pipeline-board";
 import { SettingsDrawer } from "@/components/jobs/settings-drawer";
 import { PageHeader } from "@/components/page-header";
@@ -13,7 +14,9 @@ import { cumulativeFunnel, parseWindow } from "@/lib/jobs/funnel";
 import { newTabSections, staleUndecided } from "@/lib/jobs/new-tab";
 import { pickPeople, pipelineStatus, rowSteps, type Candidate } from "@/lib/jobs/people";
 import { ROLE_COLUMNS, readCumulative, readHome, readUnchecked, type Role } from "@/lib/jobs/store";
-import { gmailUrl, type Outreach } from "@/lib/outreach";
+import { companyKey } from "@/lib/jobs/pipeline";
+import { companyFromDomain, gmailUrl, type Outreach } from "@/lib/outreach";
+import { HISTORY_FILTERS, HISTORY_SINCE, historyRows, type HistoryFilter } from "@/lib/outreach-import";
 import { serverClient } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Jobs" };
@@ -57,7 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </div>
       {tab === "new" && <NewTab showSenior={sp.senior === "1"} now={now} />}
       {tab === "pipeline" && <PipelineTab now={now} />}
-      {tab === "history" && <div className="placeholder">History of every cold email since 1 Sep arrives with the Gmail import.</div>}
+      {tab === "history" && <HistoryTab filter={HISTORY_FILTERS.find(([f]) => f === sp.hf)?.[0] ?? "all"} now={now} window={typeof sp.window === "string" ? sp.window : null} />}
       <LinkPaste />
     </>
   );
@@ -122,6 +125,44 @@ async function PipelineTab({ now }: { now: Date }) {
     };
   });
   return <PipelineBoard rows={rows} />;
+}
+
+async function HistoryTab({ filter, now, window }: { filter: HistoryFilter; now: Date; window: string | null }) {
+  const supabase = await serverClient();
+  const [mail, roles, companies] = await Promise.all([
+    supabase.from("outreach_emails").select("*").gte("sent_at", HISTORY_SINCE).order("sent_at", { ascending: false }).limit(1000),
+    supabase.from("job_postings").select("id,role,company_id,source_url,stage,reject_reason").not("outreach_started_at", "is", null),
+    supabase.from("companies").select("id,name,domain,site,teardown_at"),
+  ]);
+  if (mail.error) return <p className="error" role="alert">Could not load history.</p>;
+  const jobs = new Map((roles.data ?? []).map((r) => [r.id as string, r]));
+  const byName = new Map((companies.data ?? []).map((c) => [companyKey(c.name as string), c]));
+  const byId = new Map((companies.data ?? []).map((c) => [c.id as string, c]));
+  const list = historyRows((mail.data ?? []) as Outreach[], jobs, filter, now);
+  const items: HistoryItem[] = list.map((e) => {
+    const j = e.job_id ? jobs.get(e.job_id) : undefined;
+    const c = (j?.company_id ? byId.get(j.company_id) : undefined) ?? (e.company ? byName.get(companyKey(e.company)) : undefined);
+    return {
+      e,
+      role: j?.role ?? null,
+      domain: logoDomain(c as { domain: string | null; site: string | null } | undefined) ?? (companyFromDomain(e.recipient) ? (e.recipient.split("@")[1] ?? null) : null),
+      posting: j?.source_url ?? null,
+      teardownCompanyId: c?.teardown_at ? (c.id as string) : null,
+      outcome: j?.stage === "interview" ? "interview" : j?.stage === "closed" && j.reject_reason === "rejected" ? "rejected" : null,
+    };
+  });
+  const href = (f: HistoryFilter) => `/jobs?tab=history${f === "all" ? "" : `&hf=${f}`}${window ? `&window=${window}` : ""}`;
+  return (
+    <>
+      <div className="filter-row" role="group" aria-label="Filter">
+        {HISTORY_FILTERS.map(([f, label]) => (
+          <Link key={f} href={href(f)} scroll={false} className={`chip chip-btn${f === filter ? "" : " chip-idle"}`} aria-current={f === filter ? "true" : undefined}>{label}</Link>
+        ))}
+        <span className="hint filter-end">Every cold email sent from Gmail since 1 Sep · {list.length}</span>
+      </div>
+      {items.length === 0 ? <div className="placeholder">{filter === "all" ? "Nothing yet. Re-import Gmail from the Command center to pull in mail sent since 1 Sep." : "Nothing here."}</div> : <HistoryList items={items} now={now} />}
+    </>
+  );
 }
 
 /** Roles saved before experience was resolved get it worked out on read (nothing is written). */
