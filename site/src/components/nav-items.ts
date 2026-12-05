@@ -9,6 +9,7 @@ export const NO_COUNTS: NavCounts = { design: 0, shelves: Object.fromEntries(SHE
 
 export function navItems(counts: NavCounts): NavItem[] {
   return [
+    { href: "/", label: "Command center", icon: "command", count: 0 },
     { href: "/today", label: "Today", icon: "today", count: 0 },
     { href: "/design", label: "Design", icon: "design", count: counts.design },
     { href: "/jobs", label: "Jobs", icon: "jobs", count: counts.jobs },

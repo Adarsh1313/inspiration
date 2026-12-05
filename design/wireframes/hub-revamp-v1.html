@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hub revamp: wireframes v1 (Jobs, Cold email, Projects)</title>
+<style>
+  /* Wireframe only: greyscale, no project tokens on purpose. */
+  body { font: 14px/1.45 system-ui, sans-serif; color: #222; background: #f3f3f1; margin: 0; padding: 32px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 48px 0 8px; }
+  .note { color: #666; max-width: 760px; margin: 0 0 16px; }
+  .screen { background: #fff; border: 1px solid #ccc; border-radius: 10px; max-width: 1120px; display: grid; grid-template-columns: 180px 1fr; min-height: 480px; overflow: hidden; }
+  .side { border-right: 1px solid #e3e3e3; padding: 14px; color: #777; font-size: 13px; }
+  .side div { padding: 5px 6px; border-radius: 6px; }
+  .side .on { background: #eee; color: #111; }
+  .main { padding: 18px 22px; position: relative; }
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .top h3 { margin: 0; font-size: 18px; flex: 1; }
+  .pill { border: 1px solid #ccc; border-radius: 999px; padding: 4px 10px; font-size: 12px; background: #fafafa; }
+  .btn { border: 1px solid #bbb; border-radius: 6px; padding: 3px 9px; font-size: 12px; background: #fff; white-space: nowrap; }
+  .btn.dark { background: #222; color: #fff; border-color: #222; }
+  .tabs { display: flex; gap: 18px; border-bottom: 1px solid #e3e3e3; margin-bottom: 10px; font-size: 13px; color: #777; }
+  .tabs span { padding: 6px 0; }
+  .tabs .on { color: #111; border-bottom: 2px solid #111; }
+  .row { display: grid; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid #f0f0f0; }
+  .logo { width: 26px; height: 26px; border-radius: 6px; background: #ddd; display: grid; place-items: center; font-size: 11px; color: #555; }
+  .muted { color: #888; font-size: 12px; }
+  .chip { display: inline-block; border: 1px solid #ddd; border-radius: 999px; padding: 1px 8px; font-size: 11px; color: #555; margin-right: 4px; }
+  .sec { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #888; margin: 16px 0 4px; display: flex; gap: 8px; }
+  .sec b { color: #222; }
+  .pop { position: absolute; right: 60px; top: 50px; width: 250px; background: #fff; border: 1px solid #bbb; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 12px; z-index: 2; }
+  .bar { height: 22px; background: #d6d6d6; border-radius: 4px; margin: 6px auto; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 12px; }
+  .ann { background: #fff7d6; border: 1px dashed #d9b84a; border-radius: 6px; padding: 6px 9px; font-size: 12px; color: #6a5410; margin: 10px 0; }
+  .drawer { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 6px 0 10px 38px; background: #fcfcfc; }
+  .dots { display: flex; gap: 4px; align-items: center; font-size: 11px; color: #888; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid #999; }
+  .dot.f { background: #555; border-color: #555; }
+  .editor { border: 1px solid #ddd; border-radius: 8px; padding: 16px 18px; min-height: 200px; line-height: 1.7; }
+  .icons { display: flex; gap: 8px; }
+  .ic { width: 24px; height: 24px; border-radius: 6px; border: 1px solid #ccc; display: grid; place-items: center; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Hub revamp: wireframes v1</h1>
+<p class="note">Low-fi, greyscale on purpose. Layout and logic only; colour and type come from design/ later. Yellow boxes explain a choice.</p>
+
+<!-- ============ JOBS ============ -->
+<h2>1. Jobs (/jobs): one inbox, funnel tucked top-right</h2>
+<div class="screen">
+  <div class="side"><div>Command center</div><div>Today</div><div class="on">Jobs</div><div>&nbsp;&nbsp;Cold email</div><div>Projects</div><div>Loops</div></div>
+  <div class="main">
+    <div class="top">
+      <h3>Jobs</h3>
+      <span class="pill">▼ 1,240 → 86 → 31 → 4</span>
+      <span class="btn">⚙</span>
+    </div>
+    <div class="pop">
+      <div class="muted" style="margin-bottom:6px">Last 30 days, same set of jobs</div>
+      <div class="bar" style="width:100%"><span>Found</span><b>1,240</b></div>
+      <div class="bar" style="width:72%"><span>Shortlisted</span><b>86</b></div>
+      <div class="bar" style="width:48%"><span>Emailed</span><b>31</b></div>
+      <div class="bar" style="width:28%"><span>Replied</span><b>4</b></div>
+      <div class="muted" style="margin-top:6px">Each step counts jobs that got <i>at least</i> that far, so numbers only go down.</div>
+    </div>
+    <div class="tabs"><span class="on">New 12</span><span>Shortlist 8</span><span>Emailed 31</span><span>Skipped</span></div>
+    <div class="row" style="grid-template-columns:26px 1fr 110px 80px 150px">
+      <div class="logo">Ra</div><div><b>Product Designer</b> · Razorpay<div class="muted">Bengaluru · 1–3 yrs · posted 2d · via Greenhouse</div></div>
+      <span class="chip">fits 1–3 yrs</span><span class="muted">2d</span><div><span class="btn dark">Shortlist</span> <span class="btn">Skip</span></div>
+    </div>
+    <div class="row" style="grid-template-columns:26px 1fr 110px 80px 150px">
+      <div class="logo">Zp</div><div><b>UX Engineer</b> · Zepto<div class="muted">Mumbai · exp not stated · posted 4d · via YC</div></div>
+      <span class="chip">check exp</span><span class="muted">4d</span><div><span class="btn dark">Shortlist</span> <span class="btn">Skip</span></div>
+    </div>
+    <div class="ann">Gone: "To review", "Look senior · hidden", "Added by me". Too-senior jobs never reach this list. Jobs you paste just land in New like any other. Keys: J/K move, Y shortlist, N skip.</div>
+
+    <div class="sec">Shortlist tab, one job opened</div>
+    <div class="row" style="grid-template-columns:26px 1fr 170px">
+      <div class="logo">Ra</div><div><b>Product Designer</b> · Razorpay <span class="chip">needs a person</span></div><div><span class="btn">Open posting ↗</span></div>
+    </div>
+    <div class="drawer">
+      <div class="sec" style="margin-top:0"><b>People at Razorpay</b></div>
+      <div class="row" style="grid-template-columns:1fr 200px 140px"><div>Priya S. <span class="muted">· Design Manager</span></div><div class="muted">priya@razorpay.com</div><div><span class="btn">in</span> <span class="btn dark">Draft email</span></div></div>
+      <div class="row" style="grid-template-columns:1fr 1fr 1fr 90px"><div class="btn" style="color:#999">Name</div><div class="btn" style="color:#999">Email</div><div class="btn" style="color:#999">LinkedIn URL (optional)</div><span class="btn dark">+ Add</span></div>
+      <div class="muted" style="margin-top:6px">or <u>Find on Apollo</u> (fills the rows above). A job moves to "Emailed" when an email to one of these people is sent.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ COLD EMAIL ============ -->
+<h2>2. Cold email (/jobs/cold-email): four plain buckets, one row shape</h2>
+<div class="screen">
+  <div class="side"><div>Command center</div><div>Today</div><div>Jobs</div><div class="on">&nbsp;&nbsp;Cold email</div><div>Projects</div></div>
+  <div class="main">
+    <div class="top"><h3>Cold email</h3><span class="pill">Jobs · General</span></div>
+
+    <div class="sec"><b>They wrote back · 1</b> <span>an actual reply landed in the thread</span></div>
+    <div class="row" style="grid-template-columns:26px 1fr 170px 160px">
+      <div class="logo">AK</div><div><b>Arjun K.</b> · Postman<div class="muted">"Re: Design role" · replied 5h ago</div></div>
+      <div class="dots"><span class="dot f"></span>sent <span class="dot f"></span>opened <span class="dot f"></span>replied</div><div><span class="btn dark">Open thread</span> <span class="btn">Archive</span></div>
+    </div>
+
+    <div class="sec"><b>Nudge now · 3</b> <span>opened, no reply, 3+ days</span></div>
+    <div class="row" style="grid-template-columns:26px 1fr 170px 160px">
+      <div class="logo">MR</div><div><b>Meera R.</b> · CRED<div class="muted">opened 4× · last 2d ago · sent 6d ago</div></div>
+      <div class="dots"><span class="dot f"></span>sent <span class="dot f"></span>opened <span class="dot"></span>replied</div><div><span class="btn dark">Nudge</span> <span class="btn">Archive</span></div>
+    </div>
+
+    <div class="sec"><b>Waiting · 9</b> <span>sent, not opened yet, under 7 days</span></div>
+    <div class="row" style="grid-template-columns:26px 1fr 170px 160px">
+      <div class="logo">SN</div><div><b>Sana N.</b> · Swiggy<div class="muted">sent 2d ago · not opened</div></div>
+      <div class="dots"><span class="dot f"></span>sent <span class="dot"></span>opened <span class="dot"></span>replied</div><div><span class="btn">Archive</span></div>
+    </div>
+
+    <div class="sec"><b>Gone quiet · 6</b> <span>no open in 7 days, or nudged and still nothing</span></div>
+    <div class="row" style="grid-template-columns:26px 1fr 170px 160px">
+      <div class="logo">BH</div><div><b>Bharath</b> · general<div class="muted">sent 19d ago · nudged 9d ago</div></div>
+      <div class="dots"><span class="dot f"></span>sent <span class="dot f"></span>opened <span class="dot"></span>replied</div><div><span class="btn">Last try</span> <span class="btn dark">Archive</span></div>
+    </div>
+    <div class="ann">"Reply now" only shows real inbound replies, never opens. No filter chips: the four buckets are the filter. Every row same height, same columns. Archive on every row.</div>
+  </div>
+</div>
+
+<!-- ============ PROJECTS ============ -->
+<h2>3. Projects (/projects): list left, one project as a page</h2>
+<div class="screen" style="grid-template-columns:180px 260px 1fr">
+  <div class="side"><div>Command center</div><div>Jobs</div><div class="on">Projects</div><div>Loops</div></div>
+  <div class="side" style="color:#222">
+    <div class="sec" style="margin-top:0">Projects</div>
+    <div class="on" style="display:flex;justify-content:space-between">FamilyAtlas <span class="icons"><span class="ic">🌐</span><span class="ic">⌥</span></span></div>
+    <div style="display:flex;justify-content:space-between">LocalFlow <span class="icons"><span class="ic">⌥</span></span></div>
+    <div style="display:flex;justify-content:space-between">Agent Kanban <span class="icons"><span class="ic">🌐</span><span class="ic">⌥</span></span></div>
+    <div class="muted" style="margin-top:8px">🌐 live site · ⌥ GitHub · ● running locally</div>
+  </div>
+  <div class="main">
+    <div class="top">
+      <h3>FamilyAtlas</h3>
+      <div class="icons"><span class="ic" title="Live site">🌐</span><span class="ic" title="GitHub">⌥</span><span class="ic" title="Run locally">▶</span><span class="ic" title="Open in Claude">✳</span></div>
+    </div>
+    <div class="tabs"><span class="on">Ideas 7</span><span>Issues 4</span><span>Notes</span></div>
+    <div class="row" style="grid-template-columns:1fr auto;border:0;padding:0 0 8px">
+      <div><span class="chip">all</span><span class="chip">ux</span><span class="chip">growth</span><span class="chip">later</span></div><span class="btn">Search</span>
+    </div>
+    <div class="editor">
+      <div class="muted">Dump anything. Grows as you type, no box to scroll inside. Enter twice = new idea.</div>
+      <p style="margin:8px 0"><b>Onboarding should ask for one family member first</b> <span class="chip">ux</span><br><span class="muted">…long voice-dump text keeps going here, full width, full height, like a doc…</span></p>
+      <p style="margin:8px 0"><b>Share a tree as a link</b> <span class="chip">growth</span></p>
+      <p style="margin:8px 0;color:#999">+ new idea</p>
+    </div>
+    <div class="ann">Ideas = your words, edited in place like a doc. Issues = GitHub issues (read + open). Notes = one long free page. Links become icons. "Turn idea into issue" is one button on an idea.</div>
+  </div>
+</div>
+</body>
+</html>

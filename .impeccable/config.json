@@ -1,0 +1,125 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/wireframes/hub-revamp-v1.html"
+        ],
+        "createdAt": "2026-12-05T17:43:48.026Z",
+        "reason": "Claude: throwaway low-fi greyscale wireframe, not shipped UI; real styling comes from design/ tokens later"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "design/wireframes/hub-revamp-v1.html"
+        ],
+        "createdAt": "2026-12-05T17:43:48.410Z",
+        "reason": "Claude: throwaway low-fi greyscale wireframe, not shipped UI; real styling comes from design/ tokens later"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "design/wireframes/hub-revamp-v1.html"
+        ],
+        "createdAt": "2026-12-05T17:43:48.807Z",
+        "reason": "Claude: throwaway low-fi greyscale wireframe, not shipped UI; real styling comes from design/ tokens later"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "design/wireframes/jobs-email-v2.html"
+        ],
+        "createdAt": "2026-12-05T17:54:45.335Z",
+        "reason": "Claude: throwaway low-fi wireframe/moodboard, not shipped UI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/wireframes/jobs-email-v2.html"
+        ],
+        "createdAt": "2026-12-05T17:54:45.789Z",
+        "reason": "Claude: throwaway low-fi wireframe/moodboard, not shipped UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "design/wireframes/jobs-email-v2.html"
+        ],
+        "createdAt": "2026-12-05T17:54:46.201Z",
+        "reason": "Claude: throwaway low-fi wireframe/moodboard, not shipped UI"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "design/wireframes/pinterest-picks.html"
+        ],
+        "createdAt": "2026-12-05T17:54:46.614Z",
+        "reason": "Claude: throwaway low-fi wireframe/moodboard, not shipped UI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/wireframes/pinterest-picks.html"
+        ],
+        "createdAt": "2026-12-05T17:54:46.994Z",
+        "reason": "Claude: throwaway low-fi wireframe/moodboard, not shipped UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "design/wireframes/pinterest-picks.html"
+        ],
+        "createdAt": "2026-12-05T17:54:47.428Z",
+        "reason": "Claude: throwaway low-fi wireframe/moodboard, not shipped UI"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "design/wireframes/pinterest-moodboard.html"
+        ],
+        "createdAt": "2026-12-05T17:54:47.995Z",
+        "reason": "Claude: throwaway low-fi wireframe/moodboard, not shipped UI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/wireframes/pinterest-moodboard.html"
+        ],
+        "createdAt": "2026-12-05T17:54:48.542Z",
+        "reason": "Claude: throwaway low-fi wireframe/moodboard, not shipped UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "design/wireframes/pinterest-moodboard.html"
+        ],
+        "createdAt": "2026-12-05T17:54:48.937Z",
+        "reason": "Claude: throwaway low-fi wireframe/moodboard, not shipped UI"
+      },
+      {
+        "rule": "repeated-container-text",
+        "value": "*",
+        "files": [
+          "design/wireframes/jobs-email-v2.html"
+        ],
+        "createdAt": "2026-12-05T17:55:12.820Z",
+        "reason": "Claude: per-row stage chevrons (Teardown, Draft in Gmail, Sent) repeat by design in a wireframe"
+      }
+    ]
+  }
+}
