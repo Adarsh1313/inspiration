@@ -15,6 +15,7 @@ import { DRAFT_LEASE_MINUTES, draftPrompt, parseDraft } from "../../site/src/lib
 import { S3MediaStore } from "./worker/media-store";
 import { LIGHT_KINDS, runLight } from "./light-runs";
 import { syncLoops } from "./loops";
+import { syncIssues } from "./projects-run";
 
 type Run = { id: string; kind: RunKind; payload: Record<string, unknown>; steps: StepStatus };
 const STEP_TIMEOUT_MS = 25 * 60_000;
@@ -281,11 +282,18 @@ async function recoverStale(client: pg.Client) {
   }
 }
 
+/** Refresh each project's cached open issues at most every 15 minutes (read-only gh). */
+async function maybeSyncIssues(client: pg.Client) {
+  const { rows } = await client.query("select 1 from public.projects where archived_at is null and repo is not null and (issues_synced_at is null or issues_synced_at < now() - interval '15 minutes') limit 1");
+  if (rows.length) await syncIssues(client);
+}
+
 async function tick() {
   const client = await connect();
   try {
     await beat(client);
     await recoverStale(client);
+    await maybeSyncIssues(client).catch(() => undefined);
     await draftRequests(client).catch((e) => console.error(`Draft stage: ${e instanceof Error ? e.message : e}`));
     const { rows } = await client.query<Run>(
       `update public.run_requests set status = 'running', started_at = now(), heartbeat_at = now(), retry_after = null

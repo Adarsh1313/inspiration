@@ -1,16 +1,13 @@
 // Light run kinds: quick laptop jobs that need no Claude-in-Chrome step. Claimed before the heavy pipeline runs.
 import type pg from "pg";
+import { HANDLERS, LIGHT_KINDS, registerLight, type Light } from "./light-registry";
 import { summariseLoop, syncLoops } from "./loops";
+import "./projects-run";
 
-export const LIGHT_KINDS = ["loops-sync", "loop-summary", "project-run", "project-sync"] as const;
-type Light = (typeof LIGHT_KINDS)[number];
-type Handler = (client: pg.Client, payload: Record<string, unknown>) => Promise<string>;
+export { LIGHT_KINDS };
 
-const HANDLERS: Partial<Record<Light, Handler>> = {
-  "loops-sync": (c) => syncLoops(c),
-  "loop-summary": summariseLoop,
-};
-export const registerLight = (kind: Light, h: Handler) => void (HANDLERS[kind] = h);
+registerLight("loops-sync", (c) => syncLoops(c));
+registerLight("loop-summary", summariseLoop);
 
 /** Claims and runs one queued light run. Returns true when it handled one. */
 export async function runLight(client: pg.Client): Promise<boolean> {
