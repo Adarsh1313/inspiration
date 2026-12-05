@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { BuildNowButton } from "@/components/today/build-now";
 import { DayOverlay } from "@/components/today/day-overlay";
+import { LongDue } from "@/components/today/long-due";
 import { istDay, type BriefSection } from "@/lib/brief";
 import {
   CATEGORIES, CATEGORY_LABEL, STATUS_ORDER, addDays, chipsFor, dayTitle, groupDay, monthGrid, monthTitle, rangeFor, shiftMonth, weekDays,
@@ -12,6 +13,8 @@ import {
 import { formatDate } from "@/lib/format";
 import { isSettled } from "@/lib/settled";
 import { serverClient } from "@/lib/supabase";
+import type { SourceRun } from "@/lib/jobs/sources";
+import { DAY_MS, longDue, overnight, runLog, type DueEntry, type DueLoop, type DueProject } from "@/lib/today/morning";
 
 export const metadata: Metadata = { title: "Today" };
 export const dynamic = "force-dynamic";
@@ -22,7 +25,7 @@ const MAX_CHIPS = 3;
 
 export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
-  const view = sp.view === "actions" ? "actions" : "brief";
+  const view = sp.view === "actions" ? "actions" : sp.view === "brief" ? "brief" : "morning";
   const today = istDay(new Date());
   const supabase = await serverClient();
 
@@ -36,14 +39,85 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   return (
     <>
       <div className="watch-head">
-        <PageHeader title="Today" lede="The morning brief, and a calendar of everything the hub did." />
+        <PageHeader title="Today" lede="What ran overnight, what is long due, the brief, and a calendar of everything the hub did." />
         <nav className="filter-row" aria-label="View">
+          <Link href={qs({ view: "morning", sel: undefined })} className={chip(view === "morning")} aria-current={view === "morning" ? "page" : undefined}>Morning</Link>
           <Link href={qs({ view: "brief", sel: undefined })} className={chip(view === "brief")} aria-current={view === "brief" ? "page" : undefined}>Brief</Link>
           <Link href={qs({ view: "actions" })} className={chip(view === "actions")} aria-current={view === "actions" ? "page" : undefined}>Actions</Link>
         </nav>
       </div>
-      {view === "brief" ? <BriefView supabase={supabase} today={today} pick={sp.brief} qs={qs} /> : <ActionsView supabase={supabase} today={today} sp={sp} qs={qs} chip={chip} />}
+      {view === "morning" ? <MorningView supabase={supabase} /> : view === "brief" ? <BriefView supabase={supabase} today={today} pick={sp.brief} qs={qs} /> : <ActionsView supabase={supabase} today={today} sp={sp} qs={qs} chip={chip} />}
     </>
+  );
+}
+
+async function MorningView({ supabase }: { supabase: Awaited<ReturnType<typeof serverClient>> }) {
+  const now = new Date();
+  const since = new Date(now.getTime() - DAY_MS).toISOString();
+  const [runs, events, newJobs, loops, projects, entries] = await Promise.all([
+    supabase.from("source_runs").select("source,seen,opened,blocked,has_date,has_experience,passed,shortlisted,note,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(200),
+    supabase.from("action_events").select("at,category,kind").gte("at", since).limit(2000),
+    supabase.from("job_postings").select("id", { count: "exact", head: true }).eq("triage", "new"),
+    supabase.from("loops").select("id,title,project_label,status,remind_on,last_session_at,updated_at,snoozed_until,chat_url").neq("status", "closed").limit(500),
+    supabase.from("projects").select("id,name,slug,archived_at,idea_snoozed_until,issues").is("archived_at", null),
+    supabase.from("project_entries").select("id,project_id,text,created_at,ticketed_at,done_at,issues").is("done_at", null).lt("created_at", new Date(now.getTime() - 7 * DAY_MS).toISOString()).limit(1000),
+  ]);
+  const portals = runLog((runs.data ?? []) as SourceRun[], now);
+  const areas = overnight((events.data ?? []) as { at: string; category: string; kind: string }[], now);
+  const due = longDue((loops.data ?? []) as DueLoop[], (projects.data ?? []) as DueProject[], (entries.data ?? []) as DueEntry[], now);
+  const fresh = newJobs.count ?? 0;
+  return (
+    <div className="morning">
+      <div className="morning-main">
+        <section className="mrun" aria-labelledby="mrun-h">
+          <div className="mrun-head">
+            <h2 id="mrun-h" className="dpicks-label">Jobs run, last 24 hours</h2>
+            {fresh > 0 && <Link className="btn" href="/jobs?tab=new">Review {fresh} new {fresh === 1 ? "job" : "jobs"}</Link>}
+          </div>
+          {portals.length === 0 ? (
+            <p className="hint">No portal ran in the last 24 hours.</p>
+          ) : (
+            <table className="mrun-table">
+              <thead>
+                <tr><th scope="col">Portal</th><th scope="col" className="num">Seen</th><th scope="col" className="num">Passed</th><th scope="col" className="num">New</th><th scope="col">Dropped</th></tr>
+              </thead>
+              <tbody>
+                {portals.map((p) => (
+                  <tr key={p.source} data-failed={p.failed || undefined}>
+                    <th scope="row">{p.source}</th>
+                    {p.failed ? (
+                      <td colSpan={4}><span className="chip chip-danger">Failed</span> {p.note}</td>
+                    ) : (
+                      <>
+                        <td className="num mono">{p.seen}</td>
+                        <td className="num mono">{p.passed}</td>
+                        <td className="num mono">{p.fresh}</td>
+                        <td className="hint">{p.drops.join(" · ") || "None"}</td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+        <section className="movn" aria-labelledby="movn-h">
+          <h2 id="movn-h" className="dpicks-label">Overnight across the hub</h2>
+          <ul>
+            {areas.map((a) => (
+              <li key={a.key}>
+                <Link className="movn-area" href={a.href}>
+                  <span className="mono movn-n">{a.total}</span>
+                  <span>{a.label}</span>
+                </Link>
+                <span className="hint">{a.kinds.map((k) => `${k.n} ${k.kind}`).join(" · ") || "Quiet"}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <LongDue items={due} />
+    </div>
   );
 }
 

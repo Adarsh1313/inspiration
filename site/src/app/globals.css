@@ -1247,3 +1247,32 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .sugg { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .sugg .btn { margin-top: 0; }
 .sugg-reason { margin: 0; }
+
+/* Today: Morning view (run log, overnight, Long due rail) */
+.morning { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); gap: var(--space-6); margin-top: var(--space-4); align-items: start; }
+.morning-main { display: grid; gap: var(--space-6); }
+.mrun-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.mrun-head .btn { margin-top: 0; }
+.mrun-table { width: 100%; border-collapse: collapse; margin-top: var(--space-2); font-size: var(--text-sm); }
+.mrun-table th, .mrun-table td { padding: var(--space-2) var(--space-3); border-bottom: var(--hairline) solid var(--line); text-align: left; }
+.mrun-table thead th { color: var(--ink-faint); font-weight: 500; }
+.mrun-table .num { text-align: right; }
+.mrun-table tr[data-failed] th { color: var(--danger); }
+.movn ul { display: grid; gap: var(--space-1); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.movn li { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: var(--hairline) solid var(--line); }
+.movn-area { display: inline-flex; gap: var(--space-2); color: var(--ink); text-decoration: none; min-width: 14rem; }
+.movn-area:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
+.movn-n { min-width: 2ch; text-align: right; }
+.ldue { position: sticky; top: var(--space-4); padding: var(--space-4); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
+.ldue ul { display: grid; gap: var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.ldue-item { display: grid; gap: var(--space-1); padding-bottom: var(--space-3); border-bottom: var(--hairline) solid var(--line); }
+.ldue-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.ldue-meta, .ldue-title { margin: 0; font-size: var(--text-sm); }
+.ldue-meta { color: var(--ink-faint); }
+.ldue-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ldue-acts .btn { margin-top: 0; }
+@media (max-width: 48rem) {
+  .morning { grid-template-columns: minmax(0, 1fr); }
+  .ldue { position: static; }
+  .movn-area { min-width: 0; }
+}

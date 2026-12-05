@@ -228,6 +228,8 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - 0040 (slice G) = `reply_suggestion`, `reply_suggestion_reason`, `reply_suggestion_state` (`confirmed` | `dismissed`), and `reject_reason` gains `rejected`. 0041 lets `hub_worker` read outreach rows and write only the suggestion columns on rows with a real reply.
 - Haiku runs on the laptop runner (`claude -p --model haiku`, each `pnpm runner tick`, 5 replies at most), not in the hub: the site has no Anthropic API key. A failed or unsure read (confidence < 0.6) is stored as "replied", so each reply is read once.
 - Suggestions show with Confirm / Dismiss in the Pipeline row and in the opened Cold email row. Confirm on a reply not tied to a role only marks it confirmed.
+- Slice H: migration 0042 (not 0035) adds `loops.snoozed_until`, `projects.idea_snoozed_until` and `project_entries.done_at`. A project "idea" is a note never ticketed, 7 days old; an "issue" is a ticketed note whose GitHub issue is still open 14 days later (GitHub issues carry no date in `projects.issues`). A loop is long due past its reminder day or after 7 days untouched. Snooze on an idea or issue snoozes that project's notes for a day; Done marks the note done.
+- A portal counts as failed when its note says fail / error / timeout / captcha / login, or it saw 0 with a note. "New" in the run log is `shortlisted`; drop reasons come from the gaps blocked, no date, no years, not a fit.
 
 ## Progress
 
@@ -238,5 +240,5 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - [x] **E. Pipeline**: people picker (max 3), founder-only teardown, Add person, step row, status machine.
 - [x] **F. Sent detection + History**: Gmail sent matching, import since 1 Sep with personal-mail filter, History tab and filters.
 - [x] **G. Haiku reply suggestions**: classify, Confirm / Dismiss.
-- [ ] **H. Today morning view**: run log, overnight links, Long due rail.
+- [x] **H. Today morning view**: run log, overnight links, Long due rail.
 - [ ] **I. Command center**: Controls with keycaps, How it works accordion with one image per page.
