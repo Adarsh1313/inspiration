@@ -207,12 +207,14 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - With no bucket picked, the table shows every live email (Nudge now, replied, not opened, waiting, quiet in that order). Archived only shows under its tab. General hides archived rows.
 - Mobile: rows turn into cards; the actions sit in the opened row (not a separate menu), since the row already opens on tap.
 - The sync's reply check lives in `docs/routines/action-sync.md` step 3b and runs every night, not only when work is queued. `GET /api/agent/outreach?check=replies` lists the threads.
+- Slice C: the hub renders the nudge text (`renderNudge`) when you click Draft nudge and puts it in the run payload as `body`; the sync saves it as-is. `/nudged` takes `{ step }` (old syncs without a step get the next unrecorded one). Generic mailboxes (hr@, jobs@ …) get "Hi there".
+- Slice C: when neither a role nor a subject is known, nudge 1 reads "Just a follow-up on my note from {day}. Would love to connect if it's of interest."
 
 ## Progress
 
 - [x] **A. Funnel bug fix**: `cumulativeFunnel` + tests, 4-step funnel with 7D / 15D / 30D / All, replaces the 8 bands on `/jobs`.
 - [x] **B. Real replies + Cold email buckets**: migration 0035 (reply and nudge columns, `outreach_started_at`), `reply` agent route and Gmail thread check, `bucketOutreach`, Jobs | General page, mobile layout; removes `urgencyColumns`.
-- [ ] **C. Nudge rules**: business-days helper, `nudgeDue`, `renderNudge` templates, Draft nudge with max 2, Gone quiet.
+- [x] **C. Nudge rules**: business-days helper, `nudgeDue`, `renderNudge` templates, Draft nudge with max 2, Gone quiet.
 - [ ] **D. Jobs New tab**: tabs shell, logos, From today's run / Still deciding / Skipped, Start outreach triggers drafting, redirects from `/jobs/review` and `/jobs/stage/*`.
 - [ ] **E. Pipeline**: people picker (max 3), founder-only teardown, Add person, step row, status machine.
 - [ ] **F. Sent detection + History**: Gmail sent matching, import since 1 Sep with personal-mail filter, History tab and filters.

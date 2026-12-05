@@ -21,7 +21,7 @@ For each run in `runs`, oldest first:
 1. Mark it running: `POST $HUB_URL/api/agent/runs/<id>` with `{"status":"running"}`.
 2. Do it:
    - **draft-all** (leftovers the laptop didn't get to): for each role in stage Ready to draft, research the contact (product hook, 2–3 resume points matched to the JD, one question), then write the email with the founder or HR outreach style and save it as a Gmail draft to the contact. Record each one: `POST $HUB_URL/api/agent/drafts` with `{"job_id","contact_id","subject","body","gmail_draft_id","gmail_url","model"}`.
-   - **nudge** (payload has `outreach_id`, `recipient`, `subject`, `thread_id`): write a short, polite follow-up as a Gmail draft **in the same thread** (reply to the original). Then `POST $HUB_URL/api/agent/outreach/<outreach_id>/nudged`.
+   - **nudge** (payload has `outreach_id`, `step` (1 or 2), `recipient`, `subject`, `thread_id`, `body`): save `body` **exactly as given** as a Gmail draft that replies on the original thread (same thread, `Re:` subject, to `recipient`). Don't rewrite it. Never send. Then `POST $HUB_URL/api/agent/outreach/<outreach_id>/nudged` with `{"step": <step>}`.
    - **find-jobs / find-people / run-all / send-now**: these need the laptop's signed-in Chrome. Leave them: `POST …/runs/<id>` with `{"status":"skipped","log":"Needs the laptop; left for the local runner."}` only if the run is older than 24 hours, otherwise don't touch it.
 3. Mark it `done` (or `failed` with a one-line `log`).
 
