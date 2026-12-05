@@ -1,6 +1,6 @@
 # Spec: Jobs fetchers (deterministic, free)
 
-Status: in progress
+Status: done
 Source: docs/research/jobs-pipeline-sources.md (tested endpoints, per-source table, experiment plan), the user's decisions. Feeds the To review page in docs/specs/jobs-redesign.md.
 
 ## Problem Statement
@@ -52,5 +52,5 @@ Code fetches, dedupes and applies rules. The LLM (Haiku) only reads survivors' J
 
 - [x] **A. ATS + YC fetchers, rules, dedupe** (pure, fixtures, tests) and the `source_runs` + `fetch-jobs` migration.
 - [x] **B. Orchestrator + runner kind** (writes roles, unchecked links, source runs; Haiku experience fallback; `pnpm jobs:fetch`).
-- [ ] **C. Trials**: JobSpy script, Cutshort parser, manual-capture note.
+- [x] **C. Trials**: JobSpy script, Cutshort parser, manual-capture note.
 - [x] **D. Drawer sources panel** (kept / seen per source from `source_runs`).

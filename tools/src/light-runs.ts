@@ -2,13 +2,14 @@
 import type pg from "pg";
 import { HANDLERS, LIGHT_KINDS, registerLight, type Light } from "./light-registry";
 import { fetchJobs } from "./jobs-fetch/run";
+import { trialSources } from "./jobs-fetch/trial-sources";
 import { summariseLoop, syncLoops } from "./loops";
 import "./projects-run";
 
 export { LIGHT_KINDS };
 
 registerLight("fetch-jobs", async (c, p) => {
-  const line = await fetchJobs(c, { runId: String(p._run_id ?? "") || null });
+  const line = await fetchJobs(c, { runId: String(p._run_id ?? "") || null, extra: trialSources });
   await c.query("insert into public.action_events (category, kind, title, detail, status) values ('runs', 'run', 'fetch-jobs finished', $1, 'done')", [line.slice(-300)]).catch(() => undefined);
   return line;
 });
