@@ -1276,3 +1276,24 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
   .ldue { position: static; }
   .movn-area { min-width: 0; }
 }
+
+/* Command center: Controls and How it works */
+.cc-cols { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: var(--space-6); margin-top: var(--space-7); align-items: start; }
+.ctl, .hiw { display: grid; gap: var(--space-3); }
+.ctl-block { display: grid; gap: var(--space-2); padding: var(--space-4); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
+.ctl-title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-medium); }
+.ctl-title a { color: var(--ink); text-decoration: none; }
+.ctl-title a:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
+.ctl-run { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ctl-run .btn { margin-top: 0; }
+.ctl-run .hint { margin: 0; }
+.ctl-keys { display: grid; gap: var(--space-1); margin: 0; font-size: var(--text-sm); }
+.ctl-keys div { display: flex; align-items: center; gap: var(--space-2); }
+.ctl-keys dt { display: inline-flex; gap: var(--space-1); }
+.ctl-keys dd { margin: 0; color: var(--ink-muted); }
+.hiw-item { background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
+.hiw-item summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); padding: var(--space-3) var(--space-4); cursor: pointer; font-weight: var(--weight-medium); }
+.hiw-item summary .hint { margin: 0; font-weight: normal; }
+.hiw-item summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-md); }
+.hiw-img { display: block; width: 100%; height: auto; padding: 0 var(--space-4) var(--space-4); }
+@media (max-width: 64rem) { .cc-cols { grid-template-columns: minmax(0, 1fr); } }

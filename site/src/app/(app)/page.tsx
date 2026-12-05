@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { Info } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { AREA_INFO } from "@/lib/command-info";
-import { readCommandCenter, urgency, type Area, type CommandCenter, type Step } from "@/lib/command-center";
+import { RunButton } from "@/components/command/run-button";
+import { readCommandCenter, type CommandCenter } from "@/lib/command-center";
+import { CONTROL_AREAS, CONTROL_KINDS, lastRuns } from "@/lib/controls";
+import { formatDate } from "@/lib/format";
+import HOW from "@/lib/how-it-works.json";
+import { controlKeys } from "@/lib/shortcuts";
 import { serverClient } from "@/lib/supabase";
 import { readWeek } from "@/lib/week";
 import { WeekStrip } from "@/components/command/week-strip";
@@ -10,7 +13,11 @@ import { WeekStrip } from "@/components/command/week-strip";
 export default async function CommandCenterPage() {
   const now = new Date();
   const db = await serverClient();
-  const [cc, week] = await Promise.all([readCommandCenter(db, now).catch(() => null), readWeek(db, now).catch(() => null)]);
+  const [cc, week, runs] = await Promise.all([
+    readCommandCenter(db, now).catch(() => null),
+    readWeek(db, now).catch(() => null),
+    db.from("run_requests").select("kind,status,created_at,finished_at").in("kind", Object.keys(CONTROL_KINDS)).order("created_at", { ascending: false }).limit(200),
+  ]);
   if (!cc) return (<><PageHeader title="Command center" lede="What needs you, and what is running on its own." /><p className="error" role="alert">Could not load. Refresh in a moment.</p></>);
   return (
     <>
@@ -18,7 +25,10 @@ export default async function CommandCenterPage() {
       <Scoreboard cc={cc} />
       {week && <WeekStrip days={week} />}
       <Health cc={cc} />
-      <div className="cc-areas">{cc.areas.map((a) => <AreaRow key={a.id} area={a} />)}</div>
+      <div className="cc-cols">
+        <Controls last={lastRuns(runs.data ?? [])} />
+        <HowItWorks />
+      </div>
     </>
   );
 }
@@ -48,46 +58,48 @@ function Health({ cc }: { cc: CommandCenter }) {
   );
 }
 
-function AreaRow({ area }: { area: Area }) {
-  const info = AREA_INFO[area.id];
+function Controls({ last }: { last: Record<string, { at: string; status: string }> }) {
+  const when = (k: string) => {
+    const r = last[k];
+    if (!r) return "Never run";
+    return r.status === "queued" || r.status === "running" ? `${r.status === "queued" ? "Queued" : "Running"} since ${formatDate(r.at)}` : `${r.status === "failed" ? "Failed" : "Last run"} ${formatDate(r.at)}`;
+  };
   return (
-    <section className="cc-area" aria-labelledby={`cc-${area.id}`}>
-      <div className="cc-area-head">
-        <h2 id={`cc-${area.id}`} className="cc-area-title"><Link href={area.href}>{area.label}</Link></h2>
-        {info && (
-          <details className="cc-info">
-            <summary aria-label={`About ${area.label}`}><Info size={14} strokeWidth={1.5} /></summary>
-            <div className="cc-info-body">
-              <p>{info.purpose}</p>
-              <p className="cc-info-h">Use it to</p>
-              <ul>{info.uses.map((u) => <li key={u}>{u}</li>)}</ul>
-              <p className="cc-info-h">On its own</p>
-              <ul>{info.auto.map((u) => <li key={u}>{u}</li>)}</ul>
-            </div>
-          </details>
-        )}
-      </div>
-      <ol className="cc-steps">{area.steps.map((s) => <StepView key={s.id} step={s} />)}</ol>
+    <section className="ctl" aria-labelledby="ctl-h">
+      <h2 id="ctl-h" className="dpicks-label">Controls</h2>
+      {CONTROL_AREAS.map((a) => (
+        <div key={a.area} className="ctl-block">
+          <h3 className="ctl-title"><Link href={a.href}>{a.label}</Link></h3>
+          {a.runs.map((k) => <RunButton key={k} kind={k} label={CONTROL_KINDS[k].label} last={when(k)} />)}
+          <dl className="ctl-keys">
+            {controlKeys(a.area).map((s) => (
+              <div key={s.does}>
+                <dt>{s.keys.map((k) => <kbd key={k} className="key">{k}</kbd>)}</dt>
+                <dd>{s.does}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
     </section>
   );
 }
 
-function StepView({ step }: { step: Step }) {
-  const active = step.count > 0;
-  const u = urgency(step.ageDays);
+type How = { page: string; label: string; purpose: string; you: string[]; hub: string[]; side: string[]; remember: string[] };
+const altFor = (h: How) =>
+  `${h.label}. ${h.purpose} You: ${h.you.join(", then ")}. Hub: ${h.hub.join(", then ")}. Side paths: ${h.side.join("; ")}. Remember: ${h.remember.join("; ")}.`;
+
+function HowItWorks() {
   return (
-    <li className="cc-step" data-kind={step.kind} data-active={active} data-urgency={u}>
-      <span className="cc-step-kind">{step.kind === "you" ? "You" : "Auto"}</span>
-      <span className="cc-step-label">{step.label}</span>
-      {active && step.kind === "you" && <span className="cc-step-count">{step.count}</span>}
-      {active && step.cta && step.kind === "you" ? (
-        <Link className="cc-cta" href={step.cta.href}>
-          {step.cta.label}
-          {step.ageDays !== null && step.ageDays > 0 && <span className="cc-age"> · {step.ageDays} d</span>}
-        </Link>
-      ) : step.note ? (
-        <span className="cc-step-note">{step.note}</span>
-      ) : null}
-    </li>
+    <section className="hiw" aria-labelledby="hiw-h">
+      <h2 id="hiw-h" className="dpicks-label">How it works</h2>
+      {(HOW as How[]).map((h, i) => (
+        <details key={h.page} name="how-it-works" className="hiw-item" open={i === 0}>
+          <summary><span>{h.label}</span><span className="hint">{h.purpose}</span></summary>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/how-it-works/${h.page}.svg`} alt={altFor(h)} loading="lazy" className="hiw-img" />
+        </details>
+      ))}
+    </section>
   );
 }

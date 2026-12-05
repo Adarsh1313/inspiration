@@ -1,0 +1,66 @@
+[
+  {
+    "page": "today", "label": "Today", "href": "/today",
+    "purpose": "See what ran overnight and what is long due, in one place.",
+    "you": ["Open Today (Morning)", "Review N new jobs", "Done or snooze long-due items"],
+    "hub": ["Portals run overnight", "Count each area, last 24 h", "List long due, oldest first"],
+    "side": ["Portal failed: shows Failed with its note", "Snooze: back tomorrow", "Brief builds at 7:15"],
+    "remember": ["Window is the last 24 hours", "Loop long due: 7 days untouched or past its reminder", "Idea 7 days, open issue 14 days"]
+  },
+  {
+    "page": "jobs", "label": "Jobs", "href": "/jobs",
+    "purpose": "Find roles that fit, then reach the people behind them.",
+    "you": ["New tab: Start outreach (Y) or Skip (N)", "Send the drafts from Gmail", "Confirm or dismiss a reply suggestion"],
+    "hub": ["Find jobs on the portals", "Find up to 3 people: founder, hiring manager, one close to the role", "Founder only: write a teardown", "Save Gmail drafts right away", "Track sent and replies"],
+    "side": ["No one found: Add person by hand", "Skip: undo from Skipped", "Undecided 7 days: Skip stale"],
+    "remember": ["Nothing sends itself", "Teardown goes to founders only", "Haiku only suggests; Confirm moves the role"]
+  },
+  {
+    "page": "cold-email", "label": "Cold email", "href": "/jobs/cold-email",
+    "purpose": "Track every email you sent and who needs a nudge.",
+    "you": ["Send from Gmail", "Draft nudge 1, then nudge 2", "Open the thread in Gmail"],
+    "hub": ["Match sent mail to roles", "Nudge 1 due at 3 business days", "Nudge 2 due at 9 business days", "Gone quiet: 10 business days since last touch", "Real reply moves it to Replied"],
+    "side": ["Bounced: own bucket", "A tracker flag is not a reply", "Archive to stop tracking"],
+    "remember": ["Business days are Mon to Fri, IST", "Max 2 nudges", "Nudges are Gmail drafts; nothing sends itself"]
+  },
+  {
+    "page": "projects", "label": "Projects", "href": "/projects",
+    "purpose": "Daily notes per project, and the way to hand work to Claude.",
+    "you": ["Write today's note", "Send a note to Claude", "Approve the issue it drafts"],
+    "hub": ["Sync GitHub issues every 15 min", "Agent opens PRs from approved issues at 12 am", "Flag stale notes on Today"],
+    "side": ["Note never ticketed, 7 days: long due", "Issue still open, 14 days: long due", "Snooze a project's notes 1 day"],
+    "remember": ["Issues live on GitHub", "Nothing merges itself"]
+  },
+  {
+    "page": "loops", "label": "Loops", "href": "/loops",
+    "purpose": "Open threads from Claude sessions, so nothing is left half done.",
+    "you": ["Finish a Claude session", "Review or decide what is left", "Close the loop"],
+    "hub": ["Read session transcripts", "Write what is done and what is left", "Remind on the day you set"],
+    "side": ["Untouched 7 days: long due on Today", "Snooze 1 day", "Closed loops stay a week"],
+    "remember": ["Sync loops reads the laptop's sessions", "Closing is yours"]
+  },
+  {
+    "page": "design", "label": "Design", "href": "/design",
+    "purpose": "Your library of design references.",
+    "you": ["Add a reference", "Browse and filter", "Fix health issues"],
+    "hub": ["Capture poster and clip", "Fill in summary, tags and mood", "Mirror to design-library/"],
+    "side": ["Capture failed: shows in health", "Clips play on hover only"],
+    "remember": ["Supabase is the source of truth", "The mirror is generated; never hand-edit INDEX.md"]
+  },
+  {
+    "page": "watch", "label": "Watch", "href": "/watch",
+    "purpose": "Videos and pages saved with notes.",
+    "you": ["Save from the extension", "Alt+N: note at this moment", "Enter to save"],
+    "hub": ["Capture the thumbnail", "Keep the note at its timestamp", "Show it on Watch"],
+    "side": ["Esc: discard the note"],
+    "remember": ["Notes stay private"]
+  },
+  {
+    "page": "thoughts", "label": "Thoughts", "href": "/thoughts",
+    "purpose": "A wall of sticky notes.",
+    "you": ["N: new note", "Drag notes into groups", "Send a group to Claude"],
+    "hub": ["Save the wall", "Cluster on request", "Notepad syncs between devices"],
+    "side": ["Del: delete the selection", "Shift+1: fit all notes"],
+    "remember": ["Nothing leaves the hub unless you send it"]
+  }
+]

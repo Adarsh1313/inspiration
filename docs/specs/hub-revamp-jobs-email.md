@@ -230,6 +230,8 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - Suggestions show with Confirm / Dismiss in the Pipeline row and in the opened Cold email row. Confirm on a reply not tied to a role only marks it confirmed.
 - Slice H: migration 0042 (not 0035) adds `loops.snoozed_until`, `projects.idea_snoozed_until` and `project_entries.done_at`. A project "idea" is a note never ticketed, 7 days old; an "issue" is a ticketed note whose GitHub issue is still open 14 days later (GitHub issues carry no date in `projects.issues`). A loop is long due past its reminder day or after 7 days untouched. Snooze on an idea or issue snoozes that project's notes for a day; Done marks the note done.
 - A portal counts as failed when its note says fail / error / timeout / captcha / login, or it saw 0 with a note. "New" in the run log is `shortlisted`; drop reasons come from the gaps blocked, no date, no years, not a fit.
+- Slice I: Scoreboard, week strip and Health stay; only the area rows and `AREA_INFO` popovers are replaced. Run buttons: Jobs (Fetch jobs now, Draft all ready), Cold email (Sync tracking, Re-import Gmail), Projects (Sync issues), Loops (Sync loops); Design, Watch and Thoughts have shortcuts only. G then a letter navigates (C, T, J, E, P, L, D, W, H) and shows in the `?` sheet.
+- The How it works diagrams are generated from `site/src/lib/how-it-works.json` by `node site/scripts/how-it-works.mjs`; the same JSON is the alt text. An `<img>` cannot read CSS variables, so the SVGs carry the oklch values of the tokens (light and dark via `prefers-color-scheme`). The accordion is single-open through `<details name>`.
 
 ## Progress
 
@@ -241,4 +243,4 @@ All new components use tokens from `design/tokens.css` only (no raw hex or px). 
 - [x] **F. Sent detection + History**: Gmail sent matching, import since 1 Sep with personal-mail filter, History tab and filters.
 - [x] **G. Haiku reply suggestions**: classify, Confirm / Dismiss.
 - [x] **H. Today morning view**: run log, overnight links, Long due rail.
-- [ ] **I. Command center**: Controls with keycaps, How it works accordion with one image per page.
+- [x] **I. Command center**: Controls with keycaps, How it works accordion with one image per page.
