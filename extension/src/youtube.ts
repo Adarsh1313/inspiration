@@ -1,7 +1,7 @@
 // YouTube watch pages: a note button on the player and Alt+N open a box over the video (fullscreen too).
 // It pauses, pre-fills the current time, and Enter appends the line to this video's Watch notes, then resumes.
 import { formatTime } from "./timecode";
-import { shouldNudge, type NudgeState } from "./nudge";
+import { NUDGE_SHOW_MS, shouldNudge, type NudgeState } from "./nudge";
 import type { ApiResult, Item, PageMeta } from "./types";
 
 const BOX_ID = "hubx-box";
@@ -91,7 +91,7 @@ function showNudge() {
   el.id = NUDGE_ID;
   el.className = "hubx-nudge";
   el.setAttribute("role", "status");
-  el.innerHTML = `<span>Worth keeping? Note this moment with <kbd>Alt</kbd>+<kbd>N</kbd></span>
+  el.innerHTML = `<span>Worth keeping? <kbd>Alt</kbd>+<kbd>N</kbd> to note · <kbd>Alt</kbd>+<kbd>X</kbd> to hide</span>
     <button type="button" class="hubx-nudge-go">Take a note</button>
     <button type="button" class="hubx-nudge-off">Not this video</button>`;
   el.addEventListener("click", (e) => e.stopPropagation()); // a click here must not toggle play
@@ -101,7 +101,7 @@ function showNudge() {
   });
   el.querySelector(".hubx-nudge-off")!.addEventListener("click", () => dismissNudge(true));
   h.appendChild(el);
-  setTimeout(() => el.remove(), 9000);
+  setTimeout(() => el.remove(), NUDGE_SHOW_MS);
 }
 
 // Count real playback (small forward steps), not seeks or page time.
@@ -192,9 +192,16 @@ function addButton() {
 window.addEventListener(
   "keydown",
   (e) => {
-    if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== "KeyN") return;
+    if (!e.altKey || e.ctrlKey || e.metaKey || (e.code !== "KeyN" && e.code !== "KeyX")) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.isContentEditable || ((t.tagName === "INPUT" || t.tagName === "TEXTAREA") && t.id !== "hubx-input"))) return;
+    // Alt+X hides the nudge for this video; it does nothing when no nudge is up.
+    if (e.code === "KeyX") {
+      if (!document.getElementById(NUDGE_ID)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      return dismissNudge(true);
+    }
     e.preventDefault();
     e.stopPropagation();
     // Alt+N toggles: in fullscreen Chrome keeps Esc for itself, so this is the reliable way to cancel there.
