@@ -1,26 +1,35 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CumFunnel, TodayList } from "@/components/jobs/funnel-view";
+import { CumFunnel } from "@/components/jobs/funnel-view";
 import { LinkPaste } from "@/components/jobs/link-paste";
+import { logoDomain } from "@/components/jobs/logo";
+import { NewBoard } from "@/components/jobs/new-board";
+import { Pipeline } from "@/components/jobs/pipeline";
 import { SettingsDrawer } from "@/components/jobs/settings-drawer";
 import { PageHeader } from "@/components/page-header";
-import { cumulativeFunnel, foundLine, parseWindow, todayTasks } from "@/lib/jobs/funnel";
-import { readCumulative, readHome } from "@/lib/jobs/store";
+import { resolveExperience } from "@/lib/jobs/experience";
+import { cumulativeFunnel, parseWindow } from "@/lib/jobs/funnel";
+import { newTabSections, staleUndecided } from "@/lib/jobs/new-tab";
+import { ROLE_COLUMNS, readCumulative, readHome, readPipeline, readUnchecked, type Role } from "@/lib/jobs/store";
 import { serverClient } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Jobs" };
 export const dynamic = "force-dynamic";
 
-/** Old links used ?tab=…; send them to the page that replaced each tab. */
-const OLD_TABS: Record<string, string> = { inbox: "/jobs/review", pipeline: "/jobs/stage/shortlisted", companies: "/jobs/companies", saved: "/jobs/saved", runs: "/jobs?settings=1" };
+const TABS = [["new", "New"], ["pipeline", "Pipeline"], ["history", "History"]] as const;
+type Tab = (typeof TABS)[number][0];
+/** Old ?tab= values from earlier layouts. */
+const OLD_TABS: Record<string, string> = { inbox: "/jobs?tab=new", companies: "/jobs/companies", saved: "/jobs/saved", runs: "/jobs?settings=1" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   if (typeof sp.tab === "string" && OLD_TABS[sp.tab]) redirect(OLD_TABS[sp.tab]);
   if (sp.status) redirect("/jobs/saved");
+  const tab: Tab = TABS.some(([t]) => t === sp.tab) ? (sp.tab as Tab) : "new";
+  const window = parseWindow(sp.window);
   const supabase = await serverClient();
   const now = new Date();
-  const window = parseWindow(sp.window);
   const [home, cum, resumeRow] = await Promise.all([
     readHome(supabase, now).catch(() => null),
     readCumulative(supabase).catch(() => null),
@@ -28,15 +37,55 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   ]);
   const resume = (resumeRow.data?.value as { name: string; uploaded_at: string } | undefined) ?? null;
   const last = home?.lastRunAt ? new Date(home.lastRunAt).toLocaleString("en-IN", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "never";
+  const q = (t: Tab) => `/jobs?tab=${t}${sp.window ? `&window=${sp.window}` : ""}`;
+
   return (
     <>
       <div className="watch-head">
-        <PageHeader title="Jobs" lede={home ? `${foundLine(home.funnel)} · last run ${last}` : "Could not load the pipeline."} />
+        <PageHeader title="Jobs" lede={`Last run ${last}. Start outreach is the only yes; people, teardown and drafts follow on their own.`} />
         <SettingsDrawer page="jobs" resume={resume} runs={home?.runs ?? []} sources={home?.sources ?? []} openOnLoad={sp.settings === "1"} />
       </div>
-      {cum && <CumFunnel steps={cumulativeFunnel(cum, window, now)} window={window} />}
-      {home && <TodayList tasks={todayTasks(home.funnel)} />}
+      <div className="jshell-head">
+        <nav className="seg" aria-label="Jobs tabs">
+          {TABS.map(([t, label]) => (
+            <Link key={t} href={q(t)} scroll={false} className="seg-btn" aria-current={tab === t ? "page" : undefined}>{label}</Link>
+          ))}
+        </nav>
+        {cum && <CumFunnel steps={cumulativeFunnel(cum, window, now)} window={window} tab={tab} />}
+      </div>
+      {tab === "new" && <NewTab showSenior={sp.senior === "1"} now={now} />}
+      {tab === "pipeline" && <PipelineTab />}
+      {tab === "history" && <div className="placeholder">History of every cold email since 1 Sep arrives with the Gmail import.</div>}
       <LinkPaste />
     </>
   );
+}
+
+async function NewTab({ showSenior, now }: { showSenior: boolean; now: Date }) {
+  const supabase = await serverClient();
+  const skippedSince = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const [undecided, skipped, links, companies] = await Promise.all([
+    supabase.from("job_postings").select(ROLE_COLUMNS).eq("triage", "new").order("found_at", { ascending: false }).limit(500),
+    supabase.from("job_postings").select(ROLE_COLUMNS).eq("triage", "no").gte("skipped_at", skippedSince).order("skipped_at", { ascending: false }).limit(200),
+    readUnchecked(supabase).catch(() => []),
+    supabase.from("companies").select("id,domain,site"),
+  ]);
+  if (undecided.error) return <p className="error" role="alert">Could not load roles: {undecided.error.message}</p>;
+  const roles = [...((undecided.data ?? []) as Role[]).map(withExperience), ...((skipped.data ?? []) as Role[])].map((r) => ({ ...r, skipped_at: r.skipped_at ?? null }));
+  const domains = Object.fromEntries((companies.data ?? []).flatMap((c) => { const d = logoDomain(c as { domain: string | null; site: string | null }); return d ? [[c.id as string, d]] : []; }));
+  return <NewBoard sections={newTabSections(roles, now, { senior: showSenior })} links={links} domains={domains} now={now.toISOString()} staleCount={staleUndecided(roles, now).length} showSenior={showSenior} />;
+}
+
+async function PipelineTab() {
+  const data = await readPipeline(await serverClient()).catch(() => null);
+  if (!data) return <p className="error" role="alert">Could not load the pipeline.</p>;
+  const roles = data.roles.filter((r) => r.triage === "yes" && r.stage !== "closed");
+  return roles.length === 0 ? <div className="placeholder">Nothing in the pipeline. Start outreach on a role in New.</div> : <Pipeline roles={roles} contacts={data.contacts} drafts={data.drafts} />;
+}
+
+/** Roles saved before experience was resolved get it worked out on read (nothing is written). */
+function withExperience(r: Role): Role {
+  if (r.exp_bucket) return r;
+  const e = resolveExperience({ title: r.role, boardField: r.years_asked, jd: r.jd_text });
+  return { ...r, years_min: e.min, years_max: e.max, exp_evidence: e.evidence, exp_source: e.source, exp_bucket: e.bucket };
 }

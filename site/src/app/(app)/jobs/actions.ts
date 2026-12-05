@@ -35,27 +35,50 @@ const FAILED: JobActionResult = { ok: false, error: "That did not save. Try agai
 export const REJECT_REASONS = ["too-senior", "wrong-domain", "other"] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number];
 
+/** Start outreach (the only yes) or skip with a reason. Start outreach queues people → teardown → drafts at once. */
 export async function triageRole(id: string, decision: "yes" | "no", reason?: RejectReason): Promise<JobActionResult> {
   const supabase = await serverClient();
-  const patch = decision === "no" ? { triage: decision, reject_reason: reason && REJECT_REASONS.includes(reason) ? reason : null } : { triage: decision };
+  const now = new Date().toISOString();
+  const patch =
+    decision === "no"
+      ? { triage: decision, skipped_at: now, reject_reason: reason && REJECT_REASONS.includes(reason) ? reason : null }
+      : { triage: decision, outreach_started_at: now, skipped_at: null };
   const { data, error } = await supabase.from("job_postings").update(patch).eq("id", id).select("company,role").single();
   if (error) return FAILED;
-  await logAction(supabase, { category: "jobs", kind: "triage", title: `${decision === "yes" ? "Approved" : "Discarded"}: ${data?.company} · ${data?.role}`, url: "/jobs", ref_id: id });
+  await logAction(supabase, { category: "jobs", kind: "triage", title: `${decision === "yes" ? "Outreach started" : "Skipped"}: ${data?.company} · ${data?.role}`, url: "/jobs?tab=new", ref_id: id });
   if (decision === "yes") await queueAfterYes(supabase);
   revalidatePath("/jobs");
   return { ok: true };
 }
 
+/** Undo a skip: back to undecided. */
+export async function undoSkip(id: string): Promise<JobActionResult> {
+  const { error } = await (await serverClient()).from("job_postings").update({ triage: "new", skipped_at: null, reject_reason: null }).eq("id", id).eq("triage", "no");
+  if (error) return FAILED;
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
+/** "Skip all 7+ days old": every undecided role found a week or more ago. */
+export async function skipStale(): Promise<JobActionResult> {
+  const supabase = await serverClient();
+  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await supabase.from("job_postings").update({ triage: "no", skipped_at: new Date().toISOString(), reject_reason: "other" }).eq("triage", "new").lte("found_at", cutoff).select("id");
+  if (error) return FAILED;
+  await logAction(supabase, { category: "jobs", kind: "triage", title: `Skipped ${data?.length ?? 0} roles left undecided for 7+ days`, url: "/jobs?tab=new" });
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
 /**
- * A Yes starts people + drafts on its own, but waits 10 minutes so several Yeses share one run (R2).
- * A run still waiting out its delay absorbs the new Yes; a run already working does not, so a new one is queued.
+ * Start outreach runs people + teardown + drafts with no further click. A run already queued absorbs the new start;
+ * one already working does not, so a new one is queued. No delay: drafting starts on the runner's next tick.
  */
-const AFTER_YES_DELAY_MS = 10 * 60 * 1000;
 async function queueAfterYes(supabase: Awaited<ReturnType<typeof serverClient>>) {
   const { data: waiting } = await supabase.from("run_requests").select("id").eq("kind", "after-yes").eq("status", "queued").limit(1);
   if (waiting?.length) return;
-  const { error } = await supabase.from("run_requests").insert({ kind: "after-yes", trigger: "auto", not_before: new Date(Date.now() + AFTER_YES_DELAY_MS).toISOString() });
-  if (!error) await logAction(supabase, { category: "runs", kind: "after-yes", title: "People + drafts queued (starts in 10 min)", status: "queued", url: "/jobs?tab=runs" });
+  const { error } = await supabase.from("run_requests").insert({ kind: "after-yes", trigger: "auto" });
+  if (!error) await logAction(supabase, { category: "runs", kind: "after-yes", title: "People, teardown and drafts queued", status: "queued", url: "/jobs?tab=pipeline" });
 }
 
 export async function setStage(id: string, stage: string): Promise<JobActionResult> {
@@ -197,9 +220,9 @@ export async function addRoleByLink(input: string): Promise<{ ok: true; message:
   }
   const exp = resolveExperience({ title: job.role, boardField: job.years_text, jd: job.jd_text });
   const r = await addFoundRole(supabase, { company: job.company, role: job.role, url: url.href, source: sourceOfUrl(url.href), fit: "medium", fit_note: "Added by me", jd_text: job.jd_text ?? undefined }, { exp, added_by_me: true, posted_on: job.posted_on });
-  await logAction(supabase, { category: "jobs", kind: "save", title: `Added role: ${job.company} · ${job.role}`, url: "/jobs/review", ref_id: r.id });
+  await logAction(supabase, { category: "jobs", kind: "save", title: `Added role: ${job.company} · ${job.role}`, url: "/jobs?tab=new", ref_id: r.id });
   revalidatePath("/jobs");
-  return { ok: true, message: r.created ? `Added ${job.role} at ${job.company} to To review.` : "That role is already in the hub." };
+  return { ok: true, message: r.created ? `Added ${job.role} at ${job.company} to New.` : "That role is already in the hub." };
 }
 
 /** Y pulls an unchecked link in as a shortlisted role; N dismisses it with a reason. */
@@ -213,7 +236,7 @@ export async function triageLink(id: string, decision: "yes" | "no", reason?: Re
   } else {
     const r = await addFoundRole(supabase, { company: link.company || new URL(link.url).hostname.replace(/^www\./, ""), role: link.title || "Role", url: link.url, source: link.source, fit: "medium", fit_note: "Pulled in from an unchecked link" }, { triage: "yes", added_by_me: true });
     await supabase.from("unchecked_links").update({ status: "pulled" }).eq("id", id);
-    await supabase.from("job_postings").update({ triage: "yes" }).eq("id", r.id);
+    await supabase.from("job_postings").update({ triage: "yes", outreach_started_at: new Date().toISOString() }).eq("id", r.id);
     await queueAfterYes(supabase);
   }
   revalidatePath("/jobs");

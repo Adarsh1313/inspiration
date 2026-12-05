@@ -27,12 +27,14 @@ export type Role = {
   reject_reason: string | null;
   added_by_me: boolean;
   posted_on: string | null;
+  outreach_started_at?: string | null;
+  skipped_at?: string | null;
 };
 export type UncheckedLink = { id: string; url: string; title: string; company: string | null; source: string; reason: string; status: "new" | "pulled" | "dismissed"; seen_at: string };
 export type Draft = { id: string; job_id: string | null; contact_id: string | null; subject: string; status: string; gmail_url: string | null; created_at: string };
 export type Run = { id: string; kind: string; status: string; trigger: string; log: string; created_at: string; started_at: string | null; finished_at: string | null; result: unknown };
 
-export const ROLE_COLUMNS = "id,company_id,company,role,source_url,source,fit,fit_note,jd_text,years_asked,triage,stage,found_at,years_min,years_max,exp_evidence,exp_source,exp_bucket,reject_reason,added_by_me,posted_on";
+export const ROLE_COLUMNS = "id,company_id,company,role,source_url,source,fit,fit_note,jd_text,years_asked,triage,stage,found_at,years_min,years_max,exp_evidence,exp_source,exp_bucket,reject_reason,added_by_me,posted_on,outreach_started_at,skipped_at";
 
 /** Find or create a company by its key, adding the source. */
 export async function upsertCompany(db: SupabaseClient, name: string, source: string, yc = false, info: { about?: string | null; site?: string | null } = {}): Promise<string> {
@@ -118,34 +120,13 @@ export async function readUnchecked(db: SupabaseClient, status: "new" | "pulled"
   return (data ?? []) as UncheckedLink[];
 }
 
-/** What the Jobs home needs: light role rows, outreach rows, the unchecked count and the last runs. */
-export async function readHome(db: SupabaseClient, now: Date) {
-  const [roles, mail, unchecked, runs, srcRuns] = await Promise.all([
-    db.from("job_postings").select("company,triage,stage,exp_bucket,found_at").neq("triage", "no").order("found_at", { ascending: false }).limit(1000),
-    db.from("outreach_emails").select("job_id,recipient_name,recipient,company,replied,bounced,sent_at,archived_at,first_open_at,last_activity_at,opens,nudge_status,reply_at,nudge1_at,nudge2_at").order("sent_at", { ascending: false }).limit(500),
-    db.from("unchecked_links").select("id", { count: "exact", head: true }).eq("status", "new"),
+/** What the Jobs header needs: the last runs and the latest per-source fetch numbers. */
+export async function readHome(db: SupabaseClient, _now: Date) {
+  const [runs, srcRuns] = await Promise.all([
     db.from("run_requests").select("id,kind,status,trigger,log,created_at,started_at,finished_at,result").order("created_at", { ascending: false }).limit(5),
     db.from("source_runs").select("source,seen,opened,blocked,has_date,has_experience,passed,shortlisted,note,created_at").order("created_at", { ascending: false }).limit(60),
   ]);
-  const { nudgeDue } = await import("../outreach");
-  const funnel: import("./funnel").FunnelInput = {
-    roles: (roles.data ?? []) as import("./funnel").FunnelRole[],
-    mail: ((mail.data ?? []) as (import("../outreach").Outreach & { archived_at: string | null })[]).map((m) => ({
-      job_id: m.job_id,
-      recipient_name: m.recipient_name,
-      recipient: m.recipient,
-      company: m.company,
-      replied: !!m.reply_at,
-      bounced: m.bounced,
-      sent_at: m.sent_at,
-      archived_at: m.archived_at,
-      opens: m.opens,
-      due: nudgeDue(m, now) > 0,
-    })),
-    uncheckedNew: unchecked.count ?? 0,
-    now,
-  };
-  return { funnel, sources: ((await import("./sources")).latestPerSource((srcRuns.data ?? []) as import("./sources").SourceRun[])), runs: (runs.data ?? []) as Run[], lastRunAt: (runs.data?.[0]?.created_at as string | undefined) ?? null };
+  return { sources: (await import("./sources")).latestPerSource((srcRuns.data ?? []) as import("./sources").SourceRun[]), runs: (runs.data ?? []) as Run[], lastRunAt: (runs.data?.[0]?.created_at as string | undefined) ?? null };
 }
 
 /** One job set for the cumulative funnel: every found job (skipped ones too) with its earliest send and real reply. */
