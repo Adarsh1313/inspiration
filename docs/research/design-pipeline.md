@@ -111,8 +111,8 @@ Each item runs in a new session inside that project's repo. Tick here when done.
 - [x] **FamilyAtlas**: put a headline and one real product screen in the first viewport (keep the suitcase as the signature element below it). Run `/unslop` on the landing page. Then run `checklist-design`.
 - [x] **LocalFlow**: build a landing page from the existing `design/` that shows dictation working. Use `/design-grill` revamp mode (landing = loud end of tokens), then `/to-spec`, `/implement`, `/unslop`.
 - [x] **Resumes**: point the V4 resume at live landings (Agent Kanban, Resurface, LocalFlow once live) instead of GitHub repos. Make the PDF and V4 match. (V5 docx written 2026-12-06; re-export the PDF from it.)
-- [ ] **Agent Kanban**: run `/unslop` (review only) on the landing page and fix what it flags.
-- [ ] **Resurface**: run `/unslop` (review only) on the landing page and fix what it flags.
+- [x] **Agent Kanban**: full landing revamp ("Company" hero) on branch `claude/landing-revamp-fcce4a` in agent-kanban-site. Not pushed or deployed.
+- [x] **Resurface**: full landing revamp on branch `claude/landing-revamp-7e96b0` in resurface. Not pushed or deployed.
 - [ ] **Portfolio** (only if it goes on the resume): run the full `/design-grill`.
 - [ ] **Email Tracker** (only if it goes on the resume): build a landing page from its `design/`.
 
