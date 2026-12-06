@@ -106,6 +106,8 @@ The two resumes disagree: the PDF links live landings, V4 links GitHub repos. Re
 
 ### Retrofit to-dos
 
+Status 2026-12-06: merged family-atlas#1 (but live page is the static prototype; port PR pending), local-flow#7 (into project-setup), resurface#13 (deployed). Agent Kanban site has no git remote; deploy needs a decision.
+
 Each item runs in a new session inside that project's repo. Tick here when done.
 
 - [x] **FamilyAtlas**: put a headline and one real product screen in the first viewport (keep the suitcase as the signature element below it). Run `/unslop` on the landing page. Then run `checklist-design`.
