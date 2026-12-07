@@ -10,10 +10,11 @@ export function HistoryList({ items, now }: { items: HistoryItem[]; now: Date })
   return (
     <ul className="plist">
       {items.map(({ e, role, domain, posting, teardownCompanyId, outcome }) => {
-        const due = bucketOf(e, now) === "nudgeNow" ? nudgeDue(e, now) : 0;
-        const reply = outcome === "interview" ? "Interview" : outcome === "rejected" ? "Rejected" : e.reply_at ? "Replied" : bucketOf(e, now) === "quiet" ? "Gone quiet" : "No reply";
+        const rejected = outcome === "rejected" || (e.reply_suggestion === "rejected" && e.reply_suggestion_state !== "dismissed");
+        const due = !rejected && bucketOf(e, now) === "nudgeNow" ? nudgeDue(e, now) : 0;
+        const reply = outcome === "interview" ? "Interview" : rejected ? "Rejected" : e.reply_at ? "Replied" : bucketOf(e, now) === "quiet" ? "Gone quiet" : "No reply";
         return (
-          <li key={e.id} className="prow hrow" data-due={due || undefined}>
+          <li key={e.id} className="prow hrow" data-due={due || undefined} data-rejected={rejected || undefined}>
             <div className="prow-sum hrow-sum">
               <Logo name={e.company ?? e.recipient} domain={domain} />
               <span className="prow-title">
@@ -24,7 +25,7 @@ export function HistoryList({ items, now }: { items: HistoryItem[]; now: Date })
                 <li className="pstep" data-state="done">Sent <span className="mono">{short(e.sent_at)}</span></li>
                 <li className="pstep" data-state={e.nudge1_at ? "done" : due === 1 ? "running" : "todo"}>Nudge 1{due === 1 ? " due" : ""}</li>
                 <li className="pstep" data-state={e.nudge2_at ? "done" : due === 2 ? "running" : "todo"}>Nudge 2{due === 2 ? " due" : ""}</li>
-                <li className="pstep pstep-status" data-status={outcome ?? (e.reply_at ? "replied" : undefined)}>{reply}</li>
+                <li className="pstep pstep-status" data-status={rejected ? "rejected" : (outcome ?? (e.reply_at ? "replied" : undefined))}>{reply}</li>
               </ol>
               <span className="hrow-links">
                 <a className="link" href={gmailUrl(e)} target="_blank" rel="noreferrer">Gmail</a>

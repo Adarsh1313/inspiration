@@ -37,7 +37,7 @@ POST $HUB_URL/api/agent/outreach/sent
 
 `to` is the first recipient's address, `body` the first ~2,000 characters of the text, `sent_at` ISO. Send everything; the hub drops personal mail itself and marks the hub draft each message came from as sent.
 
-**gmail-import** run (Re-import Gmail control): the same, but for all sent mail since `payload.since` (default 2026-09-01), oldest first, in batches. Mark the run done with a one-line log of the totals the hub returned.
+**gmail-import** run (Re-import Gmail control): the same, but for all sent mail since `payload.since` (default 2026-12-07; older mail is imported by hand), oldest first, in batches. Mark the run done with a one-line log of the totals the hub returned.
 **sync-tracking** run (Sync tracking control): do steps 3 and 3b now, then mark it done.
 
 ## 3b. Real replies (runs every night, even when nothing is queued)

@@ -132,7 +132,7 @@ export async function readHome(db: SupabaseClient, _now: Date) {
 /** One job set for the cumulative funnel: every found job (skipped ones too) with its earliest send and real reply. */
 export async function readCumulative(db: SupabaseClient) {
   const [roles, mail, drafts] = await Promise.all([
-    db.from("job_postings").select("id,found_at,outreach_started_at").order("found_at", { ascending: false }).limit(5000),
+    db.from("job_postings").select("id,found_at,outreach_started_at").is("parked", null).order("found_at", { ascending: false }).limit(5000),
     db.from("outreach_emails").select("job_id,sent_at,reply_at").not("job_id", "is", null).limit(5000),
     db.from("drafts").select("job_id,sent_at").eq("status", "sent").not("job_id", "is", null).limit(5000),
   ]);

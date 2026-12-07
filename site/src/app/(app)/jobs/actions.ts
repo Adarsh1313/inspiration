@@ -89,6 +89,14 @@ export async function setStage(id: string, stage: string): Promise<JobActionResu
   return { ok: true };
 }
 
+/** Park a role in To be filtered (its New or Pipeline list), or bring it back with null. */
+export async function parkJob(id: string, to: "new" | "pipeline" | null): Promise<JobActionResult> {
+  const { error } = await (await serverClient()).from("job_postings").update({ parked: to, parked_at: to ? new Date().toISOString() : null }).eq("id", id);
+  if (error) return FAILED;
+  revalidatePath("/jobs");
+  return { ok: true };
+}
+
 /** Add a person to a company: a LinkedIn URL, a name, or "Name <email>". */
 export async function addContact(companyId: string, input: string, role: string = "founder", reachedOut = false): Promise<JobActionResult> {
   const text = input.trim();

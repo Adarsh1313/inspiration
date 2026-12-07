@@ -1,5 +1,6 @@
 import { AddPerson } from "@/components/jobs/add-person";
 import { Logo } from "@/components/jobs/logo";
+import { RowActions } from "@/components/jobs/row-actions";
 import { AFTER_SEND_LABEL, type AfterSend, type RowSteps, type StepState, type Tier } from "@/lib/jobs/people";
 
 export type PipelineRow = {
@@ -45,6 +46,7 @@ export function PipelineBoard({ rows }: { rows: PipelineRow[] }) {
                 {r.posting && <a className="link" href={r.posting} target="_blank" rel="noopener noreferrer">Posting</a>}
                 {r.hasTeardown && r.companyId && <a className="link" href={`/jobs/teardown/${r.companyId}`}>Teardown</a>}
                 {r.gmail && <a className="link" href={r.gmail} target="_blank" rel="noreferrer">Gmail</a>}
+                <RowActions id={r.id} acts={["park", "archive", "delete"]} />
               </p>
               {r.suggestion}
               {r.people.length === 0 ? (

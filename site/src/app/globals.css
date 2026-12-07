@@ -1297,3 +1297,9 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .hiw-item summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-md); }
 .hiw-img { display: block; width: 100%; height: auto; padding: 0 var(--space-4) var(--space-4); }
 @media (max-width: 64rem) { .cc-cols { grid-template-columns: minmax(0, 1fr); } }
+.hrow[data-rejected] { box-shadow: inset calc(var(--hairline) * 3) 0 0 var(--danger); }
+.pstep-status[data-status="rejected"] { color: var(--danger); }
+.row-acts { display: inline-flex; gap: var(--space-3); margin-left: auto; }
+.row-acts .link[data-danger] { color: var(--danger); }
+.filter-sec + .filter-sec { margin-top: var(--space-6); }
+.filter-h { font: inherit; font-weight: 600; margin: var(--space-4) 0 var(--space-1); }

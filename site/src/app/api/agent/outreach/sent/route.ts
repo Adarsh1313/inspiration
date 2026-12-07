@@ -8,7 +8,7 @@ export const OPTIONS = preflight;
 
 /**
  * POST { messages: [{ thread_id, to, to_name?, subject, body, sent_at }] } — sent mail read from Gmail by the nightly sync
- * (last 2 days) or by Re-import Gmail (everything since 1 Sep). Each message:
+ * (last 2 days) or by Re-import Gmail (everything since 7 Dec). Each message:
  * 1. marks the hub draft it came from as sent (Sent detection), and
  * 2. is kept as cold-email history when it is cold mail (job or general); personal mail is dropped.
  * Rows are keyed on the Gmail thread: a thread the tracker already sent is only filled in, never duplicated.

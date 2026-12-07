@@ -2,7 +2,10 @@
 import { companyKey } from "./jobs/pipeline";
 import { bucketOf, type Outreach } from "./outreach";
 
-export const HISTORY_SINCE = "2026-09-01T00:00:00+05:30";
+/** Tracking restarted on 7 Dec 2026; older sent mail is imported by hand only. */
+export const HISTORY_SINCE = "2026-12-07T00:00:00+05:30";
+/** Personal addresses that are never job outreach. */
+export const IGNORED_RECIPIENTS = ["adarshbharathwaj13@gmail.com", "bharath1112@gmail.com"];
 
 export type SentMail = { thread_id: string; to: string; to_name?: string | null; subject: string; body: string; sent_at: string };
 export type KnownCompany = { id: string; name: string; domain: string | null };
@@ -30,13 +33,14 @@ export function findCompany(msg: Pick<SentMail, "to" | "subject" | "body">, comp
 }
 
 /**
- * Sent mail since 1 Sep 2026 → job (a known company is named, or it is their domain), general (cold-looking mail to a
+ * Sent mail since 7 Dec 2026 → job (a known company is named, or it is their domain), general (cold-looking mail to a
  * work address with no known company), or skip (personal, robots, invites, receipts, older mail, mail to myself).
  */
 export function classifySentMail(msg: SentMail, companies: KnownCompany[], me = ""): Classified {
-  if (Number.isNaN(Date.parse(msg.sent_at)) || Date.parse(msg.sent_at) < Date.parse(HISTORY_SINCE)) return { company: null, kind: "skip", reason: "before 1 Sep" };
+  if (Number.isNaN(Date.parse(msg.sent_at)) || Date.parse(msg.sent_at) < Date.parse(HISTORY_SINCE)) return { company: null, kind: "skip", reason: "before 7 Dec" };
   const to = msg.to.trim().toLowerCase();
   if (!to.includes("@") || (me && to === me.toLowerCase())) return { company: null, kind: "skip", reason: "to me" };
+  if (IGNORED_RECIPIENTS.includes(to)) return { company: null, kind: "skip", reason: "personal" };
   if (ROBOT.test(to)) return { company: null, kind: "skip", reason: "robot address" };
   if (NOT_COLD.test(msg.subject) || /unsubscribe/i.test(msg.body)) return { company: null, kind: "skip", reason: "invite, receipt or newsletter" };
   const company = findCompany(msg, companies);
@@ -75,7 +79,7 @@ export const HISTORY_FILTERS: [HistoryFilter, string][] = [["all", "All"], ["nud
 
 type JobState = { stage: string; reject_reason: string | null } | undefined;
 
-/** Every job cold email since 1 Sep, newest first, narrowed by filter. Interview / Rejected come from the role's confirmed stage. */
+/** Every job cold email since 7 Dec, newest first, narrowed by filter. Interview / Rejected come from the role's confirmed stage. */
 export function historyRows<T extends Outreach>(list: T[], jobs: Map<string, JobState>, filter: HistoryFilter, now: Date): T[] {
   const job = (e: T) => (e.job_id ? jobs.get(e.job_id) : undefined);
   const keep = (e: T) => {
@@ -93,7 +97,7 @@ export function historyRows<T extends Outreach>(list: T[], jobs: Map<string, Job
     }
   };
   return list
-    .filter((e) => (e.kind ?? "job") === "job" && e.sent_at >= new Date(HISTORY_SINCE).toISOString())
+    .filter((e) => (e.kind ?? "job") === "job" && !IGNORED_RECIPIENTS.includes(e.recipient.toLowerCase()) && e.sent_at >= new Date(HISTORY_SINCE).toISOString())
     .filter(keep)
     .sort((a, b) => b.sent_at.localeCompare(a.sent_at));
 }
