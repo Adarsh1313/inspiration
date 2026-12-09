@@ -1529,3 +1529,4 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .padd-act { display: flex; gap: var(--space-3); align-items: center; }
 .addref { display: grid; gap: var(--space-3); justify-items: start; margin-block: var(--space-3); }
 .addref > :not(button) { justify-self: stretch; }
+.filter-row .chip-btn > .mono { margin-inline-start: var(--space-2); }

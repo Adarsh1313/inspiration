@@ -25,7 +25,6 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
     void requestPrStates(items).then(setPrs);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (pending.length === 0 && approved.length === 0) return null;
 
   const patch = (id: string, changes: Partial<ClaudeRequest>) => setRequests((all) => all.map((r) => (r.id === id ? { ...r, ...changes } : r)));
   const fail = (id: string, error?: string) => setErrors((e) => ({ ...e, [id]: error ?? "" }));
