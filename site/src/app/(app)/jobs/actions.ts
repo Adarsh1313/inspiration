@@ -63,7 +63,7 @@ export async function undoSkip(id: string): Promise<JobActionResult> {
 export async function skipStale(): Promise<JobActionResult> {
   const supabase = await serverClient();
   const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const { data, error } = await supabase.from("job_postings").update({ triage: "no", skipped_at: new Date().toISOString(), reject_reason: "other" }).eq("triage", "new").lte("found_at", cutoff).select("id");
+  const { data, error } = await supabase.from("job_postings").update({ triage: "no", skipped_at: new Date().toISOString(), reject_reason: "other" }).eq("triage", "new").is("parked", null).lte("found_at", cutoff).select("id");
   if (error) return FAILED;
   await logAction(supabase, { category: "jobs", kind: "triage", title: `Skipped ${data?.length ?? 0} roles left undecided for 7+ days`, url: "/jobs?tab=new" });
   revalidatePath("/jobs");

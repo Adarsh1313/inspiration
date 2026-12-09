@@ -131,8 +131,8 @@ export async function readCommandCenter(db: SupabaseClient, now: Date): Promise<
   const ist = new Date(now.getTime() + 5.5 * HOUR).toISOString().slice(0, 10);
 
   const [inbox, inboxOld, people, ready, drafted, draftedOld, stale, outreach, runs, lastDone, lastFind, settings, tracker, brief, reqs, reqOld, picks, picksOld, health, pending, notes, watch, approved, sent, replies] = await Promise.all([
-    count(db.from("job_postings").select("id", head).eq("triage", "new")),
-    oldest(db.from("job_postings").select("found_at").eq("triage", "new").order("found_at").limit(1), "found_at"),
+    count(db.from("job_postings").select("id", head).eq("triage", "new").is("parked", null)),
+    oldest(db.from("job_postings").select("found_at").eq("triage", "new").is("parked", null).order("found_at").limit(1), "found_at"),
     count(db.from("job_postings").select("id", head).eq("triage", "yes").eq("stage", "people")),
     count(db.from("job_postings").select("id", head).eq("triage", "yes").eq("stage", "ready")),
     count(db.from("job_postings").select("id", head).eq("triage", "yes").eq("stage", "drafted")),

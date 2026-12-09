@@ -30,17 +30,24 @@ export function NewBoard({ sections, links, domains, now, staleCount, showSenior
   const { act, pending, error } = useAct();
   const [cursor, setCursor] = useState(0);
   const [asking, setAsking] = useState(false);
+  // Decided rows leave the list at once; the server refresh catches up behind them.
+  const [gone, setGone] = useState<string[]>([]);
   const at = new Date(now);
   const items: Item[] = [
     ...sections.today.map((role): Item => ({ kind: "role", id: role.id, role })),
     ...links.map((link): Item => ({ kind: "link", id: link.id, link })),
     ...sections.deciding.map((role): Item => ({ kind: "role", id: role.id, role })),
-  ];
+  ].filter((it) => !gone.includes(it.id));
   const idx = Math.min(cursor, Math.max(items.length - 1, 0));
   const cur = items[idx];
   const decide = (it: Item, d: "yes" | "no", reason?: RejectReason) => {
     setAsking(false);
-    act(() => (it.kind === "role" ? triageRole(it.id, d, reason) : triageLink(it.id, d, reason)));
+    setGone((g) => [...g, it.id]);
+    act(async () => {
+      const r = await (it.kind === "role" ? triageRole(it.id, d, reason) : triageLink(it.id, d, reason)).catch(() => ({ ok: false as const, error: "That did not reach the server. Reload and try again." }));
+      if (!r.ok) setGone((g) => g.filter((id) => id !== it.id));
+      return r;
+    });
   };
 
   useEffect(() => {

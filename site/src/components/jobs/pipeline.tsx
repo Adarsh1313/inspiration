@@ -15,7 +15,8 @@ export function useAct() {
   const [error, setError] = useState<string | null>(null);
   const act = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {
-      const r = await fn();
+      // A thrown action (network drop, a stale tab after a deploy) must not take the page down.
+      const r = await fn().catch(() => ({ ok: false, error: "That did not reach the server. Reload and try again." }));
       setError(r.ok ? null : (r.error ?? "That did not work."));
       if (r.ok) router.refresh();
     });

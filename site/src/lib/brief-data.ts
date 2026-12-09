@@ -9,7 +9,7 @@ export async function gatherBrief(db: SupabaseClient, now: Date): Promise<BriefD
   const since = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
   const yesterday = istDay(new Date(now.getTime() - 24 * 60 * 60 * 1000));
   const [inbox, requests, picks, outreach, runs, drafts, nudges, issues, watchSaved, watchNotes, thoughts, events, health] = await Promise.all([
-    db.from("job_postings").select("id,company,role").eq("triage", "new").order("found_at", { ascending: false }).limit(50),
+    db.from("job_postings").select("id,company,role").eq("triage", "new").is("parked", null).order("found_at", { ascending: false }).limit(50),
     db.from("claude_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "drafted"]),
     db.from("design_picks").select("card_slug,project_id").eq("status", "pending"),
     db.from("outreach_emails").select("*").gte("sent_at", new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString()),

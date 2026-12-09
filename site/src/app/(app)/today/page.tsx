@@ -57,7 +57,7 @@ async function MorningView({ supabase }: { supabase: Awaited<ReturnType<typeof s
   const [runs, events, newJobs, loops, projects, entries] = await Promise.all([
     supabase.from("source_runs").select("source,seen,opened,blocked,has_date,has_experience,passed,shortlisted,note,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(200),
     supabase.from("action_events").select("at,category,kind").gte("at", since).limit(2000),
-    supabase.from("job_postings").select("id", { count: "exact", head: true }).eq("triage", "new"),
+    supabase.from("job_postings").select("id", { count: "exact", head: true }).eq("triage", "new").is("parked", null),
     supabase.from("loops").select("id,title,project_label,status,remind_on,last_session_at,updated_at,snoozed_until,chat_url").neq("status", "closed").limit(500),
     supabase.from("projects").select("id,name,slug,archived_at,idea_snoozed_until,issues").is("archived_at", null),
     supabase.from("project_entries").select("id,project_id,text,created_at,ticketed_at,done_at,issues").is("done_at", null).lt("created_at", new Date(now.getTime() - 7 * DAY_MS).toISOString()).limit(1000),
