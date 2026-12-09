@@ -19,7 +19,7 @@ describe("classifySentMail", () => {
     expect(classifySentMail(msg({ to: "news@letter.com", subject: "Re: weekly", body: "To unsubscribe click here" }), companies).kind).toBe("skip");
     expect(classifySentMail(msg({ subject: "Accepted: Design chat @ Tue", to: "x@co.com" }), companies).kind).toBe("skip");
     expect(classifySentMail(msg({ to: "noreply@kapture.cx" }), companies).kind).toBe("skip");
-    expect(classifySentMail(msg({ subject: "Kapture role", sent_at: "2026-12-01T05:00:00Z" }), companies).kind).toBe("skip");
+    expect(classifySentMail(msg({ subject: "Kapture role", sent_at: "2026-11-30T05:00:00Z" }), companies).kind).toBe("skip");
     expect(classifySentMail(msg({ to: "me@gmail.com", subject: "Kapture" }), companies, "me@gmail.com").kind).toBe("skip");
   });
   it("cold mail to a work address with no known company is general", () => {
@@ -63,7 +63,7 @@ describe("historyRows", () => {
   const jobs = new Map([["j1", { stage: "interview", reject_reason: null }], ["j2", { stage: "closed", reject_reason: "rejected" }]]);
   const now = new Date(at("2027-01-15"));
   const ids = (f: Parameters<typeof historyRows>[2]) => historyRows(list, jobs, f, now).map((x) => x.id);
-  it("keeps job mail since 7 Dec and filters by state", () => {
+  it("keeps job mail since 1 Dec and filters by state", () => {
     expect(ids("all").sort()).toEqual(["due", "int", "quiet", "rej"]);
     expect(ids("nudge")).toEqual(["due"]);
     expect(ids("interview")).toEqual(["int"]);

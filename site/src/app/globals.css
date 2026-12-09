@@ -1354,3 +1354,22 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .jtile-state[data-paused="false"] { color: var(--accent); }
 .jtile-state[data-paused="true"] { color: var(--warn); }
 @media (max-width: 48rem) { .jhome { grid-template-columns: minmax(0, 1fr); } }
+
+/* Cold email in the Email Tracker layout (hub v4) */
+.etrk { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.etrk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.etrk-top .seg { margin-top: 0; }
+.etrk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.etrk-search { display: flex; align-items: center; gap: var(--space-2); flex: 1 1 var(--card-min); color: var(--ink-faint); }
+.etrk-search .input { flex: 1; }
+.etrk-sel { display: flex; align-items: center; gap: var(--space-2); }
+.etrk-cols { position: relative; }
+.etrk-cols summary { list-style: none; cursor: pointer; margin-top: 0; }
+.etrk-cols summary::-webkit-details-marker { display: none; }
+.etrk-cols ul { position: absolute; right: 0; z-index: 5; min-width: var(--menu-w); margin: var(--space-1) 0 0; padding: var(--space-3); display: grid; gap: var(--space-2); list-style: none; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lift); font-size: var(--text-sm); }
+.etrk-table .orow-head, .etrk-table .orow-sum { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.estats { display: grid; gap: var(--space-4); }
+.estats .jtile { cursor: default; }
+.estats-days { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.estats-days li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 2rem; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.estats-bar { block-size: var(--space-2); border-radius: var(--radius-full); background: var(--accent); }
