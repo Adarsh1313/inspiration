@@ -6,7 +6,6 @@ import { LongDue } from "@/components/today/long-due";
 import { istDay, type BriefSection } from "@/lib/brief";
 import { dayTitle, addDays } from "@/lib/calendar";
 import { currentHealth } from "@/lib/design-health";
-import { formatDate } from "@/lib/format";
 import { serverClient } from "@/lib/supabase";
 import { readHealth } from "@/lib/today/health";
 import { DAY_MS, longDue, type DueEntry, type DueLoop, type DueProject } from "@/lib/today/morning";
@@ -15,6 +14,8 @@ import { buildRuns, clock, type RunReq } from "@/lib/today/runs";
 export const metadata: Metadata = { title: "Today" };
 export const dynamic = "force-dynamic";
 
+/** The v5 brief: exactly Needs you and By page. Older stored briefs had other sections and are not drawn. */
+const isCurrentShape = (s: BriefSection[]) => s.length === 2 && s[0]?.id === "needs" && s[1]?.id === "pages";
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ brief?: string }> }) {
@@ -75,7 +76,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
             </details>
           </div>
           {!brief.data ? (
-            <p className="hint">{day === today ? "Not built yet. It builds at 7:15 am, or press Build now." : "No brief that day."}</p>
+            <p className="hint">{day === today ? "Not built yet. It builds at 6:00 am after the morning batch, or press Build now." : "No brief that day."}</p>
+          ) : !isCurrentShape(sections) ? (
+            <p className="hint">This day was saved in an older layout, so it is not shown here. Today&apos;s brief and every new day use the Needs you and By page layout.</p>
           ) : (
             sections.map((s) => (
               <div key={s.id} className="tbrief-sec">
@@ -99,7 +102,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
               {runs.map((r) => (
                 <li key={r.key} data-state={r.state}>
                   <span className="mono hint">{r.at ? clock(r.at) : "—"}</span>
-                  <span><span className="trun-dot" aria-hidden />{r.label}: {r.result}</span>
+                  <span><span className="trun-dot" aria-hidden />{r.label}: {r.result}{r.href && <> · <Link className="link" href={r.href}>details</Link></>}</span>
                 </li>
               ))}
             </ul>
@@ -112,7 +115,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
                 {events.map((e, n) => <li key={n}><span className="mono hint">{dayTitle(e.remind_on)}</span> {e.title}</li>)}
               </ul>
             )}
-            <p className="hint">Updated {formatDate(now.toISOString())}</p>
           </section>
         </div>
       </div>

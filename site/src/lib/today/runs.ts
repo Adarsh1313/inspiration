@@ -1,7 +1,7 @@
 // Overnight runs: every scheduled run since the last brief, with time and result.
 // Rules (docs/run-rules.md): a run with no change still shows as "no change"; a failed or missed run shows orange with its reason.
 export type RunState = "ok" | "none" | "failed";
-export type RunRow = { key: string; at: string | null; label: string; result: string; state: RunState };
+export type RunRow = { key: string; at: string | null; label: string; result: string; state: RunState; href?: string };
 
 export type RunReq = { kind: string; status: string; created_at: string; finished_at: string | null; log?: string | null };
 export type FetchSummary = { at: string; seen: number; kept: number } | null;
@@ -15,7 +15,10 @@ const LABEL: Record<string, string> = {
   "design-batch": "Design",
   "sync-tracking": "Cold email sync",
   "gmail-import": "Cold email sync",
+  brief: "Brief",
 };
+/** Where "details" goes for each overnight run. */
+export const RUN_HREF: Record<string, string> = { "Jobs fetch": "/jobs?settings=1", Loops: "/loops", Projects: "/projects", Design: "/design", "Cold email sync": "/jobs/cold-email", Brief: "/today" };
 const GROUP = (k: string) => LABEL[k] ?? null;
 
 export const lastLine = (log: string | null | undefined) => (log ?? "").trim().split(/\r?\n/).filter(Boolean).pop()?.slice(0, 140) ?? "";
@@ -55,5 +58,6 @@ export function buildRuns(reqs: RunReq[], fetch: FetchSummary, trackerAt: string
     rows.push({ key: "Cold email sync", at: fresh ? trackerAt : null, label: "Cold email sync", result: fresh ? "synced" : "no change (tracker stale)", state: fresh ? "ok" : "none" });
   }
   for (const label of ["Design", "Loops", "Projects"]) if (!rows.some((r) => r.label === label)) rows.push({ key: label, at: null, label, result: "no change", state: "none" });
+  for (const r of rows) r.href = RUN_HREF[r.label];
   return rows.sort((a, b) => (a.at ?? "9").localeCompare(b.at ?? "9") || a.label.localeCompare(b.label));
 }

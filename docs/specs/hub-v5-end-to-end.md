@@ -72,6 +72,6 @@ Hub v4 shipped all 8 slices, but the live site doesn't match the approved canvas
 - [x] 4 Page home + subpage header (Jobs, Loops, Watch notes, titles, Design header)
 - [x] 5 Jobs pages
 - [x] 6 Cold email
-- [ ] 7 Today
+- [x] 7 Today
 - [ ] 8 Design and Projects
 - [ ] 9 Look and consistency pass + final walk

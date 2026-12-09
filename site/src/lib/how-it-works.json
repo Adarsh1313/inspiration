@@ -4,7 +4,7 @@
     "purpose": "See what ran overnight and what is long due, in one place.",
     "you": ["Open Today (Morning)", "Review N new jobs", "Done or snooze long-due items"],
     "hub": ["Portals run overnight", "Count each area, last 24 h", "List long due, oldest first"],
-    "side": ["Portal failed: shows Failed with its note", "Snooze: back tomorrow", "Brief builds at 7:15"],
+    "side": ["Portal failed: shows Failed with its note", "Snooze: back tomorrow", "Brief builds at 6:00 after the morning batch (7:15 is the fallback)"],
     "remember": ["Window is the last 24 hours", "Loop long due: 7 days untouched or past its reminder", "Idea 7 days, open issue 14 days"]
   },
   {
