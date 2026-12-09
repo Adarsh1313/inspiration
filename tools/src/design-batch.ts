@@ -26,24 +26,27 @@ async function record(client: pg.Client, status: "done" | "skipped" | "failed", 
   await client.query("insert into public.run_requests (kind, trigger, status, started_at, finished_at, log) values ('enrich-cards', 'schedule', $1, now(), now(), $2)", [status, `${line}\n`]);
 }
 
+/** The batch itself: returns what happened; the caller records it. */
+export async function runDesignBatch(client: pg.Client): Promise<{ status: "done" | "skipped"; line: string }> {
+  const changed = await readChanged(client);
+  if (!hasChanges(changed)) return { status: "skipped", line: "no change" };
+  const summary = await capturePending();
+  if (changed.unenriched.length) {
+    await client.query("insert into public.run_requests (kind, trigger, payload) values ('enrich-cards', 'schedule', $1::jsonb)", [JSON.stringify({ slugs: changed.unenriched })]);
+  }
+  const health = await runHealth();
+  await client.query("insert into public.hub_settings (key, value) values ($1, $2::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()", [KEY, JSON.stringify(new Date().toISOString())]);
+  return { status: "done", line: `${summary ? `${summary.cards} cards captured` : "nothing to capture"}, ${changed.unenriched.length} queued to enrich, ${health.issues.length} health ${health.issues.length === 1 ? "issue" : "issues"}` };
+}
+
+/** Standalone `pnpm runner design`: runs the batch and records one row. */
 export async function designBatch(): Promise<void> {
   const client = await connect();
   try {
-    const changed = await readChanged(client);
-    if (!hasChanges(changed)) {
-      await record(client, "skipped", "no change");
-      return console.log("Design: no change, skipped.");
-    }
     try {
-      const summary = await capturePending();
-      if (changed.unenriched.length) {
-        await client.query("insert into public.run_requests (kind, trigger, payload) values ('enrich-cards', 'schedule', $1::jsonb)", [JSON.stringify({ slugs: changed.unenriched })]);
-      }
-      const health = await runHealth();
-      await client.query("insert into public.hub_settings (key, value) values ($1, $2::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()", [KEY, JSON.stringify(new Date().toISOString())]);
-      const line = `${summary ? `${summary.cards} cards captured` : "nothing to capture"}, ${changed.unenriched.length} queued to enrich, ${health.issues.length} health ${health.issues.length === 1 ? "issue" : "issues"}`;
-      await record(client, "done", line);
-      console.log(`Design: ${line}.`);
+      const r = await runDesignBatch(client);
+      await record(client, r.status, r.line);
+      console.log(`Design: ${r.line}.`);
     } catch (e) {
       await record(client, "failed", e instanceof Error ? e.message.slice(0, 140) : String(e));
       throw e;

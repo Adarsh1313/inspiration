@@ -1,9 +1,10 @@
 // The laptop runner for the jobs pipeline (Task Scheduler). Runs as hub_worker; Claude never touches the database:
 // each step's JSON answer is validated here and written by this script.
 //   pnpm runner tick       claim the oldest queued run (not nudges: the cloud sync does those) and run it
-//   pnpm runner loops      nightly: summarise Claude Code sessions into /loops (--dry-run prints what it read)
+//   pnpm runner loops      summarise Claude Code sessions into /loops (--dry-run prints what it read)
+//   pnpm runner morning    daily 6:00: Loops, Projects, Design, Cold email tracking, then the brief (one run_requests row each)
 //   pnpm runner schedule   daily 6:30: queue the Jobs fetch (skipped if one ran in the last 12 hours)
-//   pnpm runner design     daily 6:40: Design morning batch, only when cards changed (capture, enrich, health)
+//   pnpm runner design     Design batch on its own, only when cards changed (the morning batch runs it too)
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +12,9 @@ import { join } from "node:path";
 import type pg from "pg";
 import { pickPeople } from "../../site/src/lib/jobs/people";
 import { apolloBudget, parseFoundRoles, roleKey, shouldSchedule, companyKey, ycBatch, type FoundRole } from "../../site/src/lib/jobs/pipeline";
-import { cli, connect, repoRoot } from "./env";
+import { cli, connect, repoRoot, waitForDns } from "./env";
+import { runMorning } from "./morning";
+import { morningSteps } from "./morning-steps";
 import { cliResult, extractJson, modelFor, parseContacts, parseDrafts, parseTeardowns, remainingSteps, stepPrompt, STALE_RUN_MINUTES, toolsFor, usageLimitRetry, type RunKind, type Step, type StepStatus } from "./runner-core";
 import { DRAFT_LEASE_MINUTES, draftPrompt, parseDraft } from "../../site/src/lib/projects/draft";
 import { S3MediaStore } from "./worker/media-store";
@@ -420,11 +423,24 @@ async function loops() {
   }
 }
 
+async function morning() {
+  const client = await connect();
+  try {
+    const results = await runMorning(client, morningSteps);
+    const failed = results.filter((r) => r.status === "failed");
+    if (failed.length) console.log(`Morning finished with ${failed.length} failed step(s): ${failed.map((f) => f.label).join(", ")}.`);
+  } finally {
+    await client.end();
+  }
+}
+
 cli(async () => {
   const cmd = process.argv[2];
+  await waitForDns();
   if (cmd === "tick") await tick();
+  else if (cmd === "morning") await morning();
   else if (cmd === "loops") await loops();
   else if (cmd === "schedule") await schedule();
   else if (cmd === "design") await designBatch();
-  else throw new Error("Usage: pnpm runner tick|schedule|design|loops [--dry-run]");
+  else throw new Error("Usage: pnpm runner tick|morning|schedule|design|loops [--dry-run]");
 });

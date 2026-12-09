@@ -1,15 +1,14 @@
-# Registers the jobs runner with Windows Task Scheduler:
-#   HubRunnerTick      every minute while logged on: runs the oldest queued run from /jobs (exits at once when idle)
-#   HubRunnerSchedule  every day 6:30 (wakes the laptop): queues the Jobs fetch unless one ran in the last 12 hours
-#   HubRunnerDesign    every day 6:40 (wakes the laptop): Design morning batch, only when cards changed
-#   (the old HubCapture 2-hourly task is removed: capture now runs in the Design batch)
-#   HubRunnerLoops     every night 23:30: summarises the day's Claude Code sessions into /loops
+# Registers the hub runner with Windows Task Scheduler (hub v5). Every task wakes the laptop and catches up after a missed start.
+#   HubRunnerTick      every minute, from logon and from install: runs the oldest queued run from the hub (exits at once when idle)
+#   HubRunnerMorning   daily 6:00: Loops, Projects issues, Design, Cold email tracking, then the brief (pnpm runner morning)
+#   HubRunnerSchedule  daily 6:30: queues the Jobs fetch unless one ran in the last 12 hours
+#   Removed: HubRunnerLoops, HubRunnerDesign (the morning batch runs them), HubCapture
 #   Install:   powershell -ExecutionPolicy Bypass -File tools\scripts\install-runner.ps1
 #   Remove:    powershell -ExecutionPolicy Bypass -File tools\scripts\install-runner.ps1 -Uninstall
 param([switch]$Uninstall)
 
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$names = "HubRunnerTick", "HubRunnerSchedule", "HubRunnerDesign", "HubRunnerLoops"
+$names = "HubRunnerTick", "HubRunnerSchedule", "HubRunnerMorning", "HubRunnerDesign", "HubRunnerLoops"
 
 if ($Uninstall) {
   foreach ($n in $names) { Unregister-ScheduledTask -TaskName $n -Confirm:$false -ErrorAction SilentlyContinue }
@@ -21,36 +20,23 @@ $pnpm = (Get-Command pnpm.cmd -ErrorAction Stop).Source
 $log = Join-Path $Repo ".worker\runner.log"
 New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
 
+# Wake to run + run as soon as possible after a missed start. One instance at a time (the DNS wait can last 2 minutes).
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-  -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew
-
-# Only the 6:30 fetch and 6:40 design batch wake the laptop; the every-minute tick must not.
-$wakeSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
   -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew -WakeToRun
 
-# Tick: every minute, starting at logon.
-$tick = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"`"$pnpm`" runner tick >> `"$log`" 2>&1`"" -WorkingDirectory $Repo
-$t1 = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-$t1.Repetition = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)).Repetition
-Register-ScheduledTask -TaskName "HubRunnerTick" -Action $tick -Trigger $t1 -Settings $settings `
-  -Description "Runs queued jobs-pipeline runs from the hub (Claude in Chrome)." -Force | Out-Null
+function Action($cmd) { New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"`"$pnpm`" runner $cmd >> `"$log`" 2>&1`"" -WorkingDirectory $Repo }
 
-# Schedule: the daily Jobs fetch at 6:30 IST (local time). -WakeToRun wakes the laptop from sleep for it.
-$sched = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"`"$pnpm`" runner schedule >> `"$log`" 2>&1`"" -WorkingDirectory $Repo
-Register-ScheduledTask -TaskName "HubRunnerSchedule" -Action $sched -Trigger (New-ScheduledTaskTrigger -Daily -At "06:30") -Settings $wakeSettings `
-  -Description "Queues the daily Jobs fetch (skipped if one ran in the last 12 hours). Wakes the laptop." -Force | Out-Null
+# Tick: repeating every minute, starting now, forever (a plain once-trigger with repetition survives reboots; the logon trigger did not repeat).
+$t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName "HubRunnerTick" -Action (Action "tick") -Trigger $t -Settings $settings `
+  -Description "Runs queued hub runs (Fetch jobs now, Sync loops, drafts...) within a minute." -Force | Out-Null
 
-# Design morning batch: 10 minutes after the fetch, only does work when cards changed.
-$design = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"`"$pnpm`" runner design >> `"$log`" 2>&1`"" -WorkingDirectory $Repo
-Register-ScheduledTask -TaskName "HubRunnerDesign" -Action $design -Trigger (New-ScheduledTaskTrigger -Daily -At "06:40") -Settings $wakeSettings `
-  -Description "Design morning batch: capture, enrich, health, only when cards changed." -Force | Out-Null
+Register-ScheduledTask -TaskName "HubRunnerMorning" -Action (Action "morning") -Trigger (New-ScheduledTaskTrigger -Daily -At "06:00") -Settings $settings `
+  -Description "6:00 morning batch: Loops, Projects, Design, Cold email tracking, then the brief." -Force | Out-Null
 
-# The 2-hourly capture task is retired.
-Unregister-ScheduledTask -TaskName "HubCapture" -Confirm:$false -ErrorAction SilentlyContinue
+Register-ScheduledTask -TaskName "HubRunnerSchedule" -Action (Action "schedule") -Trigger (New-ScheduledTaskTrigger -Daily -At "06:30") -Settings $settings `
+  -Description "Queues the daily Jobs fetch (skipped if one ran in the last 12 hours)." -Force | Out-Null
 
-# Loops: nightly summary of Claude Code sessions.
-$loops = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"`"$pnpm`" runner loops >> `"$log`" 2>&1`"" -WorkingDirectory $Repo
-Register-ScheduledTask -TaskName "HubRunnerLoops" -Action $loops -Trigger (New-ScheduledTaskTrigger -Daily -At "23:30") -Settings $settings `
-  -Description "Summarises today's Claude Code sessions into the hub's Loops page." -Force | Out-Null
+foreach ($n in "HubRunnerLoops", "HubRunnerDesign", "HubCapture") { Unregister-ScheduledTask -TaskName $n -Confirm:$false -ErrorAction SilentlyContinue }
 
-Write-Host "Installed HubRunnerTick (every minute), HubRunnerSchedule (daily 6:30, wake-to-run), HubRunnerDesign (daily 6:40, wake-to-run), HubRunnerLoops (nightly 23:30). Removed HubCapture. Log: $log"
+Write-Host "Installed HubRunnerTick (every minute), HubRunnerMorning (6:00), HubRunnerSchedule (6:30), all wake-to-run with catch-up. Removed HubRunnerLoops, HubRunnerDesign. Log: $log"

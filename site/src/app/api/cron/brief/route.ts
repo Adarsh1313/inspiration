@@ -5,11 +5,12 @@ import { serviceClient } from "@/lib/supabase-service";
 
 export const maxDuration = 30;
 
-/** Vercel cron at 7:15 IST: build and store the morning brief (page only, no email). Only callable with CRON_SECRET. */
+/** Fallback at 7:15 IST (the 6:00 laptop batch builds it first): build and store the brief. Page only, no email. */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
   const given = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
-  if (!secret || !safeEqual(given, secret)) return new NextResponse("Unauthorized", { status: 401 });
+  // CRON_SECRET (Vercel's fallback cron) or the hub token (the 6:00 laptop batch). Rebuilding a brief is idempotent.
+  const ok = [process.env.CRON_SECRET, process.env.HUB_READ_TOKEN].some((t) => !!t && safeEqual(given, t));
+  if (!ok) return new NextResponse("Unauthorized", { status: 401 });
   const r = await runBrief(serviceClient(), new Date());
   return NextResponse.json({ day: r.day });
 }
