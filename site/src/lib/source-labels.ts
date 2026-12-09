@@ -20,14 +20,26 @@ export const SOURCE_FILTER_LABEL: Record<SourceFilter, string> = {
 };
 
 export const SHELF_LABEL: Record<Shelf, string> = {
-  "landing-pages-portfolios": "Landing pages and portfolios",
-  "motion-interactions": "Motion and interactions",
+  "landing-pages-portfolios": "Sites & portfolios",
+  "motion-interactions": "Motion",
   "agent-skills": "Agent skills",
-  "backgrounds-assets": "Backgrounds and assets",
-  typography: "Typography",
-  "tools-directories": "Tools and directories",
-  "talks-people": "Talks and people",
+  "backgrounds-assets": "Backgrounds",
+  typography: "Type",
+  "tools-directories": "Tools",
+  "talks-people": "People & talks",
   "anti-slop": "Anti-slop",
+};
+
+/** One line shown on hover in the shelf list. */
+export const SHELF_HINT: Record<Shelf, string> = {
+  "landing-pages-portfolios": "Landing pages, portfolios and full-site layouts",
+  "motion-interactions": "Motion clips, transitions and micro-interactions",
+  "agent-skills": "Skills and prompts for coding agents",
+  "backgrounds-assets": "Backgrounds, textures and reusable assets",
+  typography: "Typefaces, pairings and type treatments",
+  "tools-directories": "Tools and directories of more references",
+  "talks-people": "Designers, engineers and their talks",
+  "anti-slop": "Checklists for avoiding AI-looking UI",
 };
 
 export const SHELF_OPTIONS = SHELVES.map((value) => ({ value, label: SHELF_LABEL[value] }));

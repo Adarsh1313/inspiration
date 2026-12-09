@@ -70,7 +70,7 @@ export function AppShell({ children, counts }: { children: React.ReactNode; coun
                     <ul className="shelf-nav" aria-label="Shelves">
                       {shelfItems(counts).map((s) => (
                         <li key={s.shelf}>
-                          <Link href={s.href} className="navlink" aria-current={pathname === s.href ? "page" : undefined}>
+                          <Link href={s.href} title={s.hint} className="navlink" aria-current={pathname === s.href ? "page" : undefined}>
                             <span className="label">{s.label}</span>
                             <span className="count">{s.count}</span>
                           </Link>

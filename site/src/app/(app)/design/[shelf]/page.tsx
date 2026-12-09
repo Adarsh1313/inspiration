@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/page-header";
-import { FilterBar } from "@/components/gallery/filter-bar";
+import { InfoFlow } from "@/components/info-flow";
+import { FilterBar, SearchBox } from "@/components/gallery/filter-bar";
 import { ShelfChips } from "@/components/gallery/shelf-chips";
-import { ShelfSection } from "@/components/gallery/shelf-section";
+import { CardTile } from "@/components/gallery/card-tile";
 import { readGalleryCards } from "@/lib/cards-store";
-import { applyFilters, groupByShelf, isFiltered, isShelf, parseFilters, shelfCounts, toSearchParams, topTags, visibleCards } from "@/lib/gallery";
+import { applyFilters, isFiltered, isShelf, parseFilters, shelfCounts, toSearchParams, topTags, visibleCards } from "@/lib/gallery";
 import { SHELF_LABEL } from "@/lib/source-labels";
 import { serverClient } from "@/lib/supabase";
 
@@ -28,31 +28,27 @@ export default async function Page({
 
   const filters = parseFilters(toSearchParams(await searchParams));
   const all = await readGalleryCards(await serverClient()).catch(() => null);
-
   const inShelf = all ? all.filter((c) => c.shelf === shelf) : [];
   const base = visibleCards(inShelf, filters.archived);
-  const group = all ? groupByShelf(inShelf, applyFilters(inShelf, filters), filters.archived)[0] : undefined;
+  const cards = applyFilters(inShelf, filters);
+  const path = `/design/${shelf}`;
 
   return (
     <>
-      <PageHeader title={SHELF_LABEL[shelf]} lede="One shelf of the design library." />
+      <header className="dhead">
+        <h1 className="page-title">{SHELF_LABEL[shelf]} <InfoFlow page="design" label="Design" /></h1>
+        <SearchBox basePath={path} filters={filters} />
+        {all && <FilterBar basePath={path} filters={filters} tags={topTags(base, filters.tags, 40)} archivedCount={inShelf.filter((c) => c.status === "archived").length} />}
+      </header>
       {all && <ShelfChips counts={shelfCounts(all)} current={shelf} />}
-      {all && (
-        <FilterBar
-          basePath={`/design/${shelf}`}
-          filters={filters}
-          tags={topTags(base, filters.tags)}
-          archivedCount={inShelf.filter((c) => c.status === "archived").length}
-        />
-      )}
 
       {!all && <p className="error" role="alert">Could not load the library. Check the connection and refresh.</p>}
-      {all && !group && (
-        <div className="placeholder">
-          {isFiltered(filters) ? "Nothing matches these filters." : filters.archived ? "No archived cards on this shelf." : "Nothing on this shelf yet."}
-        </div>
+      {all && cards.length === 0 && (
+        <div className="placeholder">{isFiltered(filters) ? "Nothing matches these filters." : filters.archived ? "No archived cards on this shelf." : "Nothing on this shelf yet."}</div>
       )}
-      {group && <ShelfSection group={group} link={false} firstShelf />}
+      <div className="grid dgrid">
+        {cards.map((c, i) => <CardTile key={c.slug} card={c} priority={i < 4} />)}
+      </div>
     </>
   );
 }

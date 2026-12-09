@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { FileText, MoreHorizontal, Pin } from "lucide-react";
 import { deleteCard, setArchived, setPinned, type ActionResult } from "@/app/(app)/design/actions";
 import type { GalleryCard } from "@/lib/gallery";
-import { SOURCE_LABEL } from "@/lib/source-labels";
+import { SHELF_LABEL, SOURCE_LABEL } from "@/lib/source-labels";
 import { SourceIcon } from "../source-icon";
 
 function prefersReducedMotion(): boolean {
@@ -137,7 +137,11 @@ export function CardTile({ card, priority = false }: { card: GalleryCard; priori
         {clipRequested && card.previewUrl && (
           <video ref={video} className="tile-clip" data-ready={clipReady} src={card.previewUrl} muted loop playsInline preload="auto" onPlaying={() => setClipReady(true)} />
         )}
-        {card.summary && <span className="tile-summary">{card.summary}</span>}
+        <span className="tile-summary">
+          <strong>{card.title || card.slug}</strong>
+          {card.summary && <span className="tile-line">{card.summary}</span>}
+          <span className="tile-meta">{SHELF_LABEL[card.shelf]} · {SOURCE_LABEL[card.source_type]}</span>
+        </span>
       </a>
 
       {card.pinned && (
@@ -210,15 +214,6 @@ export function CardTile({ card, priority = false }: { card: GalleryCard; priori
         </a>
       </div>
 
-      {(card.kind === "directory" || card.status === "draft" || card.media_status !== "ready" || card.needs_review) && (
-        <div className="tile-badges">
-          {card.kind === "directory" && <span className="chip">Directory{card.item_count ? ` · ${card.item_count} items` : ""}</span>}
-          {card.status === "draft" && <span className="chip chip-muted">Draft</span>}
-          {card.media_status === "pending" && <span className="chip chip-muted">Media pending</span>}
-          {card.media_status === "failed" && <span className="chip chip-danger" title={card.media_error ?? undefined}>Media failed</span>}
-          {card.needs_review && <span className="chip chip-muted">Needs review</span>}
-        </div>
-      )}
     </article>
   );
 }

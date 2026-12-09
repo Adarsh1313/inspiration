@@ -43,6 +43,8 @@ export type Filters = {
   tags: string[];
   mood: Partial<Record<MoodKey, Range>>;
   archived: boolean;
+  /** Free-text search over title, author, summary and tags. */
+  q?: string;
 };
 
 export const NO_FILTERS: Filters = { tags: [], mood: {}, archived: false };
@@ -80,6 +82,7 @@ export function parseFilters(params: URLSearchParams): Filters {
     tags: [...new Set(tags)],
     mood,
     archived: params.get("archived") === "1",
+    q: params.get("q")?.trim() || undefined,
   };
 }
 
@@ -93,6 +96,7 @@ export function buildQuery(f: Filters): string {
     if (r) p.set(key, `${r.min}-${r.max}`);
   }
   if (f.archived) p.set("archived", "1");
+  if (f.q) p.set("q", f.q);
   const text = p.toString().replace(/%2C/g, ",");
   return text ? `?${text}` : "";
 }
@@ -102,7 +106,7 @@ export function sameRange(a: Range | undefined, b: Range | undefined): boolean {
 }
 
 export function isFiltered(f: Filters): boolean {
-  return !!f.source || f.tags.length > 0 || Object.keys(f.mood).length > 0;
+  return !!f.source || f.tags.length > 0 || Object.keys(f.mood).length > 0 || !!f.q;
 }
 
 function inView(c: GalleryCard, archived: boolean): boolean {
@@ -117,6 +121,7 @@ export function visibleCards(cards: GalleryCard[], archived: boolean): GalleryCa
 export function applyFilters(cards: GalleryCard[], f: Filters): GalleryCard[] {
   return visibleCards(cards, f.archived)
     .filter((c) => !f.source || sourceFilterOf(c.source_type) === f.source)
+    .filter((c) => !f.q || [c.title, c.author ?? "", c.summary ?? "", ...c.tags].join(" ").toLowerCase().includes(f.q.toLowerCase()))
     .filter((c) => f.tags.every((t) => c.tags.some((x) => x.toLowerCase() === t)))
     .filter((c) =>
       MOOD_KEYS.every((key) => {
