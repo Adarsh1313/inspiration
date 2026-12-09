@@ -53,4 +53,4 @@ Source: `design/wireframes/hub-redesign-v4-notes.md` (rounds 2, 3, 4), `docs/run
 - [x] 5 Design redesign
 - [x] 6 Projects (info icon, multi-select Send N to Claude, session links)
 - [x] 7 Thoughts info icon
-- [ ] 8 Back up and delete old data (deletion only after explicit yes)
+- [x] 8 Back up and delete old data (deletion only after explicit yes)
