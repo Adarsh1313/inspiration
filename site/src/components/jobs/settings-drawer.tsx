@@ -8,7 +8,7 @@ import { useAct } from "@/components/jobs/pipeline";
 import { formatDate } from "@/lib/format";
 import { parseRunResult, RUN_LABEL, type RunKind } from "@/lib/jobs/pipeline";
 import type { Run } from "@/lib/jobs/store";
-import { dropHint, sourceLine, type SourceLine } from "@/lib/jobs/sources";
+import { dropHint, isOff, sourceLine, type SourceLine } from "@/lib/jobs/sources";
 import { JOB_TABS, type JobTabKey } from "@/lib/jobs/tabs";
 
 export type DrawerPage = "jobs" | "cold-email";
@@ -98,7 +98,7 @@ function JobsSections({ resume, runs, sources, paused }: { resume: { name: strin
         <div className="chips">
           {["APM", "Associate PM", "Founder's Office", "Product Analyst"].map((c) => <span key={c} className="chip">{c}</span>)}
         </div>
-        <p className="hint">Years 0–2 · India + remote · up to 1000 staff · posted in the last 7 days.</p>
+        <p className="hint">Years 0–2 · India + remote · up to 1000 staff · posted in the last 14 days.</p>
       </Section>
       <Section title="Sources · last run (kept / seen)">
         {sources.length > 0 ? (
@@ -106,7 +106,7 @@ function JobsSections({ resume, runs, sources, paused }: { resume: { name: strin
             {sources.map((s) => (
               <li key={s.source}>
                 <span className="mono">{s.source}</span>
-                <span className="mono ext-meta">{sourceLine(s)}{s.note ? ` · ${s.note}` : ""}{dropHint(s) ? " · kept nothing in 3 runs, consider dropping" : ""}</span>
+                <span className="mono ext-meta">{sourceLine(s)}{s.note && !isOff(s) ? ` · ${s.note}` : ""}{dropHint(s) ? " · kept nothing in 3 runs, consider dropping" : ""}</span>
               </li>
             ))}
           </ul>

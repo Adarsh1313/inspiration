@@ -1,12 +1,11 @@
-import { runCutshort, runJobSpy } from "./trials";
 import type { RawJob } from "./types";
 
-/** The trial sources as one list for the orchestrator. JobSpy rows are split by site so each gets its own funnel line. */
-export async function trialSources(log: (s: string) => void): Promise<{ source: string; jobs: RawJob[]; note?: string }[]> {
-  const spy = runJobSpy(log);
-  const out: { source: string; jobs: RawJob[]; note?: string }[] = [];
-  for (const site of ["linkedin", "naukri"]) out.push({ source: site, jobs: spy.filter((j) => j.source === site), note: "jobspy trial, no proxies" });
-  const c = await runCutshort(log);
-  out.push({ source: "cutshort", jobs: c.jobs, note: c.note });
-  return out;
+/** LinkedIn, Naukri (jobspy, no proxies: always 0) and Cutshort (no listings in the page data) are switched off.
+ *  They are listed as "Off" so Settings says so instead of a silent 0. The code in trials.ts stays for when they are fixed. */
+export async function trialSources(_log: (s: string) => void): Promise<{ source: string; jobs: RawJob[]; note?: string }[]> {
+  return [
+    { source: "linkedin", jobs: [], note: "Off: jobspy gets blocked without proxies" },
+    { source: "naukri", jobs: [], note: "Off: jobspy gets blocked without proxies" },
+    { source: "cutshort", jobs: [], note: "Off: the page has no listings to read" },
+  ];
 }

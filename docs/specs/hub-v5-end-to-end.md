@@ -29,7 +29,8 @@ Hub v4 shipped all 8 slices, but the live site doesn't match the approved canvas
 
 ### 2. Jobs fetch that returns roles
 - Decision 8. Log per source stays; Settings shows Off sources.
-- Run a fetch locally and record found / kept in the spec. Kept must be more than a handful on a normal day, or the reason must be written down.
+- Run a fetch locally and record found / kept in the spec.
+- **Result (10 Dec, local run):** 4,573 roles seen across 232 boards, 3 kept and added. The drops are the user's own rules, not a bug: title 3,619 (engineers, sales, finance), location 876 (outside India), size 39 (over 1,000 staff, e.g. Stripe), old 35. Window widened 7 → 14 days, title list widened to PM-family, experience unknown passes with an "experience unknown" note, and LinkedIn / Naukri / Cutshort are Off. A normal day will keep a handful because few small India PM-family roles are posted in 14 days; loosening further means changing the India or size rule, which is the user's call. Kept must be more than a handful on a normal day, or the reason must be written down.
 
 ### 3. Counts from one place
 - Decision 5. Fix: Long view heading count, Needs you vs New mismatch, Jobs Cold email tile vs tracker "Needs follow-up", pipeline tile vs list length, funnel non-monotonic (Started ≥ Sent within a range, counted by the same role set), "and N more" links to the right page.
@@ -66,7 +67,7 @@ Hub v4 shipped all 8 slices, but the live site doesn't match the approved canvas
 
 ## Progress
 - [x] 1 Runs you can trust (morning batch, tick every minute, wake and catch-up)
-- [ ] 2 Jobs fetch that returns roles
+- [x] 2 Jobs fetch that returns roles
 - [ ] 3 Counts from one place
 - [ ] 4 Page home + subpage header (Jobs, Loops, Watch notes, titles, Design header)
 - [ ] 5 Jobs pages

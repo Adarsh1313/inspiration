@@ -1,11 +1,12 @@
 // Deterministic filters. No model calls: window, location, title family, company size, dedupe.
 import type { RawJob } from "./types";
 
-export const WINDOW_DAYS = 7;
+export const WINDOW_DAYS = 14;
 export const MAX_COMPANY_SIZE = 1000;
 
 const INDIA = /\b(india|bengaluru|bangalore|mumbai|delhi|ncr|gurgaon|gurugram|noida|hyderabad|pune|chennai|kolkata|ahmedabad|jaipur|kochi|indore|chandigarh)\b/i;
-const INCLUDE = /\b(product|apm|founder'?s?\s+office|chief of staff|business (analyst|operations|associate)|strategy|operations|growth|program|analyst|associate)\b/i;
+// PM-family titles (the role profile): product, APM, program, founder's office, chief of staff, bizops, growth, GTM, strategy, operations.
+const INCLUDE = /\b(product|pm|apm|tpm|founder'?s?\s+office|chief of staff|business (analyst|operations|associate|development)|biz\s?ops|strategy|strategic|operations|ops|growth|gtm|go[- ]to[- ]market|program|project manager|analyst|associate|generalist|management trainee|partnerships?)\b/i;
 const EXCLUDE = /\b(engineer|developer|sde|devops|designer|sales|account executive|recruit|talent|legal|counsel|accountant|support|customer success|data scientist|ml|intern(ship)?)\b/i;
 
 export type Verdict = { keep: true; flags: string[] } | { keep: false; reason: "old" | "no-date" | "location" | "title" | "size" };

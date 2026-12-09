@@ -61,3 +61,15 @@ describe("dedupe and unchecked routing", () => {
     expect(uncheckedReason(job(), { keep: true, flags: [] })).toBeNull();
   });
 });
+
+describe("PM-family titles", () => {
+  it.each(["Product Manager", "Associate Product Manager", "Technical Program Manager", "Business Operations Associate", "BizOps Lead", "GTM Manager", "Growth Manager", "Strategy & Operations", "Chief of Staff"])("keeps %s", (title) => {
+    expect(judge(job({ title }), now).keep).toBe(true);
+  });
+  it.each(["Software Engineer", "Account Executive", "Product Designer", "Data Scientist"])("drops %s", (title) => {
+    expect(judge(job({ title }), now)).toEqual({ keep: false, reason: "title" });
+  });
+  it("passes a role with no experience stated", () => {
+    expect(judge(job({ board_years: null, jd_text: "Own the roadmap" }), now).keep).toBe(true);
+  });
+});

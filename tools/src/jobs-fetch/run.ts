@@ -16,7 +16,7 @@ const YC_ROLES = ["product-manager", "operations", "business-development-manager
 
 type Sourced = { source: string; jobs: RawJob[]; note: string };
 
-async function gather(opts: Options, log: (s: string) => void): Promise<Sourced[]> {
+export async function gather(opts: Options, log: (s: string) => void): Promise<Sourced[]> {
   const out: Sourced[] = [];
   const now = new Date();
   let companies: Company[] = [];
@@ -135,7 +135,7 @@ export async function fetchJobs(client: pg.Client, opts: Options = {}, log: (s: 
       await client.query(
         `insert into public.job_postings (canonical_key, company, company_id, role, source_url, source, fit, fit_note, jd_text, years_asked, triage, stage, years_min, years_max, exp_evidence, exp_source, exp_bucket, posted_on)
          values ($1,$2,$3,$4,$5,$6,'medium',$7,$8,$9,'new','people',$10,$11,$12,$13,$14,$15) on conflict (canonical_key) do nothing`,
-        [key, j.company, cid, j.title, j.url, j.source, `Fetched from ${j.source}${k.flags.length ? ` · ${k.flags.join(", ")}` : ""}`, j.jd_text.slice(0, 20000) || null, j.board_years, e.min, e.max, e.evidence, e.source, e.bucket, j.posted_on],
+        [key, j.company, cid, j.title, j.url, j.source, `Fetched from ${j.source}${[...k.flags, ...(e.source === "none" ? ["experience unknown"] : [])].map((x) => ` · ${x}`).join("")}`, j.jd_text.slice(0, 20000) || null, j.board_years, e.min, e.max, e.evidence, e.source, e.bucket, j.posted_on],
       );
       added++;
     }
@@ -146,12 +146,12 @@ export async function fetchJobs(client: pg.Client, opts: Options = {}, log: (s: 
     }
     for (const [source, f] of funnels) {
       await client.query(
-        "insert into public.source_runs (run_id, source, seen, opened, blocked, has_date, has_experience, passed, shortlisted, note) values ($1,$2,$3,$4,$5,$6,$7,$8,0,$9)",
+        "insert into public.source_runs (run_id, source, seen, opened, blocked, has_date, has_experience, passed, shortlisted, note) values ($1,$2,$3,$4,$5,$6,$7,$8,$8,$9)",
         [opts.runId ?? null, source, f.seen, f.opened, f.blocked, f.has_date, f.has_experience, f.passed, f.note],
       );
     }
   }
   const lines = [...funnels].map(([s, f]) => `${s}: seen ${f.seen}, opened ${f.opened}, blocked ${f.blocked}, dated ${f.has_date}, with experience ${f.has_experience}, passed ${f.passed}. ${f.note}`);
-  lines.push(`${opts.dryRun ? "Would add" : "Added"} ${opts.dryRun ? kept.length : added} roles; ${unchecked.length} links to the unchecked lane.`);
+  lines.push(`${opts.dryRun ? "Would add" : "Added"} ${opts.dryRun ? kept.length : added} roles (seen ${[...funnels.values()].reduce((n, f) => n + f.seen, 0)}, kept ${[...funnels.values()].reduce((n, f) => n + f.passed, 0)}); ${unchecked.length} links to the unchecked lane.`);
   return lines.join("\n");
 }

@@ -12,5 +12,6 @@ export function latestPerSource(rows: SourceRun[]): SourceLine[] {
   });
 }
 
-export const sourceLine = (s: SourceLine) => `${s.passed} kept / ${s.seen} seen${s.blocked ? ` · ${s.blocked} blocked` : ""}${s.seen ? ` · ${s.has_date} dated` : ""}`;
-export const dropHint = (s: SourceLine) => s.runs >= 3 && s.zeroRuns === 3;
+export const isOff = (s: Pick<SourceRun, "note">) => /^Off/.test(s.note);
+export const sourceLine = (s: SourceLine) => isOff(s) ? s.note : `${s.passed} kept / ${s.seen} seen${s.blocked ? ` · ${s.blocked} blocked` : ""}${s.seen ? ` · ${s.has_date} dated` : ""}`;
+export const dropHint = (s: SourceLine) => !isOff(s) && s.runs >= 3 && s.zeroRuns === 3;
