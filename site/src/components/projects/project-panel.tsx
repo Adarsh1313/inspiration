@@ -82,7 +82,7 @@ export function ProjectPanel({ project, requests, ideas }: { project: Project; r
               <h3>To-do · {todo.length}</h3>
               <span className="psec-act">
                 {picked.length > 0 && <span className="hint">{picked.length} selected</span>}
-                <button type="button" className="btn bar-btn" disabled={picked.length === 0 || busy} onClick={() => void send()}>{busy ? "Sending…" : `Send ${picked.length || ""} to Claude`.replace("  ", " ")}</button>
+                <button type="button" className="btn bar-btn" disabled={picked.length === 0 || busy} onClick={() => void send()}>{busy ? "Sending…" : picked.length ? `Send ${picked.length} to Claude` : "Send to Claude"}</button>
               </span>
             </header>
             {todo.length === 0 && <p className="prow hint">Approved issues wait here until you send them.</p>}

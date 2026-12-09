@@ -78,7 +78,8 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
     const pr = prs?.[r.id];
     if (pr?.state === "merged") return { label: "Merged", tone: "ok" };
     if (pr?.state === "open") return { label: "PR open", tone: "ok" };
-    return r.sent_at ? { label: "With Claude", tone: "run" } : { label: "To-do" };
+    if (r.sent_at) return r.session_url ? { label: "Running", tone: "run" } : { label: "Queued", tone: "run" };
+    return { label: "To-do" };
   };
 
   return (
@@ -87,6 +88,7 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
         <h2 className="cqueue-title">Claude queue · {rows.length}</h2>
         <span className="hint">Make issue: Claude Haiku drafts it, you approve, then send it to Claude from the project.</span>
       </div>
+      {rows.length === 0 ? <p className="hint">Nothing with Claude.</p> : (
       <div className="cq-grid" role="table" aria-label="Claude queue">
         <div className="cq-row cq-head" role="row"><span>Project</span><span>Issue</span><span>Title</span><span>State</span><span /></div>
         {rows.map((r) => {
@@ -106,6 +108,7 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
           );
         })}
       </div>
+      )}
       {review && (
         <aside className="cq-drawer" role="dialog" aria-label="Review the draft">
           <header className="cqueue-head">

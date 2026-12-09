@@ -31,6 +31,23 @@ export async function deleteEntry(id: string): Promise<ActionResult> {
   return error ? FAIL : { ok: true };
 }
 
+/** Add a project from the board. Slug comes from the name; the repo is optional. */
+export async function addProject(nameInput: string, repoInput: string): Promise<ActionResult> {
+  const name = nameInput.trim();
+  if (!name) return { ok: false, error: "Give the project a name." };
+  const repo = repoInput.trim() === "" ? null : parseRepo(repoInput);
+  if (repoInput.trim() !== "" && !repo) return { ok: false, error: "Use owner/name, like Adarsh1313/resurface." };
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
+  const supabase = await serverClient();
+  const last = await supabase.from("projects").select("position").is("archived_at", null).order("position", { ascending: false }).limit(1);
+  const position = (last.data?.[0]?.position ?? -1) + 1;
+  const { error } = await supabase.from("projects").insert({ slug, name, repo, position });
+  if (error) return { ok: false, error: error.code === "23505" ? "A project with that name exists." : "That did not save. Try again." };
+  nav();
+  revalidatePath("/projects");
+  return { ok: true };
+}
+
 export async function archiveProject(id: string): Promise<ActionResult> {
   const { error } = await (await serverClient()).from("projects").update({ archived_at: new Date().toISOString() }).eq("id", id);
   if (error) return FAIL;

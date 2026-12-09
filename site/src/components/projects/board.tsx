@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { reorderProjects, restoreProject } from "@/app/(app)/projects/actions";
+import { useRouter } from "next/navigation";
+import { addProject, reorderProjects, restoreProject } from "@/app/(app)/projects/actions";
 import { browserClient } from "@/lib/supabase-browser";
 import type { DesignPick, Project, ProjectEntry } from "@/lib/projects/store";
 import { ProjectCard } from "./project-card";
@@ -19,6 +20,10 @@ export function ProjectsBoard({ initialProjects, initialEntries, initialPicks, e
   const [entries, setEntries] = useState(initialEntries);
   const [now, setNow] = useState(() => new Date());
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newRepo, setNewRepo] = useState("");
 
   // Re-evaluate "today" so a card rolls over at midnight IST while the page is open.
   useEffect(() => {
@@ -78,10 +83,27 @@ export function ProjectsBoard({ initialProjects, initialEntries, initialPicks, e
     else setError(r.error);
   }
 
+  async function add() {
+    const r = await addProject(newName, newRepo);
+    if (!r.ok) return setError(r.error);
+    setError(null); setAdding(false); setNewName(""); setNewRepo("");
+    router.refresh();
+  }
+
+  const addBox = adding ? (
+    <form className="padd" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+      <input className="input" autoFocus placeholder="Name" aria-label="Project name" value={newName} onChange={(e) => setNewName(e.target.value)} />
+      <input className="input" placeholder="owner/repo (optional)" aria-label="GitHub repo" value={newRepo} onChange={(e) => setNewRepo(e.target.value)} />
+      <span className="padd-act"><button type="submit" className="btn bar-btn">Add</button><button type="button" className="link" onClick={() => setAdding(false)}>Cancel</button></span>
+    </form>
+  ) : (
+    <button type="button" className="btn secondary bar-btn" onClick={() => setAdding(true)}>+ Add project</button>
+  );
+
   return (
     <>
       {active.length === 0 ? (
-        <p className="hint">No active projects yet.</p>
+        <div><p className="hint">No active projects yet.</p>{addBox}</div>
       ) : (
         <div className="pmain">
           <nav className="plist" aria-label="Projects">
@@ -94,6 +116,7 @@ export function ProjectsBoard({ initialProjects, initialEntries, initialPicks, e
                 </button>
               );
             })}
+            {addBox}
             <p className="hint">Number = open to-dos</p>
           </nav>
           {current && (

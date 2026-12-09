@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PasteBar } from "@/components/paste-bar";
+import { AddRef } from "@/components/add-ref";
 import { InfoFlow } from "@/components/info-flow";
 import { FilterBar, SearchBox } from "@/components/gallery/filter-bar";
 import { ShelfChips } from "@/components/gallery/shelf-chips";
@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <SearchBox basePath="/design" filters={filters} />
         {all && <FilterBar basePath="/design" filters={filters} tags={topTags(base, filters.tags, 40)} archivedCount={all.filter((c) => c.status === "archived").length} />}
       </header>
-      <PasteBar />
+      <AddRef />
       {all && <ShelfChips counts={shelfCounts(all)} />}
 
       {!all && <p className="error" role="alert">Could not load the library. Check the connection and refresh.</p>}
