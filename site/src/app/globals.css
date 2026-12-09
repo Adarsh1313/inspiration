@@ -1498,3 +1498,10 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .dhead-title { margin-right: auto; min-width: 0; }
 .dhead-title .page-title { margin: 0; }
 .dhead-title .lede { margin-top: var(--space-1); }
+.jpill-n { margin-left: var(--space-1); }
+.cfunnel-count-gap { display: none; }
+@media (max-width: 48rem) { .jsub-right { width: 100%; margin-left: 0; justify-content: space-between; } .fline-text { white-space: normal; } .cfunnel-steps { flex-wrap: wrap; } }
+.logo { position: relative; overflow: hidden; }
+.logo-letter { position: absolute; inset: 0; display: grid; place-items: center; }
+.logo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--surface); opacity: 0; }
+.logo-img[data-ok="true"] { opacity: 1; }

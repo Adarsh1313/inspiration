@@ -158,7 +158,8 @@ async function PipelineTab({ now }: { now: Date }) {
       gmail: emails[0] ? gmailUrl(emails[0]) : (jobDrafts.find((d) => d.gmail_url)?.gmail_url ?? null),
       hasTeardown: !!c?.teardown_at,
       steps: rowSteps({ picked: people, hasTeardown: !!c?.teardown_at, drafts: jobDrafts.length, sent, run: rs }),
-      status: pipelineStatus(r, emails, now),
+      // Sent from a Gmail draft with no tracker row yet still counts as sent: waiting, never "Not sent".
+      status: pipelineStatus(r, emails, now) ?? (sent ? ("waiting" as const) : null),
       suggestion: (() => {
         const e = emails.find((x) => openSuggestion(x));
         return e ? <Suggestion id={e.id} suggestion={openSuggestion(e)!} reason={e.reply_suggestion_reason ?? null} /> : null;
