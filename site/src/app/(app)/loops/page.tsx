@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LoopsBoard } from "@/components/loops-board";
 import { PageHeader } from "@/components/page-header";
-import { PageTools } from "@/components/page-tools";
+import { LoopsHome } from "@/components/loops-home";
 import { yesterdayLine, type Loop } from "@/lib/loops/loops";
 import { serverClient } from "@/lib/supabase";
 
@@ -22,8 +22,8 @@ export default async function Page() {
     <>
       <PageHeader title="Loops" lede="What each Claude Code session finished and what is left. Read from your transcripts every night; add your own by hand." />
       {loops.error && <p className="error" role="alert">Could not load loops. Apply migration 0032, then refresh.</p>}
+      <LoopsHome loops={all} now={now} />
       <LoopsBoard loops={all} projects={(projects.data ?? []) as { id: string; name: string }[]} banner={yesterdayLine(all, (day.data?.line as string | undefined) ?? null, now)} nowIso={now.toISOString()} />
-      <PageTools area="loops" />
     </>
   );
 }

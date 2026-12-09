@@ -11,7 +11,7 @@ const KIND = { loop: "Loop", idea: "Idea", issue: "Issue" } as const;
 export function LongDue({ items, extra = [] }: { items: DueItem[]; extra?: { text: string; href: string }[] }) {
   const { act, pending, error } = useAct();
   return (
-    <aside className="ldue" aria-labelledby="ldue-h">
+    <aside className="ldue" id="long-view" aria-labelledby="ldue-h">
       <h2 id="ldue-h" className="dpicks-label">Long view <span className="mono">{items.length}</span></h2>
       {items.length === 0 && extra.length === 0 ? (
         <p className="hint">Nothing open for 7+ days.</p>
