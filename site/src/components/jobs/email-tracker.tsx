@@ -6,7 +6,8 @@ import { ArchiveButton } from "@/components/jobs/archive-button";
 import { NudgeButton } from "@/components/jobs/nudge-button";
 import { Suggestion } from "@/components/jobs/suggestion";
 import { addBusinessDays } from "@/lib/business-days";
-import { NUDGE1_DAYS, NUDGE2_DAYS, bucketOf, gmailUrl, nudgeDue, statusLabel, type Outreach } from "@/lib/outreach";
+import { ago } from "@/lib/format";
+import { NUDGE1_DAYS, NUDGE2_DAYS, bucketOf, gmailUrl, nudgeDue, statusCell, type Outreach } from "@/lib/outreach";
 import { openSuggestion } from "@/lib/reply-suggest";
 
 type Section = "job" | "general" | "archived";
@@ -16,7 +17,8 @@ const SENT: [string, string, number | null][] = [["all", "Any time", null], ["7"
 const COLS = [["status", "Status"], ["to", "To"], ["subject", "Subject"], ["sent", "Sent"], ["open", "First open"], ["last", "Last activity"]] as const;
 type Col = (typeof COLS)[number][0];
 
-const short = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "—");
+// Dates are the tracker's sent time in IST, never the server or browser zone.
+const short = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : "—");
 
 function Timeline({ e }: { e: Outreach }) {
   const steps: { label: string; at: string | null; note?: string | null }[] = [
@@ -132,12 +134,12 @@ export function EmailTracker({ rows, general, roles, nowIso, initialChip = "all"
               {filtered.map((e) => (
                 <details key={e.id} className="orow" role="row">
                   <summary className="orow-sum">
-                    {show("status") && <span role="cell"><span className="chip ostatus" data-bucket={bucketOf(e, now)}>{statusLabel(e, now)}</span></span>}
+                    {show("status") && <span role="cell" className="ostatus-cell"><span className="chip ostatus" data-bucket={bucketOf(e, now)}>{statusCell(e, now).label}</span>{statusCell(e, now).sub && <span className="hint ostatus-sub">{statusCell(e, now).sub}</span>}</span>}
                     {show("to") && <span className="orow-person" role="cell"><strong>{e.recipient_name || e.recipient}</strong>{e.job_id && roles[e.job_id] ? <span className="jmuted"> · {roles[e.job_id]}</span> : e.company ? <span className="jmuted"> · {e.company}</span> : null}</span>}
                     {show("subject") && <span className="orow-subj" role="cell">{e.subject || "(no subject)"}</span>}
-                    {show("sent") && <span className="mono orow-sent" role="cell">{short(e.sent_at)}</span>}
-                    {show("open") && <span className="mono orow-sent" role="cell">{short(e.first_open_at)}</span>}
-                    {show("last") && <span className="mono orow-sent" role="cell">{short(e.last_activity_at ?? e.reply_at ?? e.first_open_at ?? e.sent_at)}</span>}
+                    {show("sent") && <span className="mono orow-sent" role="cell">{ago(e.sent_at, now) ?? "—"}</span>}
+                    {show("open") && <span className="mono orow-sent" role="cell">{ago(e.first_open_at, now) ?? "—"}</span>}
+                    {show("last") && <span className="mono orow-sent" role="cell">{ago(e.last_activity_at ?? e.reply_at ?? e.first_open_at ?? e.sent_at, now) ?? "—"}</span>}
                   </summary>
                   <div className="orow-body">
                     <Timeline e={e} />

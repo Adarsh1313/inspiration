@@ -1,6 +1,6 @@
 // Pure: reading the user's Gmail sent mail into cold-email history, and matching sent mail to hub drafts. No I/O.
 import { companyKey } from "./jobs/pipeline";
-import { bucketOf, type Outreach } from "./outreach";
+import { bucketOf, isTestMail, type Outreach } from "./outreach";
 
 /** Cold email covers every business email sent from 1 Dec 2026 (hub v4); older sent mail is imported by hand only. */
 export const HISTORY_SINCE = "2026-12-01T00:00:00+05:30";
@@ -39,6 +39,7 @@ export function classifySentMail(msg: SentMail, companies: KnownCompany[], me = 
   if (Number.isNaN(Date.parse(msg.sent_at)) || Date.parse(msg.sent_at) < Date.parse(HISTORY_SINCE)) return { company: null, kind: "skip", reason: "before 1 Dec" };
   const to = msg.to.trim().toLowerCase();
   if (!to.includes("@") || (me && to === me.toLowerCase())) return { company: null, kind: "skip", reason: "to me" };
+  if (isTestMail(to, me)) return { company: null, kind: "skip", reason: "test or demo address" };
   if (IGNORED_RECIPIENTS.includes(to)) return { company: null, kind: "skip", reason: "personal" };
   if (ROBOT.test(to)) return { company: null, kind: "skip", reason: "robot address" };
   if (NOT_COLD.test(msg.subject) || /unsubscribe/i.test(msg.body)) return { company: null, kind: "skip", reason: "invite, receipt or newsletter" };

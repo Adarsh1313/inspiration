@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bucketOutreach, byKind, companyFromDomain, daysWaiting, matchOutreach, nudgeDue, nudgeNow, parseReply, parseSummaries, realReply, stageFromOutreach, type Outreach } from "./outreach";
+import { bucketOutreach, isTestMail, statusCell, byKind, companyFromDomain, daysWaiting, matchOutreach, nudgeDue, nudgeNow, parseReply, parseSummaries, realReply, stageFromOutreach, type Outreach } from "./outreach";
 
 const now = new Date("2026-12-05T10:00:00Z");
 const base: Outreach = {
@@ -147,5 +147,20 @@ describe("tracker kind and archive", () => {
     const [a, b] = parseSummaries({ emails: [{ ...base, kind: "general", archived_at: "2026-12-02T00:00:00Z" }, { ...base, tracker_id: "t2", kind: "weird" }] });
     expect(a).toMatchObject({ kind: "general", archived_at: "2026-12-02T00:00:00.000Z" });
     expect(b).toMatchObject({ kind: "job", archived_at: null });
+  });
+});
+
+describe("test mail and status cell", () => {
+  it("flags example.com domains and the owner's own address", () => {
+    expect(isTestMail("marcus@northwindrobotics.example.com")).toBe(true);
+    expect(isTestMail("me@gmail.com", "me@gmail.com")).toBe(true);
+    expect(isTestMail("founder@acme.io", "me@gmail.com")).toBe(false);
+  });
+  it("reads like the canvas", () => {
+    const now = new Date("2026-12-10T05:00:00Z");
+    const e = { sent_at: "2026-12-09T05:00:00Z", first_open_at: "2026-12-09T06:00:00Z", opens: 3, reply_at: null, archived_at: null, bounced: false, nudge_status: null, nudge1_at: null, nudge2_at: null, last_activity_at: null, kind: "job" } as never;
+    expect(statusCell(e, now)).toEqual({ label: "✓✓ Opened", sub: "3 times" });
+    expect(statusCell({ ...(e as object), first_open_at: null, opens: 0 } as never, now)).toEqual({ label: "✓ Not opened", sub: null });
+    expect(statusCell({ ...(e as object), reply_at: "2026-12-09T09:00:00Z" } as never, now).label).toBe("↩ Replied");
   });
 });

@@ -3,6 +3,7 @@ import { businessDaysBetween } from "./business-days";
 import { companyKey, type Stage } from "./jobs/pipeline";
 
 export type Outreach = {
+  reply_checked_at?: string | null;
   id: string;
   tracker_id: string;
   recipient: string;
@@ -228,4 +229,21 @@ export function statusLabel(e: Outreach, now: Date): string {
   if (b === "nudgeNow") return `Nudge ${nudgeDue(e, now)} due`;
   if (e.nudge_status === "queued") return "Nudge queued";
   return { replied: "Replied", notOpened: "Not opened", quiet: "Gone quiet", archived: "Archived", waiting: e.nudge2_at ? "Nudged twice" : e.nudge1_at ? "Nudged" : "Waiting", bounced: "Bounced" }[b];
+}
+
+/** Mail that is not real outreach: demo and test rows (example.com domains) and anything addressed to the owner. */
+export function isTestMail(recipient: string, me = ""): boolean {
+  const r = recipient.trim().toLowerCase();
+  return /(^|\.)example\.(com|org|net)$/.test(r.split("@")[1] ?? "") || (!!me && r === me.toLowerCase());
+}
+
+/** The Status cell: a ✓ / ✓✓ / ↩ label, and a small second line ("3 times"). */
+export function statusCell(e: Outreach, now: Date): { label: string; sub: string | null } {
+  const b = bucketOf(e, now);
+  const sub = e.opens > 0 ? `${e.opens} ${e.opens === 1 ? "time" : "times"}` : null;
+  if (b === "replied") return { label: "↩ Replied", sub };
+  if (b === "bounced" || b === "archived") return { label: statusLabel(e, now), sub: null };
+  if (b === "nudgeNow") return { label: statusLabel(e, now), sub: e.first_open_at ? `Opened${sub ? ` ${sub}` : ""}` : "Not opened" };
+  if (e.first_open_at) return { label: b === "quiet" ? "✓✓ Gone quiet" : "✓✓ Opened", sub };
+  return { label: e.nudge_status === "queued" ? "Nudge queued" : b === "quiet" ? "✓ Gone quiet" : "✓ Not opened", sub: null };
 }

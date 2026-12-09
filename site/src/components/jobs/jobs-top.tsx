@@ -1,4 +1,6 @@
 import { CumFunnel, FunnelLine } from "@/components/jobs/funnel-view";
+import { CheckNow, FlowStrip } from "@/components/jobs/cold-email-head";
+import { ago } from "@/lib/format";
 import { HomeButton, JobsTabs } from "@/components/jobs/jobs-nav";
 import { SettingsDrawer } from "@/components/jobs/settings-drawer";
 import { HomeHeader } from "@/components/page-home";
@@ -9,7 +11,7 @@ import { JOB_TABS, readPaused, type JobTabKey } from "@/lib/jobs/tabs";
 import { serverClient } from "@/lib/supabase";
 
 /** Home: header (title, lede, Settings), then the full funnel. Subpage (board 2): Home button, breadcrumb, tab pills with counts, funnel + range + Settings on one row. */
-export async function JobsTop({ current, title, lede, window, windowParam, settingsOpen = false, funnel = true }: { current: JobTabKey | "home"; title: string; lede: string; window: FunnelWindow; windowParam?: string | null; settingsOpen?: boolean; funnel?: boolean }) {
+export async function JobsTop({ current, title, lede, window, windowParam, settingsOpen = false, funnel = true, checkedAt = null }: { current: JobTabKey | "home"; title: string; lede: string; window: FunnelWindow; windowParam?: string | null; settingsOpen?: boolean; funnel?: boolean; checkedAt?: string | null }) {
   const db = await serverClient();
   const now = new Date();
   const [home, resumeRow, paused, cum, counts] = await Promise.all([
@@ -30,6 +32,20 @@ export async function JobsTop({ current, title, lede, window, windowParam, setti
       </>
     );
   }
+  if (current === "email") {
+    return (
+      <div className="jsub">
+        <div className="chead">
+          <HomeButton window={windowParam} />
+          <h1 className="page-title">Cold email</h1>
+          <span className="hint">{checkedAt ? `Checked ${ago(checkedAt, now)}` : "Not checked yet"}</span>
+          <CheckNow />
+          {settings}
+        </div>
+        <FlowStrip />
+      </div>
+    );
+  }
   const label = JOB_TABS.find((t) => t.key === current)!.label;
   return (
     <div className="jsub">
@@ -41,7 +57,7 @@ export async function JobsTop({ current, title, lede, window, windowParam, setti
       <div className="jsub-row">
         <JobsTabs current={current} paused={paused} counts={counts} window={windowParam} />
         <div className="jsub-right">
-          {steps && <FunnelLine steps={steps} window={window} tab={current === "email" ? undefined : current} />}
+          {steps && <FunnelLine steps={steps} window={window} tab={current} />}
           {settings}
         </div>
       </div>

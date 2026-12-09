@@ -1505,3 +1505,21 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .logo-letter { position: absolute; inset: 0; display: grid; place-items: center; }
 .logo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--surface); opacity: 0; }
 .logo-img[data-ok="true"] { opacity: 1; }
+
+/* Cold email (board 2b) */
+.ostatus-cell { display: grid; gap: var(--space-1); justify-items: start; }
+.ostatus-sub { margin: 0; font-size: var(--text-xs); }
+.cflow { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); margin-top: var(--space-3); background: var(--surface); border: var(--hairline) solid var(--line-strong); border-radius: var(--radius-lg); }
+.cflow p { margin: 0; }
+.cflow-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.cflow-steps li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.cflow-step { padding: var(--space-1) var(--space-3); border: var(--hairline) solid var(--line-strong); border-radius: var(--radius-sm); font-size: var(--text-sm); }
+.cflow-step[data-side="pipeline"] { border-color: var(--ok); background: var(--ok-soft); }
+.cflow-step[data-side="email"] { border-color: var(--accent); }
+.cflow-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); font-size: var(--text-xs); }
+.cflow-foot span { padding-top: var(--space-1); border-top: var(--space-1) solid var(--ok); color: var(--ok); flex: 1; min-width: 12rem; }
+.cflow-foot span + span { border-top-color: var(--accent); color: var(--accent); text-align: right; }
+.chead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.chead .page-title { margin: 0 auto 0 0; }
+.chead .hint { margin: 0; }
+.chead .btn { margin-top: 0; }
