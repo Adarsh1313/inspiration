@@ -172,6 +172,20 @@ export async function sendBlockToClaude(entryId: string, ask: string): Promise<A
   return { ok: true };
 }
 
+/** Several day blocks → one pending request each, in the existing queue. */
+export async function sendBlocksToClaude(entryIds: string[]): Promise<ActionResult & { sent?: number }> {
+  const ids = [...new Set(entryIds)].slice(0, 50);
+  if (ids.length === 0) return { ok: false, error: "Pick at least one to-do." };
+  const supabase = await serverClient();
+  const { data: entries } = await supabase.from("project_entries").select("id,project_id,text").in("id", ids);
+  if (!entries?.length) return { ok: false, error: "Those blocks are gone." };
+  const { error } = await supabase.from("claude_requests").insert(entries.map((e) => ({ source: "projects", project_id: e.project_id, entry_id: e.id, ask: null, payload: { text: e.text } })));
+  if (error) return FAIL;
+  await logAction(supabase, { category: "projects", kind: "send", title: `${entries.length} to-dos sent to Claude`, status: "pending", url: "/projects" });
+  nav();
+  return { ok: true, sent: entries.length };
+}
+
 /** Live PR state for approved requests, read from GitHub. */
 export async function requestPrStates(items: { id: string; repo: string; issue: number }[]): Promise<Record<string, { state: PrState; url: string | null }>> {
   let token: string;

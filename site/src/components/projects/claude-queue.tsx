@@ -85,7 +85,7 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
           </button>
         </div>
       </div>
-      <p className="hint">Approve creates a GitHub issue labelled hub-agent. A nightly routine opens a PR for it and never merges.</p>
+      <p className="hint">Make issue: Claude Haiku drafts it, you approve, and it becomes a GitHub issue labelled hub-agent. A nightly routine opens a PR for it and never merges.</p>
 
       {tab === "pending" && (
         pending.length === 0 ? <p className="hint">Nothing waiting.</p> : (
@@ -96,6 +96,7 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
                 <li key={r.id} className="creq">
                   <div className="creq-meta">
                     <span className="chip">{r.source === "thoughts" ? "Thoughts" : "Day block"}</span>
+                    {r.session_url && <a className="link" href={r.session_url} target="_blank" rel="noopener noreferrer">Chat</a>}
                     <select className="input creq-project" value={r.project_id ?? ""} aria-label="Project" onChange={(e) => void move(r, e.target.value)}>
                       <option value="">No project</option>
                       {active.map((p) => (
@@ -145,6 +146,7 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
                         #{r.issue_number} <ExternalLink size={12} strokeWidth={1.5} aria-hidden />
                       </a>
                     )}
+                    {r.session_url && <a className="link" href={r.session_url} target="_blank" rel="noopener noreferrer">Chat</a>}
                     {pr?.url ? (
                       <a className="link" data-state={pr.state} href={pr.url} target="_blank" rel="noopener noreferrer">{PR_LABEL[pr.state]}</a>
                     ) : (

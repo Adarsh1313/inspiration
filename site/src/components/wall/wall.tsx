@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Frame, LayoutGrid, Maximize, Minus, Plus, Send } from "lucide-react";
+import { InfoFlow } from "@/components/info-flow";
 import { PageHeader } from "@/components/page-header";
 import { browserClient } from "@/lib/supabase-browser";
 import { nextColour } from "@/lib/wall/colour";
@@ -590,7 +591,7 @@ export function Wall({ initialNotes, initialGroups, projects, lights = {} }: { i
     <>
       <div className="wall-head">
         <div>
-          <PageHeader title="Thoughts" lede="A wall of sticky notes for loose ideas. Click empty space or press N to add one." />
+          <PageHeader title="Thoughts" lede="A wall of sticky notes for loose ideas. Click empty space or press N to add one." info={<InfoFlow page="thoughts" label="Thoughts" />} />
         </div>
         <div className="row wall-actions">
           <button type="button" className="btn secondary bar-btn" onClick={() => void addGroup()} disabled={busy}>

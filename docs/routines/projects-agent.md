@@ -58,3 +58,13 @@ For each remaining issue, oldest first, at most 5 per night:
 ## 3. Report
 
 Reply with one line per issue: repo, issue number, and "PR opened <url>" or "Blocked: <reason>".
+
+## 4. Link the session back
+
+After you open a PR for an issue (or comment that you are blocked), tell the hub which Claude Code session did the work, so the Projects page can link the chat next to the PR:
+
+```
+curl -sS -X POST "$HUB_URL/api/agent/requests/session" -H "authorization: Bearer $HUB_AGENT_TOKEN" -H "content-type: application/json" -d '{"issue_url":"<issue url>","session_url":"<this session url>"}'
+```
+
+If the call fails, carry on; the link is a convenience.

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { InfoFlow } from "@/components/info-flow";
 import { PageHeader } from "@/components/page-header";
 import { PageTools } from "@/components/page-tools";
 import { ProjectsBoard } from "@/components/projects/board";
@@ -30,7 +31,7 @@ export default async function Page() {
   for (const p of projects) extras[p.id] = { server: byServer.get(p.id) ?? null, next: nextLoop((loops.data ?? []) as Loop[], p.id), runner };
   return (
     <>
-      <PageHeader title="Active projects" lede="Run, open and see what is next. Ideas are folded under each card." />
+      <PageHeader title="Active projects" lede="Run, open and see what is next. Ideas are folded under each card." info={<InfoFlow page="projects" label="Projects" />} />
       <ClaudeQueue key={requests.map((r) => r.id).join()} initial={requests} projects={projects} />
       <ProjectsBoard initialProjects={projects} initialEntries={entries} initialPicks={picks} extras={extras} />
       <PageTools area="projects" />

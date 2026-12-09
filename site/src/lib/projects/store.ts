@@ -52,7 +52,7 @@ export async function countActiveProjects(supabase: SupabaseClient): Promise<num
 
 /** Pending requests, plus the 30 most recent approved ones. */
 export async function readRequests(supabase: SupabaseClient): Promise<ClaudeRequest[]> {
-  const cols = "id,source,project_id,entry_id,ask,payload,status,issue_url,issue_number,created_at,draft_title,draft_body,draft_error";
+  const cols = "id,source,project_id,entry_id,ask,payload,status,issue_url,issue_number,created_at,draft_title,draft_body,draft_error,session_url";
   const [pending, approved] = await Promise.all([
     supabase.from("claude_requests").select(cols).in("status", ["pending", "drafting", "drafted"]).order("created_at"),
     supabase.from("claude_requests").select(cols).in("status", ["approved", "done"]).order("decided_at", { ascending: false }).limit(30),

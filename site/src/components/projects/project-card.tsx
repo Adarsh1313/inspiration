@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, ExternalLink, GripVertical, Play } from "lucide-react";
-import { archiveProject, deleteEntry, editEntry, sendBlockToClaude, setProjectLinks } from "@/app/(app)/projects/actions";
+import { archiveProject, deleteEntry, editEntry, sendBlockToClaude, sendBlocksToClaude, setProjectLinks } from "@/app/(app)/projects/actions";
 import { allFilename, blockFilename, blockMarkdown, blockText, cardView, toMarkdown, type Block } from "@/lib/projects/day-blocks";
 import { copyText, downloadFile } from "@/lib/projects/download";
 import type { DesignPick, Project, ProjectEntry } from "@/lib/projects/store";
@@ -39,6 +39,9 @@ export function ProjectCard({
   const [editingRepo, setEditingRepo] = useState(false);
   const [editingDesign, setEditingDesign] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [sendingMany, setSendingMany] = useState(false);
+  const router = useRouter();
 
   async function archive() {
     const r = await archiveProject(project.id);
@@ -124,10 +127,24 @@ export function ProjectCard({
           <summary>Ideas <span className="mono">({entries.length})</span></summary>
           <DesignPicks picks={picks} onPicks={onPicks} onProject={onChange} />
           <EntryEditor projectId={project.id} slug={project.slug} name={project.name} open={open} onEntry={onEntry} onGone={onGone} />
+          {picked.length > 0 && (
+            <div className="psendbar" role="status">
+              <button type="button" className="btn bar-btn" disabled={sendingMany} onClick={async () => {
+                setSendingMany(true);
+                const r = await sendBlocksToClaude(picked);
+                setSendingMany(false);
+                if (!r.ok) return setMessage(r.error);
+                setPicked([]);
+                setMessage(null);
+                router.refresh();
+              }}>{sendingMany ? "Sending…" : `Send ${picked.length} to Claude`}</button>
+              <button type="button" className="link" onClick={() => setPicked([])}>Clear</button>
+            </div>
+          )}
           {blocks.length > 0 && (
             <ul className="pblocks">
               {blocks.map((b) => (
-                <BlockRow key={b.entry.id} block={b} slug={project.slug} onEntry={onEntry} onGone={onGone} />
+                <BlockRow key={b.entry.id} block={b} slug={project.slug} onEntry={onEntry} onGone={onGone} picked={picked.includes(b.entry.id)} onPick={(on) => setPicked((p) => (on ? [...p, b.entry.id] : p.filter((x) => x !== b.entry.id)))} />
               ))}
             </ul>
           )}
@@ -169,7 +186,7 @@ function LinksForm({ project, onDone }: { project: Project; onDone: (patch?: Par
   );
 }
 
-function BlockRow({ block, slug, onEntry, onGone }: { block: Block; slug: string; onEntry: (e: ProjectEntry) => void; onGone: (id: string) => void }) {
+function BlockRow({ block, slug, onEntry, onGone, picked, onPick }: { block: Block; slug: string; onEntry: (e: ProjectEntry) => void; onGone: (id: string) => void; picked: boolean; onPick: (on: boolean) => void }) {
   const [expanded, setExpanded] = useState(false);
   const [mode, setMode] = useState<"view" | "edit" | "confirm" | "send">("view");
   const [ask, setAsk] = useState("");
@@ -197,6 +214,7 @@ function BlockRow({ block, slug, onEntry, onGone }: { block: Block; slug: string
   return (
     <li className="pblock" data-expanded={expanded}>
       <div className="pblock-row">
+        {!ticketed && <input type="checkbox" className="pblock-pick" checked={picked} onChange={(e) => onPick(e.target.checked)} aria-label={`Select ${label} to send to Claude`} />}
         <button type="button" className="pblock-toggle" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
           <ChevronRight size={14} strokeWidth={1.5} className="pblock-chevron" aria-hidden />
           <span className="mono">{label}</span>

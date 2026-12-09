@@ -1394,3 +1394,9 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .infoflow { position: relative; display: inline-flex; }
 .infoflow-pop { position: absolute; z-index: 30; left: 0; top: calc(100% + var(--space-2)); width: min(60rem, 90vw); padding: var(--space-3); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-lift); }
 .infoflow-pop img { display: block; width: 100%; height: auto; }
+
+.psendbar { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) 0; }
+.pblock-pick { margin-right: var(--space-2); }
+.cqueue-list .creq-done { display: flex; align-items: center; gap: var(--space-3); }
+.cqueue-list .creq-done .creq-title { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cqueue-list .creq-done .creq-links { display: flex; gap: var(--space-3); }

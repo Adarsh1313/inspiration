@@ -15,6 +15,8 @@ export type ClaudeRequest = {
   draft_error?: string | null;
   issue_url: string | null;
   issue_number: number | null;
+  /** Claude Code session that worked on it, written back by the midnight routine. */
+  session_url?: string | null;
   created_at: string;
 };
 
