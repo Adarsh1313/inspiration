@@ -1,59 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { briefHtml, briefText, buildBrief, istDay, type BriefData } from "./brief";
+import { buildBrief, istDay, pageLines, type BriefData } from "./brief";
 
 const empty: BriefData = {
-  inbox: [], pendingRequests: 0, pendingPicks: [], followUps: [], runs: [], draftsMade: 0, nudgesDrafted: 0, issuesOpened: [],
-  opens: [], replies: [], health: { issues: 0, ranAt: null }, watchSaved: 0, watchNotes: 0, thoughtsAdded: 0, yesterday: [],
+  needs: { items: [], more: 0 },
+  jobs: { found: 0, kept: 0, fetched: false, newRoles: 0 },
+  cold: { sent: 0, to: [], replies: [], opens: 0 },
+  loops: { sessions: 0, projects: [], open: 0 },
+  projects: { issues: 0, prs: 0 },
+  design: { added: 0, issues: 0 },
+  notes: { watch: 0, notepad: false, thoughts: 0 },
 };
 
 describe("buildBrief", () => {
-  it("has six sections with empty states", () => {
+  it("has Needs you and By page with empty states", () => {
     const s = buildBrief(empty);
-    expect(s.map((x) => x.id)).toEqual(["needs", "overnight", "cold-email", "design", "notes", "yesterday"]);
+    expect(s.map((x) => x.id)).toEqual(["needs", "pages"]);
     expect(s.every((x) => x.items.length === 0)).toBe(true);
   });
 
-  it("fills needs-you, overnight, cold email and yesterday", () => {
-    const s = buildBrief({
+  it("writes one line per page and leaves quiet pages out", () => {
+    const lines = pageLines({
       ...empty,
-      inbox: [{ id: "1", company: "Jar", role: "APM" }],
-      pendingRequests: 2,
-      followUps: [{ recipient: "a@x.co", subject: "Hi" }],
-      runs: [{ kind: "find-jobs", status: "done" }, { kind: "draft-all", status: "failed" }],
-      replies: [{ recipient: "b@y.co", subject: "Re: Hi" }],
-      health: { issues: 3, ranAt: "2026-12-01" },
-      yesterday: [{ category: "jobs", status: "done", title: "a" }, { category: "jobs", status: "failed", title: "Draft all failed" }],
-    });
-    const by = Object.fromEntries(s.map((x) => [x.id, x.items.map((i) => i.text)]));
-    expect(by.needs).toEqual(["1 new role in the jobs Inbox: Jar", "2 Claude requests waiting for approval", "Follow up with 1 person: a@x.co"]);
-    expect(by.overnight[0]).toBe("2 runs, 1 failed (draft-all)");
-    expect(by["cold-email"][0]).toBe("Reply from b@y.co: Re: Hi");
-    expect(by.design[0]).toBe("3 card issues in the library");
-    expect(by.yesterday).toEqual(["jobs 2", "Failed: Draft all failed"]);
+      jobs: { found: 21, kept: 6, fetched: true, newRoles: 6 },
+      cold: { sent: 10, to: ["A", "B", "C", "D", "E"], replies: ["Swym"], opens: 4 },
+    }).map((l) => l.text);
+    expect(lines).toEqual(["Jobs: the morning run found 21 roles, kept 6.", "Cold email: 10 sent to A, B, C and 2 more, 1 reply (Swym), 4 opens."]);
+  });
+
+  it("adds 'and N more' when needs overflow", () => {
+    const s = buildBrief({ ...empty, needs: { items: [{ kind: "role", text: "6 new roles to start or skip", href: "/jobs", cta: "Jobs" }], more: 2 } });
+    expect(s[0].items.map((i) => i.text)).toEqual(["6 new roles to start or skip", "and 2 more"]);
   });
 });
 
-describe("rendering", () => {
-  it("escapes text in HTML and makes hub links absolute", () => {
-    const s = buildBrief({ ...empty, inbox: [{ id: "1", company: "<script>", role: "x" }] });
-    const html = briefHtml(s, "2026-12-05", "https://hub.example");
-    expect(html).not.toContain("<script>");
-    expect(html).toContain("&lt;script&gt;");
-    expect(html).toContain('href="https://hub.example/jobs?tab=inbox"');
-    expect(briefText(s, "2026-12-05", "https://hub.example")).toContain("(https://hub.example/jobs?tab=inbox)");
-  });
-
-  it("istDay uses India time", () => {
-    expect(istDay(new Date("2026-12-04T19:00:00Z"))).toBe("2026-12-05");
-    expect(istDay(new Date("2026-12-04T18:00:00Z"))).toBe("2026-12-04");
-  });
-});
-
-describe("buildBrief from the Command center read", () => {
-  it("shows only the top waiting items with their age, not every pending list", () => {
-    const s = buildBrief({ ...empty, pendingRequests: 4, waiting: [{ text: "Jobs: Approve 3 roles", href: "/jobs?tab=inbox", ageDays: 3 }] });
-    const needs = s.find((x) => x.id === "needs")!;
-    expect(needs.items[0]).toMatchObject({ text: "Jobs: Approve 3 roles (waiting 3 days)", tone: "warn" });
-    expect(needs.items.some((i) => i.text.includes("Claude request"))).toBe(false);
+describe("istDay", () => {
+  it("rolls to the next IST day after 18:30 UTC", () => {
+    expect(istDay(new Date("2026-12-09T19:00:00Z"))).toBe("2026-12-10");
   });
 });

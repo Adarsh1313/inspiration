@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Briefcase, LayoutDashboard, Sunrise, Lightbulb, Mail, Menu, KanbanSquare, NotebookPen, PlaySquare, Palette, Repeat, X, type LucideIcon } from "lucide-react";
+import { Briefcase, Sunrise, Lightbulb, Mail, Menu, KanbanSquare, NotebookPen, PlaySquare, Palette, Repeat, X, type LucideIcon } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "./icons";
 import { ShortcutsSheet } from "./shortcuts-sheet";
 import { ThemeToggle } from "./theme-toggle";
 import type { NavCounts } from "@/lib/cards-store";
 import { isActive, navItems, shelfItems, showsShelves } from "./nav-items";
 
-const ICONS: Record<string, LucideIcon> = { command: LayoutDashboard, today: Sunrise, design: Palette, jobs: Briefcase, email: Mail, thoughts: Lightbulb, notepad: NotebookPen, projects: KanbanSquare, loops: Repeat, watch: PlaySquare };
+const ICONS: Record<string, LucideIcon> = { today: Sunrise, design: Palette, jobs: Briefcase, email: Mail, thoughts: Lightbulb, notepad: NotebookPen, projects: KanbanSquare, loops: Repeat, watch: PlaySquare };
 
 export function AppShell({ children, counts }: { children: React.ReactNode; counts: NavCounts }) {
   const pathname = usePathname();

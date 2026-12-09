@@ -3,6 +3,7 @@ import Link from "next/link";
 import { GeneralList, OutreachTable } from "@/components/jobs/outreach-table";
 import { SettingsDrawer } from "@/components/jobs/settings-drawer";
 import { PageHeader } from "@/components/page-header";
+import { PageTools } from "@/components/page-tools";
 import { BUCKET_TABS, bucketOutreach, byKind, type BucketKey, type Outreach } from "@/lib/outreach";
 import { serverClient } from "@/lib/supabase";
 
@@ -73,6 +74,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ k
           )}
         </>
       )}
+      <PageTools area="cold-email" />
     </>
   );
 }

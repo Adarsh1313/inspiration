@@ -46,7 +46,7 @@ Source: `design/wireframes/hub-redesign-v4-notes.md` (rounds 2, 3, 4), `docs/run
 - Working/Paused stored as `hub_settings` keys `tab_paused:<tab>`.
 
 ## Progress
-- [ ] 1 Command center out + Today
+- [x] 1 Command center out + Today
 - [ ] 2 Runs (daily 6:30 Jobs fetch with wake-to-run, Design morning batch, drop brief email)
 - [ ] 3 Jobs home + funnel + Working/Paused
 - [ ] 4 Cold email rebuild + General tab

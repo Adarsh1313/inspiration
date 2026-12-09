@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
+import { PageTools } from "@/components/page-tools";
 import { ProjectsBoard } from "@/components/projects/board";
 import { readPicks, readProjects, readRequests } from "@/lib/projects/store";
 import { ClaudeQueue } from "@/components/projects/claude-queue";
@@ -32,6 +33,7 @@ export default async function Page() {
       <PageHeader title="Active projects" lede="Run, open and see what is next. Ideas are folded under each card." />
       <ClaudeQueue key={requests.map((r) => r.id).join()} initial={requests} projects={projects} />
       <ProjectsBoard initialProjects={projects} initialEntries={entries} initialPicks={picks} extras={extras} />
+      <PageTools area="projects" />
     </>
   );
 }

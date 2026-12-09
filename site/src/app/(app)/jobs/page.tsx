@@ -1,3 +1,4 @@
+import { PageTools } from "@/components/page-tools";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -62,6 +63,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {tab === "filter" && <FilterTab />}
       </Suspense>
       <LinkPaste />
+      <PageTools area="jobs" />
     </>
   );
 }
@@ -224,7 +226,7 @@ async function HistoryTab({ filter, now, window }: { filter: HistoryFilter; now:
         ))}
         <span className="hint filter-end">Every cold email sent from Gmail since 7 Dec · {list.length}</span>
       </div>
-      {items.length === 0 ? <div className="placeholder">{filter === "all" ? "Nothing yet. Re-import Gmail from the Command center to pull in mail sent since 7 Dec." : "Nothing here."}</div> : <HistoryList items={items} now={now} />}
+      {items.length === 0 ? <div className="placeholder">{filter === "all" ? "Nothing yet. Re-import Gmail from Cold email to pull in mail sent since 7 Dec." : "Nothing here."}</div> : <HistoryList items={items} now={now} />}
     </>
   );
 }

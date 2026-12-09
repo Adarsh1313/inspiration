@@ -3,7 +3,6 @@ export type ShortcutGroup = { area: string; items: { keys: string[]; does: strin
 
 /** "G then a letter" jumps to a page, from anywhere that is not a text field. */
 export const GO_TO: { key: string; href: string; label: string; area: string }[] = [
-  { key: "c", href: "/", label: "Command center", area: "command" },
   { key: "t", href: "/today", label: "Today", area: "today" },
   { key: "j", href: "/jobs", label: "Jobs", area: "jobs" },
   { key: "e", href: "/jobs/cold-email", label: "Cold email", area: "cold-email" },

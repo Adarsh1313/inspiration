@@ -1,16 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { runBrief } from "@/lib/brief-data";
 import { serverClient } from "@/lib/supabase";
 
 /** Rebuild today's brief now (no email). */
 export async function buildNow(): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const h = await headers();
-    const base = process.env.HUB_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-    await runBrief(await serverClient(), new Date(), base, false);
+    await runBrief(await serverClient(), new Date());
     revalidatePath("/today");
     return { ok: true };
   } catch {
@@ -33,10 +30,10 @@ export async function dueDone(kind: DueKind, id: string): Promise<Done> {
   return { ok: true };
 }
 
-/** Long due › Snooze 1 day: the loop, or every stale note of that project. */
-export async function dueSnooze(kind: DueKind, id: string): Promise<Done> {
+/** Long view › Snooze, or Dismiss (days = 365): the loop, or every stale note of that project. */
+export async function dueSnooze(kind: DueKind, id: string, days = 1): Promise<Done> {
   const db = await serverClient();
-  const until = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  const until = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
   const { error } = kind === "loop"
     ? await db.from("loops").update({ snoozed_until: until }).eq("id", id)
     : await db.from("projects").update({ idea_snoozed_until: until }).eq("id", id);

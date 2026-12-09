@@ -2,14 +2,13 @@ import { SHELVES, type Shelf } from "@hub/capture";
 import type { NavCounts } from "@/lib/cards-store";
 import { SHELF_LABEL } from "@/lib/source-labels";
 
-export type NavItem = { href: string; label: string; icon: "command" | "today" | "design" | "jobs" | "email" | "thoughts" | "notepad" | "projects" | "loops" | "watch"; count: number; sub?: boolean; pending?: number };
+export type NavItem = { href: string; label: string; icon: "today" | "design" | "jobs" | "email" | "thoughts" | "notepad" | "projects" | "loops" | "watch"; count: number; sub?: boolean; pending?: number };
 export type ShelfItem = { href: string; label: string; count: number; shelf: Shelf };
 
 export const NO_COUNTS: NavCounts = { design: 0, shelves: Object.fromEntries(SHELVES.map((s) => [s, 0])) as Record<Shelf, number>, jobs: 0, thoughts: 0, projects: 0, loops: 0, watch: 0, claudePending: 0, nudges: 0 };
 
 export function navItems(counts: NavCounts): NavItem[] {
   return [
-    { href: "/", label: "Command center", icon: "command", count: 0 },
     { href: "/today", label: "Today", icon: "today", count: 0 },
     { href: "/design", label: "Design", icon: "design", count: counts.design },
     { href: "/jobs", label: "Jobs", icon: "jobs", count: counts.jobs },

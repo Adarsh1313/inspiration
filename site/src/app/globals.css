@@ -1303,3 +1303,33 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .row-acts .link[data-danger] { color: var(--danger); }
 .filter-sec + .filter-sec { margin-top: var(--space-6); }
 .filter-h { font: inherit; font-weight: 600; margin: var(--space-4) 0 var(--space-1); }
+
+/* Today (hub v4): health row, brief, overnight runs, long view, calendar */
+.thealth { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--card-min), 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
+.thealth-card { padding: var(--space-3) var(--space-4); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
+.thealth-card[data-ok="false"] { border-color: var(--danger); }
+.thealth-card[data-ok="false"] .cc-dot { background: var(--danger); }
+.thealth-name { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-base); font-weight: var(--weight-medium); }
+.thealth-detail { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--ink-muted); }
+.tgrid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--space-6); margin-top: var(--space-5); align-items: start; }
+.tside { display: grid; gap: var(--space-4); }
+.tbrief, .tbox { padding: var(--space-4) var(--space-5); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); }
+.tbrief[data-past="true"] { background: var(--surface-sunken); border-style: dashed; }
+.tbrief-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); position: relative; }
+.tbrief-head .btn { margin-top: 0; }
+.tsec { margin: 0 auto 0 0; font-size: var(--text-md); font-weight: var(--weight-medium); }
+.tbox .tsec { margin-bottom: var(--space-1); }
+.tneeds { margin: var(--space-4) 0 var(--space-1); font-size: var(--text-base); font-weight: var(--weight-medium); }
+.tneeds[data-id="needs"] { color: var(--danger); }
+.tlist { margin: var(--space-2) 0 0; }
+.thist { position: relative; }
+.thist summary { list-style: none; cursor: pointer; }
+.thist summary::-webkit-details-marker { display: none; }
+.thist ul { position: absolute; right: 0; z-index: 5; min-width: var(--menu-w); margin: var(--space-1) 0 0; padding: var(--space-3); display: grid; gap: var(--space-2); list-style: none; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lift); font-size: var(--text-sm); }
+.trun { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.trun li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-2); }
+.trun-dot { display: inline-block; width: var(--space-2); height: var(--space-2); margin-right: var(--space-2); border-radius: var(--radius-full); background: var(--accent); }
+.trun li[data-state="none"] .trun-dot { background: var(--ink-faint); }
+.trun li[data-state="failed"], .trun li[data-state="failed"] .trun-dot { color: var(--warn); }
+.trun li[data-state="failed"] .trun-dot { background: var(--warn); }
+@media (max-width: 48rem) { .tgrid { grid-template-columns: minmax(0, 1fr); } }
