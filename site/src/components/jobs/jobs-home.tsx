@@ -1,29 +1,26 @@
 import Link from "next/link";
 import { PageTools } from "@/components/page-tools";
-import { nudgeNow, type Outreach } from "@/lib/outreach";
+import { readFollowUps, readNewRoles, readPipelineCount } from "@/lib/counts";
 import { controlKeys } from "@/lib/shortcuts";
 import { JOB_TABS, readPaused, type JobTabKey } from "@/lib/jobs/tabs";
 import { serverClient } from "@/lib/supabase";
-
-const DAY = 24 * 60 * 60 * 1000;
 
 /** Jobs Home: call to action, shortcuts and How it works on the left; one tile per tab on the right. */
 export async function JobsHome({ now, window }: { now: Date; window?: string | null }) {
   const db = await serverClient();
   const head = { count: "exact" as const, head: true };
-  const [paused, fresh, pipeline, history, parked, companies, mail] = await Promise.all([
+  const [paused, fresh, pipeline, history, parked, companies, nudges] = await Promise.all([
     readPaused(db).catch(() => [] as JobTabKey[]),
-    db.from("job_postings").select("id", head).eq("triage", "new").is("parked", null),
-    db.from("job_postings").select("id", head).eq("triage", "yes").in("stage", ["people", "ready", "drafted"]).is("parked", null),
+    readNewRoles(db),
+    readPipelineCount(db),
     db.from("outreach_emails").select("id", head).eq("kind", "job"),
     db.from("job_postings").select("id", head).not("parked", "is", null),
     db.from("companies").select("id", head),
-    db.from("outreach_emails").select("*").gte("sent_at", new Date(now.getTime() - 60 * DAY).toISOString()),
+    readFollowUps(db, now),
   ]);
-  const nudges = nudgeNow(((mail.data ?? []) as Outreach[]).filter((e) => e.kind !== "general"), now).length;
   const counts: Record<JobTabKey, { n: number; note: string }> = {
-    new: { n: fresh.count ?? 0, note: "roles to start or skip" },
-    pipeline: { n: pipeline.count ?? 0, note: "roles in progress" },
+    new: { n: fresh, note: "roles to start or skip" },
+    pipeline: { n: pipeline, note: "roles in progress" },
     history: { n: history.count ?? 0, note: "emails sent" },
     email: { n: nudges, note: "need a follow-up" },
     filter: { n: parked.count ?? 0, note: "parked roles" },

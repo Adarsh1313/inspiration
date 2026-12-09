@@ -12,8 +12,8 @@ describe("cumulativeFunnel", () => {
     expect(counts(jobs)).toEqual([4, 3, 2, 1]);
     expect(cumulativeFunnel(jobs, 7, now).map((s) => s.label)).toEqual(["Found", "Outreach started", "Sent", "Replied"]);
   });
-  it("an old role mailed this week counts as sent but not found", () => {
-    expect(counts([job({ found_at: "2026-10-01T00:00:00Z", outreach_started_at: "2026-10-02T00:00:00Z", sent_at: "2026-12-04T02:00:00Z" })])).toEqual([0, 0, 1, 0]);
+  it("an old role mailed this week counts as started and sent but not found", () => {
+    expect(counts([job({ found_at: "2026-10-01T00:00:00Z", outreach_started_at: "2026-10-02T00:00:00Z", sent_at: "2026-12-04T02:00:00Z" })])).toEqual([0, 1, 1, 0]);
   });
   it("a sent email without outreach_started_at counts as started on the send day", () => {
     expect(counts([job({ sent_at: "2026-12-04T02:00:00Z" })])).toEqual([1, 1, 1, 0]);

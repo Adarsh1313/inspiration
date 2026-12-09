@@ -5,7 +5,7 @@ export type BriefItem = { text: string; url?: string; tone?: "warn" | "good" };
 export type BriefSection = { id: string; title: string; items: BriefItem[]; empty: string };
 
 export type BriefData = {
-  needs: { items: Need[]; more: number };
+  needs: { items: Need[]; more: number; moreHref?: string };
   jobs: { found: number; kept: number; fetched: boolean; newRoles: number };
   cold: { sent: number; to: string[]; replies: string[]; opens: number };
   loops: { sessions: number; projects: string[]; open: number };
@@ -34,7 +34,7 @@ export function pageLines(d: BriefData): BriefItem[] {
 
 export function buildBrief(d: BriefData): BriefSection[] {
   const needs: BriefItem[] = d.needs.items.map((n) => ({ text: n.text, url: n.href, tone: n.kind === "reply" ? "good" : undefined }));
-  if (d.needs.more) needs.push({ text: `and ${d.needs.more} more`, url: "/jobs" });
+  if (d.needs.more) needs.push({ text: `and ${d.needs.more} more`, url: d.needs.moreHref ?? "/today" });
   return [
     { id: "needs", title: "Needs you", items: needs, empty: "Nothing waiting on you." },
     { id: "pages", title: "By page", items: pageLines(d), empty: "Nothing new on any page." },

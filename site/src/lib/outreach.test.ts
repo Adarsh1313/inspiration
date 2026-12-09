@@ -111,8 +111,8 @@ describe("bucketOutreach", () => {
   it("the quiet clock restarts at the last nudge", () => {
     expect(bucketOutreach([mk({ id: "n", nudge1_at: at("2026-12-04") })], now).quiet).toHaveLength(0);
   });
-  it("nudgeNow keeps role emails only", () => {
-    expect(nudgeNow([mk({ id: "a" }), mk({ id: "b", job_id: null })], new Date(at("2026-12-04"))).map((e) => e.id)).toEqual(["a"]);
+  it("nudgeNow keeps job emails (not General ones)", () => {
+    expect(nudgeNow([mk({ id: "a" }), mk({ id: "b", kind: "general" })], new Date(at("2026-12-04"))).map((e) => e.id)).toEqual(["a"]);
   });
   it("splits Jobs and General; General hides archived", () => {
     const l = [mk({ id: "j" }), mk({ id: "g", job_id: null }), mk({ id: "ga", job_id: null, archived_at: at("2026-12-02") }), mk({ id: "ja", archived_at: at("2026-12-02") })];

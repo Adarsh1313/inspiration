@@ -15,9 +15,9 @@ export const hasChanges = (c: Changed) => c.newCards > 0 || c.queuedCapture > 0 
 export async function readChanged(client: pg.Client): Promise<Changed> {
   const last = (await client.query<{ value: string }>("select value from public.hub_settings where key = $1", [KEY])).rows[0]?.value ?? "1970-01-01T00:00:00Z";
   const [fresh, queued, un] = await Promise.all([
-    client.query<{ n: string }>("select count(*) as n from public.cards where status <> 'archived' and created_at > $1", [last]),
+    client.query<{ n: string }>("select count(*) as n from public.cards where status <> 'archived' and added_at > $1", [last]),
     client.query<{ n: string }>("select count(*) as n from public.capture_tasks where status = 'queued' or (status = 'running' and locked_at < now() - interval '30 minutes')"),
-    client.query<{ slug: string }>("select slug from public.cards where status <> 'archived' and enriched_at is null order by created_at desc limit 10"),
+    client.query<{ slug: string }>("select slug from public.cards where status <> 'archived' and enriched_at is null order by added_at desc limit 10"),
   ]);
   return { newCards: Number(fresh.rows[0].n), queuedCapture: Number(queued.rows[0].n), unenriched: un.rows.map((r) => r.slug) };
 }

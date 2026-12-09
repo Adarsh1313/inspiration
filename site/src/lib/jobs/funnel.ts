@@ -26,7 +26,8 @@ export function cumulativeFunnel(jobs: CumJob[], window: FunnelWindow, now: Date
   const inWindow = (iso: string | null) => !!iso && new Date(iso).getTime() >= since;
   const counts: Record<CumStepKey, number> = {
     found: jobs.filter((j) => inWindow(j.found_at)).length,
-    started: jobs.filter((j) => inWindow(j.outreach_started_at ?? j.sent_at)).length,
+    // A role sent in the window has been started, so Started can never be below Sent.
+    started: jobs.filter((j) => inWindow(j.outreach_started_at ?? j.sent_at) || inWindow(j.sent_at)).length,
     sent: jobs.filter((j) => inWindow(j.sent_at)).length,
     replied: jobs.filter((j) => inWindow(j.reply_at)).length,
   };

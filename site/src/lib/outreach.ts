@@ -95,7 +95,7 @@ export function bucketOutreach<T extends Outreach>(list: T[], now: Date): Record
 
 /** Nudges due on role emails: one definition for the nav count, the Command center, the brief and the page. */
 export function nudgeNow<T extends Outreach>(list: T[], now: Date): T[] {
-  return list.filter((e) => !!e.job_id && bucketOf(e, now) === "nudgeNow");
+  return list.filter((e) => e.kind !== "general" && bucketOf(e, now) === "nudgeNow");
 }
 
 export type ReplyEvidence = { from: string; at: string; snippet?: string; subject?: string; auto_submitted?: string | null };

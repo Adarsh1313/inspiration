@@ -1,6 +1,7 @@
 // "Needs you": at most 5 things to act on today. Rank: replies, drafts to send, roles to decide, open loops.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { nudgeNow, type Outreach } from "../outreach";
+import { readNewRoles } from "../counts";
+import type { Outreach } from "../outreach";
 
 export const NEEDS_MAX = 5;
 const DAY = 24 * 60 * 60 * 1000;
@@ -23,14 +24,17 @@ export function names(list: string[], cap = 3): string {
 }
 
 /** Ranked list, capped. `more` is how many ranked items did not fit. */
-export function buildNeeds(r: NeedsRaw): { items: Need[]; more: number } {
+export function buildNeeds(r: NeedsRaw): { items: Need[]; more: number; moreHref: string } {
   const all: Need[] = [
     ...r.replies.map((x) => ({ kind: "reply" as const, text: `${x.who} replied to "${x.subject}"`, href: "/jobs/cold-email?filter=replied", cta: "Open thread" })),
     ...(r.drafts.length ? [{ kind: "draft" as const, text: `${plural(r.drafts.length, "Gmail draft")} ready to send: ${names(r.drafts.map((d) => d.company))}`, href: "/jobs?tab=pipeline", cta: "Pipeline" }] : []),
     ...(r.roles ? [{ kind: "role" as const, text: `${plural(r.roles, "new role")} to start or skip`, href: "/jobs?tab=new", cta: "Jobs, New" }] : []),
     ...r.loops.map((l) => ({ kind: "loop" as const, text: `${l.project || "Chat"} left open: ${l.title}`, href: l.url || "/loops", cta: "Open chat" })),
   ];
-  return { items: all.slice(0, NEEDS_MAX), more: Math.max(0, all.length - NEEDS_MAX) };
+  const rest = all.slice(NEEDS_MAX);
+  // "and N more" opens the page the hidden items live on; Today when they are mixed.
+  const moreHref = rest.length && rest.every((x) => x.href === rest[0].href) ? rest[0].href : "/today";
+  return { items: all.slice(0, NEEDS_MAX), more: rest.length, moreHref };
 }
 
 export async function readNeedsRaw(db: SupabaseClient, now: Date): Promise<NeedsRaw> {
@@ -38,15 +42,14 @@ export async function readNeedsRaw(db: SupabaseClient, now: Date): Promise<Needs
   const [outreach, drafted, roles, loops] = await Promise.all([
     db.from("outreach_emails").select("*").eq("replied", true).gte("reply_at", week).is("archived_at", null).order("reply_at", { ascending: false }).limit(20),
     db.from("job_postings").select("company").eq("triage", "yes").eq("stage", "drafted").limit(50),
-    db.from("job_postings").select("id", { count: "exact", head: true }).eq("triage", "new").is("parked", null),
+    readNewRoles(db),
     db.from("loops").select("title,project_label,chat_url,status,last_session_at,updated_at,snoozed_until").neq("status", "closed").gte("updated_at", week).limit(50),
   ]);
-  void nudgeNow;
   const open = (loops.data ?? []).filter((l) => !l.snoozed_until || new Date(l.snoozed_until as string) <= now);
   return {
     replies: ((outreach.data ?? []) as Outreach[]).map((e) => ({ who: e.recipient_name || e.company || e.recipient, subject: e.subject })),
     drafts: (drafted.data ?? []).map((d) => ({ company: (d.company as string) ?? "" })),
-    roles: roles.count ?? 0,
+    roles,
     loops: open.map((l) => ({ title: l.title as string, project: (l.project_label as string) ?? "", url: (l.chat_url as string | null) ?? null })),
   };
 }
