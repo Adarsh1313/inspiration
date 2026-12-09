@@ -17,6 +17,8 @@ export type ClaudeRequest = {
   issue_number: number | null;
   /** Claude Code session that worked on it, written back by the midnight routine. */
   session_url?: string | null;
+  /** When "Send to Claude" handed it over (the issue gets its hub-agent label then). */
+  sent_at?: string | null;
   created_at: string;
 };
 

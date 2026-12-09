@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { parseLiveUrl, parseLocalUrl, parseRepo, todayIST } from "@/lib/projects/day-blocks";
 import { AGENT_LABEL, approveBlocker, issueFromRequest, type ClaudeRequest, type PrState } from "@/lib/projects/requests";
-import { GitHubError, createIssue, githubToken, issuePrState } from "@/lib/github";
+import { GitHubError, createIssue, githubToken, issuePrState, labelIssue } from "@/lib/github";
 import { addAvoid, parseLines } from "@/lib/projects/design";
 import { serverClient } from "@/lib/supabase";
 import { logAction } from "@/lib/actions-log";
@@ -96,7 +96,7 @@ export async function setWantsAvoid(id: string, wantsText: string, avoidText: st
 
 // ---- Claude queue (projects agent) ----
 
-const REQUEST_COLUMNS = "id,source,project_id,entry_id,ask,payload,status,issue_url,issue_number,created_at,draft_title,draft_body,draft_error";
+const REQUEST_COLUMNS = "id,source,project_id,entry_id,ask,payload,status,issue_url,issue_number,created_at,draft_title,draft_body,draft_error,session_url,sent_at";
 
 export async function setRequestProject(id: string, projectId: string | null): Promise<ActionResult> {
   const { error } = await (await serverClient()).from("claude_requests").update({ project_id: projectId }).eq("id", id).in("status", ["pending", "drafted"]);
@@ -132,7 +132,7 @@ export async function approveRequest(id: string, projectId: string | null): Prom
   let issue: { number: number; url: string };
   try {
     const { title, body } = issueFromRequest(r, todayIST(new Date()));
-    issue = await createIssue((project as { repo: string }).repo, title, body, [AGENT_LABEL], githubToken());
+    issue = await createIssue((project as { repo: string }).repo, title, body, [], githubToken());
   } catch (e) {
     return { ok: false, error: e instanceof GitHubError ? e.message : "Could not reach GitHub." };
   }
@@ -172,18 +172,38 @@ export async function sendBlockToClaude(entryId: string, ask: string): Promise<A
   return { ok: true };
 }
 
-/** Several day blocks → one pending request each, in the existing queue. */
-export async function sendBlocksToClaude(entryIds: string[]): Promise<ActionResult & { sent?: number }> {
-  const ids = [...new Set(entryIds)].slice(0, 50);
-  if (ids.length === 0) return { ok: false, error: "Pick at least one to-do." };
+/** Hand approved to-dos to Claude: label each issue hub-agent (the nightly routine only picks up labelled ones) and stamp sent_at. */
+export async function sendRequestsToClaude(ids: string[]): Promise<ActionResult & { sent?: number }> {
+  const list = [...new Set(ids)].slice(0, 50);
+  if (list.length === 0) return { ok: false, error: "Pick at least one to-do." };
   const supabase = await serverClient();
-  const { data: entries } = await supabase.from("project_entries").select("id,project_id,text").in("id", ids);
-  if (!entries?.length) return { ok: false, error: "Those blocks are gone." };
-  const { error } = await supabase.from("claude_requests").insert(entries.map((e) => ({ source: "projects", project_id: e.project_id, entry_id: e.id, ask: null, payload: { text: e.text } })));
-  if (error) return FAIL;
-  await logAction(supabase, { category: "projects", kind: "send", title: `${entries.length} to-dos sent to Claude`, status: "pending", url: "/projects" });
+  const { data: reqs } = await supabase.from("claude_requests").select("id,project_id,issue_number,status,sent_at").in("id", list);
+  const todo = (reqs ?? []).filter((r) => r.status === "approved" && r.issue_number && !r.sent_at);
+  if (todo.length === 0) return { ok: false, error: "Those are already with Claude." };
+  const { data: projects } = await supabase.from("projects").select("id,repo").in("id", [...new Set(todo.map((r) => r.project_id).filter(Boolean))]);
+  const repoOf = new Map((projects ?? []).map((p) => [p.id as string, p.repo as string | null]));
+  let token: string;
+  try {
+    token = githubToken();
+  } catch (e) {
+    return { ok: false, error: e instanceof GitHubError ? e.message : "GitHub is not set up." };
+  }
+  let sent = 0;
+  for (const r of todo) {
+    const repo = r.project_id ? repoOf.get(r.project_id) : null;
+    if (!repo) continue;
+    try {
+      await labelIssue(repo, r.issue_number as number, AGENT_LABEL, token);
+    } catch (e) {
+      return { ok: false, error: e instanceof GitHubError ? e.message : "Could not reach GitHub." };
+    }
+    await supabase.from("claude_requests").update({ sent_at: new Date().toISOString() }).eq("id", r.id);
+    sent++;
+  }
+  if (sent === 0) return { ok: false, error: "Link a repo on the project first." };
+  await logAction(supabase, { category: "projects", kind: "send", title: `${sent} to-do${sent === 1 ? "" : "s"} sent to Claude`, status: "pending", url: "/projects" });
   nav();
-  return { ok: true, sent: entries.length };
+  return { ok: true, sent };
 }
 
 /** Live PR state for approved requests, read from GitHub. */

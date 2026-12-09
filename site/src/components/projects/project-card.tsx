@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, ExternalLink, GripVertical, Play } from "lucide-react";
-import { archiveProject, deleteEntry, editEntry, sendBlockToClaude, sendBlocksToClaude, setProjectLinks } from "@/app/(app)/projects/actions";
+import { archiveProject, deleteEntry, editEntry, sendBlockToClaude, setProjectLinks } from "@/app/(app)/projects/actions";
 import { allFilename, blockFilename, blockMarkdown, blockText, cardView, toMarkdown, type Block } from "@/lib/projects/day-blocks";
 import { copyText, downloadFile } from "@/lib/projects/download";
 import type { DesignPick, Project, ProjectEntry } from "@/lib/projects/store";
@@ -11,6 +11,8 @@ import { EntryEditor } from "./entry-editor";
 import { ListTextarea } from "./list-textarea";
 import { Menu } from "./menu";
 import { DesignPicks, WantsAvoidSheet } from "./design-picks";
+import { ProjectPanel } from "./project-panel";
+import type { ClaudeRequest } from "@/lib/projects/requests";
 import { ProjectActions, type ProjectExtra } from "./project-actions";
 
 type DragProps = {
@@ -22,8 +24,9 @@ type DragProps = {
 };
 
 export function ProjectCard({
-  project, entries, picks, onPicks, now, onEntry, onGone, onChange, drag, extra,
+  project, entries, picks, onPicks, now, onEntry, onGone, onChange, drag, extra, requests,
 }: {
+  requests: ClaudeRequest[];
   extra: ProjectExtra;
   project: Project;
   picks: DesignPick[];
@@ -36,12 +39,11 @@ export function ProjectCard({
   drag: DragProps;
 }) {
   const { open, blocks } = cardView(entries, now);
+  const inFlight = new Set(requests.filter((r) => r.entry_id && (r.status === "pending" || r.status === "drafting" || r.status === "drafted")).map((r) => r.entry_id));
+  const pendingBlocks = blocks.filter((b) => !b.ticketed && !inFlight.has(b.entry.id));
   const [editingRepo, setEditingRepo] = useState(false);
   const [editingDesign, setEditingDesign] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [sendingMany, setSendingMany] = useState(false);
-  const router = useRouter();
 
   async function archive() {
     const r = await archiveProject(project.id);
@@ -121,35 +123,27 @@ export function ProjectCard({
         {message && <p className="error" role="alert">{message}</p>}
       </header>
       <WantsAvoidSheet project={project} open={editingDesign} onClose={() => setEditingDesign(false)} onSaved={onChange} />
-      <div className="pcard-body">
+      <ProjectPanel
+        project={project}
+        requests={requests}
+        ideas={
+          <div className="pideas-in">
+            <EntryEditor projectId={project.id} slug={project.slug} name={project.name} open={open} onEntry={onEntry} onGone={onGone} />
+            {pendingBlocks.length > 0 && (
+              <ul className="pblocks">
+                {pendingBlocks.map((b) => (
+                  <BlockRow key={b.entry.id} block={b} slug={project.slug} onEntry={onEntry} onGone={onGone} />
+                ))}
+              </ul>
+            )}
+          </div>
+        }
+      />
+      <details className="pmore">
+        <summary>Run, loops and design picks</summary>
         <ProjectActions project={project} extra={extra} />
-        <details className="pideas" open={open ? true : undefined}>
-          <summary>Ideas <span className="mono">({entries.length})</span></summary>
-          <DesignPicks picks={picks} onPicks={onPicks} onProject={onChange} />
-          <EntryEditor projectId={project.id} slug={project.slug} name={project.name} open={open} onEntry={onEntry} onGone={onGone} />
-          {picked.length > 0 && (
-            <div className="psendbar" role="status">
-              <button type="button" className="btn bar-btn" disabled={sendingMany} onClick={async () => {
-                setSendingMany(true);
-                const r = await sendBlocksToClaude(picked);
-                setSendingMany(false);
-                if (!r.ok) return setMessage(r.error);
-                setPicked([]);
-                setMessage(null);
-                router.refresh();
-              }}>{sendingMany ? "Sending…" : `Send ${picked.length} to Claude`}</button>
-              <button type="button" className="link" onClick={() => setPicked([])}>Clear</button>
-            </div>
-          )}
-          {blocks.length > 0 && (
-            <ul className="pblocks">
-              {blocks.map((b) => (
-                <BlockRow key={b.entry.id} block={b} slug={project.slug} onEntry={onEntry} onGone={onGone} picked={picked.includes(b.entry.id)} onPick={(on) => setPicked((p) => (on ? [...p, b.entry.id] : p.filter((x) => x !== b.entry.id)))} />
-              ))}
-            </ul>
-          )}
-        </details>
-      </div>
+        <DesignPicks picks={picks} onPicks={onPicks} onProject={onChange} />
+      </details>
     </section>
   );
 }
@@ -186,7 +180,7 @@ function LinksForm({ project, onDone }: { project: Project; onDone: (patch?: Par
   );
 }
 
-function BlockRow({ block, slug, onEntry, onGone, picked, onPick }: { block: Block; slug: string; onEntry: (e: ProjectEntry) => void; onGone: (id: string) => void; picked: boolean; onPick: (on: boolean) => void }) {
+function BlockRow({ block, slug, onEntry, onGone }: { block: Block; slug: string; onEntry: (e: ProjectEntry) => void; onGone: (id: string) => void }) {
   const [expanded, setExpanded] = useState(false);
   const [mode, setMode] = useState<"view" | "edit" | "confirm" | "send">("view");
   const [ask, setAsk] = useState("");
@@ -214,7 +208,6 @@ function BlockRow({ block, slug, onEntry, onGone, picked, onPick }: { block: Blo
   return (
     <li className="pblock" data-expanded={expanded}>
       <div className="pblock-row">
-        {!ticketed && <input type="checkbox" className="pblock-pick" checked={picked} onChange={(e) => onPick(e.target.checked)} aria-label={`Select ${label} to send to Claude`} />}
         <button type="button" className="pblock-toggle" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
           <ChevronRight size={14} strokeWidth={1.5} className="pblock-chevron" aria-hidden />
           <span className="mono">{label}</span>
@@ -227,7 +220,7 @@ function BlockRow({ block, slug, onEntry, onGone, picked, onPick }: { block: Blo
             { label: copied ? "Copied" : "Copy", onSelect: () => void copyText(blockText(entry)).then((ok) => { setCopied(ok); setTimeout(() => setCopied(false), 1500); }) },
             { label: "Download .md", onSelect: () => downloadFile(blockFilename(slug, entry, "md"), blockMarkdown(entry), "text/markdown") },
             { label: "Download .txt", onSelect: () => downloadFile(blockFilename(slug, entry, "txt"), blockText(entry), "text/plain") },
-            { label: sent ? "Sent to Claude" : "Send to Claude", onSelect: () => { setAsk(""); setMode("send"); setExpanded(true); }, disabled: sent || !!entry.ticketed_at },
+            { label: sent ? "Issue requested" : "Make issue", onSelect: () => { setAsk(""); setMode("send"); setExpanded(true); }, disabled: sent || !!entry.ticketed_at },
             { label: "Delete", onSelect: () => { setMode("confirm"); setExpanded(true); }, danger: true },
           ]}
         />
@@ -248,7 +241,7 @@ function BlockRow({ block, slug, onEntry, onGone, picked, onPick }: { block: Blo
           {mode === "send" && (
             <form
               className="pblock-confirm"
-              aria-label={`Send ${label} to Claude`}
+              aria-label={`Make an issue from ${label}`}
               onSubmit={async (e) => {
                 e.preventDefault();
                 const r = await sendBlockToClaude(entry.id, ask);
@@ -259,7 +252,7 @@ function BlockRow({ block, slug, onEntry, onGone, picked, onPick }: { block: Blo
                 router.refresh(); // the Claude queue above picks it up
               }}
             >
-              <p>Queue this block for Claude. Nothing runs until you approve it in the Claude queue.</p>
+              <p>Claude Haiku drafts the issue. Nothing is created until you approve it in the Claude queue.</p>
               <input className="input" value={ask} maxLength={500} placeholder="Ask (optional): what should Claude do?" aria-label="Ask" onChange={(e) => setAsk(e.target.value)} autoFocus />
               <div className="row">
                 <button type="submit" className="btn bar-btn">Send</button>

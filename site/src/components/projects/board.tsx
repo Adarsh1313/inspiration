@@ -5,18 +5,19 @@ import { reorderProjects, restoreProject } from "@/app/(app)/projects/actions";
 import { browserClient } from "@/lib/supabase-browser";
 import type { DesignPick, Project, ProjectEntry } from "@/lib/projects/store";
 import { ProjectCard } from "./project-card";
+import type { ClaudeRequest } from "@/lib/projects/requests";
 import type { ProjectExtra } from "./project-actions";
 
 const TICK_MS = 30_000;
 
 type Change = { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> };
 
-export function ProjectsBoard({ initialProjects, initialEntries, initialPicks, extras }: { initialProjects: Project[]; initialEntries: ProjectEntry[]; initialPicks: DesignPick[]; extras: Record<string, ProjectExtra> }) {
+export function ProjectsBoard({ initialProjects, initialEntries, initialPicks, extras, requests }: { initialProjects: Project[]; initialEntries: ProjectEntry[]; initialPicks: DesignPick[]; extras: Record<string, ProjectExtra>; requests: ClaudeRequest[] }) {
+  const [selected, setSelected] = useState<string | null>(null);
   const [picks, setPicks] = useState(initialPicks);
   const [projects, setProjects] = useState(initialProjects);
   const [entries, setEntries] = useState(initialEntries);
   const [now, setNow] = useState(() => new Date());
-  const [dragId, setDragId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Re-evaluate "today" so a card rolls over at midnight IST while the page is open.
@@ -54,18 +55,12 @@ export function ProjectsBoard({ initialProjects, initialEntries, initialPicks, e
 
   const active = projects.filter((p) => !p.archived_at).sort((a, b) => a.position - b.position);
   const archived = projects.filter((p) => p.archived_at);
+  const current = active.find((p) => p.id === selected) ?? active[0];
 
   async function applyOrder(ids: string[]) {
     setProjects((all) => all.map((p) => (ids.includes(p.id) ? { ...p, position: ids.indexOf(p.id) } : p)));
     const r = await reorderProjects(ids);
     setError(r.ok ? null : r.error);
-  }
-
-  function moveBefore(id: string, targetId: string) {
-    if (id === targetId) return;
-    const ids = active.map((p) => p.id).filter((x) => x !== id);
-    ids.splice(ids.indexOf(targetId), 0, id);
-    void applyOrder(ids);
   }
 
   function step(id: string, dir: -1 | 1) {
@@ -88,31 +83,35 @@ export function ProjectsBoard({ initialProjects, initialEntries, initialPicks, e
       {active.length === 0 ? (
         <p className="hint">No active projects yet.</p>
       ) : (
-        <div className="pgrid">
-          {active.map((p) => (
+        <div className="pmain">
+          <nav className="plist" aria-label="Projects">
+            {active.map((p) => {
+              const open = requests.filter((r) => r.project_id === p.id && r.status === "approved" && !r.sent_at).length;
+              return (
+                <button key={p.id} type="button" className="plist-item" data-on={p.id === current?.id} aria-current={p.id === current?.id ? "true" : undefined} onClick={() => setSelected(p.id)}>
+                  <span>{p.name}</span>
+                  <span className="mono">{open}</span>
+                </button>
+              );
+            })}
+            <p className="hint">Number = open to-dos</p>
+          </nav>
+          {current && (
             <ProjectCard
-              key={p.id}
-              project={p}
-              entries={entries.filter((e) => e.project_id === p.id)}
-              picks={picks.filter((k) => k.project_id === p.id)}
-              onPicks={(next) => setPicks((all) => [...all.filter((k) => k.project_id !== p.id), ...next])}
+              key={current.id}
+              project={current}
+              requests={requests}
+              entries={entries.filter((e) => e.project_id === current.id)}
+              picks={picks.filter((k) => k.project_id === current.id)}
+              onPicks={(next) => setPicks((all) => [...all.filter((k) => k.project_id !== current.id), ...next])}
               now={now}
-              extra={extras[p.id] ?? { server: null, next: null, runner: "off" }}
+              extra={extras[current.id] ?? { server: null, next: null, runner: "off" }}
               onEntry={upsertEntry}
               onGone={removeEntry}
-              onChange={(patch) => patchProject(p.id, patch)}
-              drag={{
-                dragging: dragId === p.id,
-                onDragStart: () => setDragId(p.id),
-                onDragEnd: () => setDragId(null),
-                onDrop: () => {
-                  if (dragId) moveBefore(dragId, p.id);
-                  setDragId(null);
-                },
-                onMove: (dir) => step(p.id, dir),
-              }}
+              onChange={(patch) => patchProject(current.id, patch)}
+              drag={{ dragging: false, onDragStart: () => {}, onDragEnd: () => {}, onDrop: () => {}, onMove: (dir) => step(current.id, dir) }}
             />
-          ))}
+          )}
         </div>
       )}
       {error && <p className="error" role="alert">{error}</p>}

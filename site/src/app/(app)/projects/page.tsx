@@ -32,8 +32,8 @@ export default async function Page() {
   return (
     <>
       <PageHeader title="Active projects" lede="Run, open and see what is next. Ideas are folded under each card." info={<InfoFlow page="projects" label="Projects" />} />
-      <ClaudeQueue key={requests.map((r) => r.id).join()} initial={requests} projects={projects} />
-      <ProjectsBoard initialProjects={projects} initialEntries={entries} initialPicks={picks} extras={extras} />
+      <ClaudeQueue key={requests.map((r) => `${r.id}${r.status}${r.sent_at}`).join()} initial={requests} projects={projects} />
+      <ProjectsBoard initialProjects={projects} initialEntries={entries} initialPicks={picks} extras={extras} requests={requests} />
       <PageTools area="projects" />
     </>
   );

@@ -34,6 +34,13 @@ export async function createIssue(repo: string, title: string, body: string, lab
   return { number: data.number, url: data.html_url };
 }
 
+/** Add a label to an existing issue, creating the label first if the repo lacks it. */
+export async function labelIssue(repo: string, issue: number, label: string, token: string, f: Fetch = fetch): Promise<void> {
+  await ensureLabel(repo, label, token, f);
+  const res = await f(`${API}/repos/${repo}/issues/${issue}/labels`, { method: "POST", headers: headers(token), body: JSON.stringify({ labels: [label] }) });
+  if (!res.ok) throw new GitHubError(`Could not label #${issue} in ${repo} (${res.status}).`);
+}
+
 type SearchItem = { state: "open" | "closed"; pull_request?: { merged_at: string | null }; html_url: string };
 
 /** Map a PR search result to a state: merged wins, then open, then closed. Pure. */
