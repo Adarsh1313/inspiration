@@ -3,7 +3,7 @@
 const DAY = 24 * 60 * 60 * 1000;
 
 // ---- Cumulative funnel (hub revamp, slice A) ----
-// One set of jobs (found inside the window); every step is a subset of the step before, so numbers only go down.
+// Each stage is counted by its own event date inside the window (hub v4), so a later stage can exceed an earlier one.
 
 export type FunnelWindow = 7 | 15 | 30 | "all";
 export const FUNNEL_WINDOWS: FunnelWindow[] = [7, 15, 30, "all"];
@@ -20,13 +20,16 @@ export function parseWindow(v: string | string[] | undefined): FunnelWindow {
   return n === 15 || n === 30 ? n : 7;
 }
 
+/** Each stage is counted by the day it happened, so a window shows what moved in it (not a cohort of roles found in it). */
 export function cumulativeFunnel(jobs: CumJob[], window: FunnelWindow, now: Date): CumStep[] {
   const since = window === "all" ? -Infinity : now.getTime() - window * DAY;
-  const found = jobs.filter((j) => new Date(j.found_at).getTime() >= since);
-  const started = found.filter((j) => j.outreach_started_at || j.sent_at || j.reply_at);
-  const sent = started.filter((j) => j.sent_at);
-  const replied = sent.filter((j) => j.reply_at);
-  const counts: Record<CumStepKey, number> = { found: found.length, started: started.length, sent: sent.length, replied: replied.length };
+  const inWindow = (iso: string | null) => !!iso && new Date(iso).getTime() >= since;
+  const counts: Record<CumStepKey, number> = {
+    found: jobs.filter((j) => inWindow(j.found_at)).length,
+    started: jobs.filter((j) => inWindow(j.outreach_started_at ?? j.sent_at)).length,
+    sent: jobs.filter((j) => inWindow(j.sent_at)).length,
+    replied: jobs.filter((j) => inWindow(j.reply_at)).length,
+  };
   return (Object.keys(CUM_LABEL) as CumStepKey[]).map((key) => ({ key, label: CUM_LABEL[key], count: counts[key] }));
 }
 

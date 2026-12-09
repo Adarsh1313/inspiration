@@ -9,6 +9,7 @@ import { RUN_LABEL, STAGES, isPersonRole, type RunKind, type Stage } from "@/lib
 import { logAction } from "@/lib/actions-log";
 import { jobFromHtml, sourceOfUrl } from "@/lib/jobs/job-html";
 import { resolveExperience } from "@/lib/jobs/experience";
+import { JOB_TABS, PAUSED_KEY, readPaused, type JobTabKey } from "@/lib/jobs/tabs";
 import { addFoundRole, addUncheckedLink } from "@/lib/jobs/store";
 
 export type JobActionResult = { ok: true } | { ok: false; error: string };
@@ -279,5 +280,17 @@ export async function addPerson(jobId: string, p: { name: string; email: string;
   await logAction(supabase, { category: "jobs", kind: "contact", title: `Person added: ${p.name || email} · ${job.company}`, url: "/jobs?tab=pipeline", ref_id: jobId });
   await queueAfterYes(supabase);
   revalidatePath("/jobs");
+  return { ok: true };
+}
+
+/** Jobs Settings: switch one tab between Working and Paused. Paused turns that tab's runs and counts off. */
+export async function setTabPaused(tab: JobTabKey, paused: boolean): Promise<JobActionResult> {
+  if (!JOB_TABS.some((t) => t.key === tab)) return { ok: false, error: "Unknown tab." };
+  const db = await serverClient();
+  const cur = await readPaused(db);
+  const next = JOB_TABS.map((t) => t.key).filter((k) => (k === tab ? paused : cur.includes(k)));
+  const { error } = await db.from("hub_settings").upsert({ key: PAUSED_KEY, value: next, updated_at: new Date().toISOString() });
+  if (error) return FAILED;
+  revalidatePath("/jobs", "layout");
   return { ok: true };
 }

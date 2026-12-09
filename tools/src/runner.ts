@@ -400,6 +400,8 @@ async function tick() {
 async function schedule() {
   const client = await connect();
   try {
+    const paused = (await client.query<{ value: string[] }>("select value from public.hub_settings where key = 'tab_paused'")).rows[0]?.value ?? [];
+    if (paused.includes("new")) return console.log("Skipped: Jobs New is Paused in Settings.");
     const { rows } = await client.query("select kind, trigger, status, created_at::text from public.run_requests where created_at > now() - interval '1 day'");
     if (!shouldSchedule(rows, new Date())) return console.log("Skipped: a fetch ran in the last 12 hours.");
     await client.query("insert into public.run_requests (kind, trigger) values ('fetch-jobs', 'schedule')");

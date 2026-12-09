@@ -1333,3 +1333,24 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .trun li[data-state="failed"], .trun li[data-state="failed"] .trun-dot { color: var(--warn); }
 .trun li[data-state="failed"] .trun-dot { background: var(--warn); }
 @media (max-width: 48rem) { .tgrid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Jobs home, tab strip and Working / Paused (hub v4) */
+.jnav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.jnav .seg, .jnav .btn { margin-top: 0; }
+.jstate { display: inline-block; width: var(--space-2); height: var(--space-2); margin-right: var(--space-2); border-radius: var(--radius-full); background: var(--accent); }
+.jstate[data-paused="true"] { background: var(--warn); }
+.jhome { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--space-6); margin-top: var(--space-5); align-items: start; }
+.jhome-left { display: grid; gap: var(--space-5); }
+.jhome-left .page-tools { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+.jhome-cta { justify-self: start; margin-top: 0; }
+.jtiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: var(--space-3); }
+.jtile { display: grid; gap: var(--space-1); padding: var(--space-4); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); color: var(--ink); text-decoration: none; transition: border-color var(--dur-fast) var(--ease-out); }
+@media (hover: hover) { .jtile:hover { border-color: var(--line-strong); } }
+.jtile[data-paused="true"] .jtile-count { color: var(--ink-faint); }
+.jtile-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.jtile-name { font-weight: var(--weight-medium); }
+.jtile-count { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.jtile-state { font-size: var(--text-xs); }
+.jtile-state[data-paused="false"] { color: var(--accent); }
+.jtile-state[data-paused="true"] { color: var(--warn); }
+@media (max-width: 48rem) { .jhome { grid-template-columns: minmax(0, 1fr); } }

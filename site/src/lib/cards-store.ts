@@ -129,7 +129,7 @@ export type NavCounts = { design: number; shelves: Record<Shelf, number>; jobs: 
 
 /** Counts for the side nav: one light query per area. Any failure counts as 0 so the shell never breaks. */
 export async function readNavCounts(supabase: SupabaseClient): Promise<NavCounts> {
-  const [cards, notes, jobs, projects, watch, pending, outreach, loops] = await Promise.all([
+  const [cards, notes, jobs, projects, watch, pending, outreach, loops, pausedRow] = await Promise.all([
     supabase.from("cards").select("shelf,status").neq("status", "archived"),
     supabase.from("notes").select("id", { count: "exact", head: true }).eq("status", "active"),
     supabase.from("job_postings").select("id", { count: "exact", head: true }),
@@ -138,17 +138,20 @@ export async function readNavCounts(supabase: SupabaseClient): Promise<NavCounts
     supabase.from("claude_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "drafted"]),
     supabase.from("outreach_emails").select("job_id,first_open_at,last_activity_at,sent_at,replied,bounced,nudge_status,reply_at,archived_at,nudge1_at,nudge2_at").not("job_id", "is", null).gte("sent_at", new Date(Date.now() - 60 * 86_400_000).toISOString()),
     supabase.from("loops").select("id", { count: "exact", head: true }).neq("status", "closed"),
+    supabase.from("hub_settings").select("value").eq("key", "tab_paused").maybeSingle(),
   ]);
+  // Paused Jobs tabs (hub v4) turn their counts off.
+  const paused = pausedRow.data ? (pausedRow.data.value as string[]) : ["filter", "companies"];
   const shelves = shelfCounts((cards.data ?? []) as Pick<GalleryCard, "shelf" | "status">[]);
   return {
     design: (cards.data ?? []).length,
     shelves,
-    jobs: jobs.count ?? 0,
+    jobs: paused.includes("new") && paused.includes("pipeline") ? 0 : jobs.count ?? 0,
     thoughts: notes.count ?? 0,
     projects: projects.count ?? 0,
     loops: loops.count ?? 0,
     watch: watch.count ?? 0,
     claudePending: pending.count ?? 0,
-    nudges: nudgeNow((outreach.data ?? []) as Outreach[], new Date()).length,
+    nudges: paused.includes("email") ? 0 : nudgeNow((outreach.data ?? []) as Outreach[], new Date()).length,
   };
 }

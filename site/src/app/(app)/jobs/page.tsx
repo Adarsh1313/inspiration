@@ -1,9 +1,10 @@
-import { PageTools } from "@/components/page-tools";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { PageHeader } from "@/components/page-header";
 import { Suspense } from "react";
-import { CumFunnel } from "@/components/jobs/funnel-view";
+import { JobsHome } from "@/components/jobs/jobs-home";
+import { JobsTop } from "@/components/jobs/jobs-top";
 import { LinkPaste } from "@/components/jobs/link-paste";
 import { logoDomain } from "@/lib/jobs/logo-domain";
 import { NewBoard } from "@/components/jobs/new-board";
@@ -12,13 +13,11 @@ import { PipelineBoard, type PipelineRow } from "@/components/jobs/pipeline-boar
 import { RowActions } from "@/components/jobs/row-actions";
 import { Suggestion } from "@/components/jobs/suggestion";
 import { openSuggestion } from "@/lib/reply-suggest";
-import { SettingsDrawer } from "@/components/jobs/settings-drawer";
-import { PageHeader } from "@/components/page-header";
 import { resolveExperience } from "@/lib/jobs/experience";
-import { cumulativeFunnel, parseWindow } from "@/lib/jobs/funnel";
+import { parseWindow } from "@/lib/jobs/funnel";
 import { newTabSections, staleUndecided } from "@/lib/jobs/new-tab";
 import { pickPeople, pipelineStatus, rowSteps, type Candidate } from "@/lib/jobs/people";
-import { ROLE_COLUMNS, readCumulative, readHome, readUnchecked, type Role } from "@/lib/jobs/store";
+import { ROLE_COLUMNS, readUnchecked, type Role } from "@/lib/jobs/store";
 import { companyKey } from "@/lib/jobs/pipeline";
 import { companyFromDomain, gmailUrl, type Outreach } from "@/lib/outreach";
 import { HISTORY_FILTERS, HISTORY_SINCE, historyRows, type HistoryFilter } from "@/lib/outreach-import";
@@ -36,57 +35,40 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   if (typeof sp.tab === "string" && OLD_TABS[sp.tab]) redirect(OLD_TABS[sp.tab]);
   if (sp.status) redirect("/jobs/saved");
-  const tab: Tab = TABS.some(([t]) => t === sp.tab) ? (sp.tab as Tab) : "new";
+  const known = TABS.some(([t]) => t === sp.tab);
+  const tab: Tab = known ? (sp.tab as Tab) : "new";
   const window = parseWindow(sp.window);
+  const windowParam = typeof sp.window === "string" ? sp.window : null;
   const now = new Date();
-  const q = (t: Tab) => `/jobs?tab=${t}${sp.window ? `&window=${sp.window}` : ""}`;
   const skel = <div className="page-loading" role="status" aria-label="Loading"><div className="skel skel-block" /></div>;
+  const label = TABS.find(([t]) => t === tab)![1];
 
-  // The tab strip paints at once; header, funnel and the tab body stream in behind it, so a tab click never waits on a full render.
+  // No ?tab= means Home. The header, funnel and tab body stream in behind the first paint.
+  if (!known) {
+    return (
+      <>
+        <Suspense fallback={<div className="watch-head"><PageHeader title="Jobs" lede="Loading…" /></div>}>
+          <JobsTop current="home" title="Jobs" lede="Start outreach is the only yes; people, teardown and drafts follow on their own." window={window} windowParam={windowParam} settingsOpen={sp.settings === "1"} />
+        </Suspense>
+        <Suspense fallback={skel}><JobsHome now={now} window={windowParam} /></Suspense>
+        <LinkPaste />
+      </>
+    );
+  }
   return (
     <>
-      <Suspense fallback={<div className="watch-head"><PageHeader title="Jobs" lede="Loading…" /></div>}>
-        <JobsHead settings={sp.settings === "1"} now={now} />
+      <Suspense fallback={<div className="watch-head"><PageHeader title={label} lede="Loading…" /></div>}>
+        <JobsTop current={tab} title={label} lede="Start outreach is the only yes; people, teardown and drafts follow on their own." window={window} windowParam={windowParam} settingsOpen={sp.settings === "1"} />
       </Suspense>
-      <div className="jshell-head">
-        <nav className="seg" aria-label="Jobs tabs">
-          {TABS.map(([t, label]) => (
-            <Link key={t} href={q(t)} scroll={false} className="seg-btn" aria-current={tab === t ? "page" : undefined}>{label}</Link>
-          ))}
-        </nav>
-        <Suspense fallback={null}><Funnel window={window} tab={tab} now={now} /></Suspense>
-      </div>
       <Suspense key={`${tab}|${sp.hf ?? ""}|${sp.senior ?? ""}`} fallback={skel}>
         {tab === "new" && <NewTab showSenior={sp.senior === "1"} now={now} />}
         {tab === "pipeline" && <PipelineTab now={now} />}
-        {tab === "history" && <HistoryTab filter={HISTORY_FILTERS.find(([f]) => f === sp.hf)?.[0] ?? "all"} now={now} window={typeof sp.window === "string" ? sp.window : null} />}
+        {tab === "history" && <HistoryTab filter={HISTORY_FILTERS.find(([f]) => f === sp.hf)?.[0] ?? "all"} now={now} window={windowParam} />}
         {tab === "filter" && <FilterTab />}
       </Suspense>
       <LinkPaste />
-      <PageTools area="jobs" />
     </>
   );
-}
-
-async function JobsHead({ settings, now }: { settings: boolean; now: Date }) {
-  const supabase = await serverClient();
-  const [home, resumeRow] = await Promise.all([
-    readHome(supabase, now).catch(() => null),
-    supabase.from("hub_settings").select("value").eq("key", "resume").maybeSingle(),
-  ]);
-  const resume = (resumeRow.data?.value as { name: string; uploaded_at: string } | undefined) ?? null;
-  const last = home?.lastRunAt ? new Date(home.lastRunAt).toLocaleString("en-IN", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "never";
-  return (
-    <div className="watch-head">
-      <PageHeader title="Jobs" lede={`Last run ${last}. Start outreach is the only yes; people, teardown and drafts follow on their own.`} />
-      <SettingsDrawer page="jobs" resume={resume} runs={home?.runs ?? []} sources={home?.sources ?? []} openOnLoad={settings} />
-    </div>
-  );
-}
-
-async function Funnel({ window, tab, now }: { window: ReturnType<typeof parseWindow>; tab: Tab; now: Date }) {
-  const cum = await readCumulative(await serverClient()).catch(() => null);
-  return cum ? <CumFunnel steps={cumulativeFunnel(cum, window, now)} window={window} tab={tab} /> : null;
 }
 
 /** Roles found before 25 Nov, parked for a manual check: bring back what is still open, delete the rest. */

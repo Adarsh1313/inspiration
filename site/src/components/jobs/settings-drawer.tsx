@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Play, Settings, X } from "lucide-react";
-import { createAgentToken, listAgentTokens, queueRun, revokeAgentToken, uploadResume, type AgentToken } from "@/app/(app)/jobs/actions";
+import { createAgentToken, listAgentTokens, queueRun, revokeAgentToken, setTabPaused, uploadResume, type AgentToken } from "@/app/(app)/jobs/actions";
 import { useAct } from "@/components/jobs/pipeline";
 import { formatDate } from "@/lib/format";
 import { parseRunResult, RUN_LABEL, type RunKind } from "@/lib/jobs/pipeline";
 import type { Run } from "@/lib/jobs/store";
 import { dropHint, sourceLine, type SourceLine } from "@/lib/jobs/sources";
+import { JOB_TABS, type JobTabKey } from "@/lib/jobs/tabs";
 
 export type DrawerPage = "jobs" | "cold-email";
 
@@ -88,7 +89,7 @@ function Tokens({ only }: { only?: string }) {
   );
 }
 
-function JobsSections({ resume, runs, sources }: { resume: { name: string; uploaded_at: string } | null; runs: Run[]; sources: SourceLine[] }) {
+function JobsSections({ resume, runs, sources, paused }: { resume: { name: string; uploaded_at: string } | null; runs: Run[]; sources: SourceLine[]; paused: JobTabKey[] }) {
   const { act, pending, error } = useAct();
   const coverage = runs.map((r) => parseRunResult(r.result)).find((r) => r && r.coverage.length)?.coverage ?? [];
   return (
@@ -122,8 +123,19 @@ function JobsSections({ resume, runs, sources }: { resume: { name: string; uploa
           </ul>
         )}
       </Section>
+      <Section title="Tabs">
+        <p className="hint">Working or Paused, set by hand. Paused turns that tab&apos;s runs and counts off.</p>
+        <ul className="ext-list">
+          {JOB_TABS.map((t) => (
+            <li key={t.key}>
+              <span>{t.label}</span>
+              <button type="button" className="chip chip-btn jtile-state" data-paused={paused.includes(t.key)} disabled={pending} aria-pressed={paused.includes(t.key)} onClick={() => act(() => setTabPaused(t.key, !paused.includes(t.key)))}>{paused.includes(t.key) ? "Paused" : "Working"}</button>
+            </li>
+          ))}
+        </ul>
+      </Section>
       <Section title="Runs">
-        <p className="hint">Automatic: Wed and Fri at 09:00, skipped if you ran it in the last 2 days. Runs happen on your laptop, with no browser and no paid tools.</p>
+        <p className="hint">Automatic: every day at 6:30 (the laptop wakes for it), skipped if a fetch ran in the last 12 hours. Runs happen on your laptop, with no browser and no paid tools.</p>
         <div className="row jruns-buttons">
           {(["fetch-jobs", "find-jobs", "find-people", "draft-all"] as RunKind[]).map((k) => (
             <button key={k} type="button" className={k === "fetch-jobs" ? "btn" : "btn secondary"} disabled={pending} onClick={() => act(() => queueRun(k))}>
@@ -180,7 +192,7 @@ function ColdEmailSections({ resume }: { resume: { name: string; uploaded_at: st
 }
 
 /** One ⚙ button, one right-hand drawer. Its sections depend on the page. */
-export function SettingsDrawer({ page, resume, runs = [], sources = [], openOnLoad = false }: { page: DrawerPage; resume: { name: string; uploaded_at: string } | null; runs?: Run[]; sources?: SourceLine[]; openOnLoad?: boolean }) {
+export function SettingsDrawer({ page, resume, runs = [], sources = [], paused = [], openOnLoad = false }: { page: DrawerPage; resume: { name: string; uploaded_at: string } | null; runs?: Run[]; sources?: SourceLine[]; paused?: JobTabKey[]; openOnLoad?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -200,7 +212,7 @@ export function SettingsDrawer({ page, resume, runs = [], sources = [], openOnLo
             <h2 className="drawer-title">{page === "jobs" ? "Jobs settings" : "Cold email settings"}</h2>
             <button type="button" className="icon-btn" aria-label="Close" onClick={() => dialog.current?.close()}><X size={16} strokeWidth={1.5} /></button>
           </div>
-          {open && (page === "jobs" ? <JobsSections resume={resume} runs={runs} sources={sources} /> : <ColdEmailSections resume={resume} />)}
+          {open && (page === "jobs" ? <JobsSections resume={resume} runs={runs} sources={sources} paused={paused} /> : <ColdEmailSections resume={resume} />)}
         </div>
       </dialog>
     </>

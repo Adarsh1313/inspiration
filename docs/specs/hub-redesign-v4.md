@@ -48,7 +48,7 @@ Source: `design/wireframes/hub-redesign-v4-notes.md` (rounds 2, 3, 4), `docs/run
 ## Progress
 - [x] 1 Command center out + Today
 - [x] 2 Runs (daily 6:30 Jobs fetch with wake-to-run, Design morning batch, drop brief email)
-- [ ] 3 Jobs home + funnel + Working/Paused
+- [x] 3 Jobs home + funnel + Working/Paused
 - [ ] 4 Cold email rebuild + General tab
 - [ ] 5 Design redesign
 - [ ] 6 Projects (info icon, multi-select Send N to Claude, session links)
