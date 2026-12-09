@@ -10,7 +10,7 @@ import { runnerLiveness, type ServerRow } from "@/lib/projects/local";
 import { nextLoop, type Loop } from "@/lib/loops/loops";
 import type { ProjectExtra } from "@/components/projects/project-actions";
 
-export const metadata: Metadata = { title: "Active projects" };
+export const metadata: Metadata = { title: "Projects" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
