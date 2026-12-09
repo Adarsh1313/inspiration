@@ -32,4 +32,4 @@ Working list to fine-tune. "Now" is how the code behaves on 2026-12-09; "Want" i
 
 - Today said "Review 26 jobs" while New showed 6. The count included 20 roles parked in To be filtered. Fixed in code (not deployed yet).
 - Skip could take the Jobs page down ("This page couldn't load") when the action failed, and the row only left after a full refresh. Fixed in code (not deployed yet): errors now show inline and the row leaves at once.
-- install-runner.ps1 and jobs-pipeline.md mention Tue and Thu 6:30 runs. Only Wed and Fri 9:00 are registered.
+- Fixed in hub v4 slice 2: the fetch is daily 6:30 (wake-to-run) and the Design batch is daily 6:40; the stale Tue/Thu text is gone.

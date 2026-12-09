@@ -17,7 +17,7 @@ The hub becomes the one place for the pipeline; the sheet is imported and retire
   - **Companies:** every company seen from every source, filterable by source and YC; each with its contacts (add 2–5 by name or LinkedIn URL) and its roles.
   - **Runs:** buttons Find jobs, Find people, Draft all, Run all; a list of runs with status, timing and a short log.
 - **Runs happen on the laptop:** a button writes a `run_requests` row. The local hub worker (Task Scheduler, every minute) picks it up and runs `claude -p --chrome` with the step's prompt, using the real Chrome logins (LinkedIn, Apollo web); agent-reach is the LinkedIn fallback. Steps run separately, Sonnet for research and runs, Haiku for basic steps.
-- **Fallback schedule:** Find jobs runs Tue and Thu at 6:30 and Wed and Fri at 9:00 IST (laptop on), skipped if a manual Find ran in the last 2 days.
+- **Fallback schedule:** The Jobs fetch runs every day at 6:30 IST (laptop wakes for it), skipped if a fetch ran in the last 12 hours.
 - **12am action sync (cloud):** a Claude cloud routine, only when there is queued work, drafts leftovers (Gmail drafts only, never sends) and syncs sent/replied status through the agent API.
 - **Drafting:** Sonnet researches each contact and writes a structured brief (product hook, 2–3 resume points matched to the JD, one question); Haiku turns it into the draft with the founder or HR outreach skill. The resume uploaded in the hub is attached. The first 5 Haiku drafts are compared with Sonnet; if worse, drafting switches back to Sonnet (a setting).
 - **Caps:** Apollo at most 20 reveals per run (LinkedIn People first to pick the person, Apollo only for the email); about 5 pages per search; JD opened only after the title filter.

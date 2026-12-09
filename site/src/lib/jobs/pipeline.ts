@@ -53,12 +53,10 @@ export function nextStage(current: Stage, contacts: { email: string | null }[], 
   return "people";
 }
 
-/** The scheduled Find runs unless a manual Find ran (or is queued) in the last 2 days. */
+/** The daily 6:30 Find runs unless another Find was queued or ran in the last 12 hours (so a double trigger never fetches twice). */
 export function shouldSchedule(runs: { kind: string; trigger: string; created_at: string; status: string }[], now: Date): boolean {
-  const since = now.getTime() - 2 * 24 * 60 * 60 * 1000;
-  return !runs.some(
-    (r) => (r.kind === "find-jobs" || r.kind === "fetch-jobs" || r.kind === "run-all") && r.trigger === "manual" && r.status !== "failed" && new Date(r.created_at).getTime() >= since,
-  );
+  const since = now.getTime() - 12 * 60 * 60 * 1000;
+  return !runs.some((r) => (r.kind === "find-jobs" || r.kind === "fetch-jobs" || r.kind === "run-all") && r.status !== "failed" && new Date(r.created_at).getTime() >= since);
 }
 
 /** How many Apollo reveals this run may still use. */

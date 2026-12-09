@@ -26,11 +26,10 @@ describe("nextStage", () => {
 
 describe("shouldSchedule", () => {
   const now = new Date("2026-12-03T03:30:00Z");
-  it("skips when a manual Find ran in the last 2 days", () => {
-    expect(shouldSchedule([{ kind: "find-jobs", trigger: "manual", status: "done", created_at: "2026-12-02T10:00:00Z" }], now)).toBe(false);
-    expect(shouldSchedule([{ kind: "find-jobs", trigger: "manual", status: "done", created_at: "2026-11-30T10:00:00Z" }], now)).toBe(true);
-    expect(shouldSchedule([{ kind: "find-jobs", trigger: "schedule", status: "done", created_at: "2026-12-02T10:00:00Z" }], now)).toBe(true);
-    expect(shouldSchedule([{ kind: "find-jobs", trigger: "manual", status: "failed", created_at: "2026-12-02T10:00:00Z" }], now)).toBe(true);
+  it("skips when a Find ran in the last 12 hours, otherwise runs daily", () => {
+    expect(shouldSchedule([{ kind: "fetch-jobs", trigger: "manual", status: "done", created_at: "2026-12-03T01:00:00Z" }], now)).toBe(false);
+    expect(shouldSchedule([{ kind: "fetch-jobs", trigger: "schedule", status: "done", created_at: "2026-12-02T01:00:00Z" }], now)).toBe(true);
+    expect(shouldSchedule([{ kind: "fetch-jobs", trigger: "manual", status: "failed", created_at: "2026-12-03T01:00:00Z" }], now)).toBe(true);
   });
   it("apolloBudget never goes negative", () => {
     expect(apolloBudget(5)).toBe(15);

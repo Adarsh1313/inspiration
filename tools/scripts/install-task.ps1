@@ -1,3 +1,4 @@
+# RETIRED (hub v4): capture now runs in the Design morning batch (daily 6:40, see install-runner.ps1). Kept so -Uninstall still works.
 # Registers the capture worker with Windows Task Scheduler: at logon, then every 2 hours.
 # The worker exits straight away when nothing is queued, so this costs nothing when idle.
 #   Install:   powershell -ExecutionPolicy Bypass -File tools\scripts\install-task.ps1

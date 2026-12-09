@@ -2,7 +2,8 @@
 // each step's JSON answer is validated here and written by this script.
 //   pnpm runner tick       claim the oldest queued run (not nudges: the cloud sync does those) and run it
 //   pnpm runner loops      nightly: summarise Claude Code sessions into /loops (--dry-run prints what it read)
-//   pnpm runner schedule   queue a scheduled Find jobs unless a manual one ran in the last 2 days
+//   pnpm runner schedule   daily 6:30: queue the Jobs fetch (skipped if one ran in the last 12 hours)
+//   pnpm runner design     daily 6:40: Design morning batch, only when cards changed (capture, enrich, health)
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,6 +19,7 @@ import { LIGHT_KINDS, runLight } from "./light-runs";
 import { syncLoops } from "./loops";
 import { syncIssues } from "./projects-run";
 import { classifyReplies } from "./reply-classify";
+import { designBatch } from "./design-batch";
 
 type Run = { id: string; kind: RunKind; payload: Record<string, unknown>; steps: StepStatus };
 const STEP_TIMEOUT_MS = 25 * 60_000;
@@ -398,8 +400,8 @@ async function tick() {
 async function schedule() {
   const client = await connect();
   try {
-    const { rows } = await client.query("select kind, trigger, status, created_at::text from public.run_requests where created_at > now() - interval '3 days'");
-    if (!shouldSchedule(rows, new Date())) return console.log("Skipped: a manual Find ran in the last 2 days.");
+    const { rows } = await client.query("select kind, trigger, status, created_at::text from public.run_requests where created_at > now() - interval '1 day'");
+    if (!shouldSchedule(rows, new Date())) return console.log("Skipped: a fetch ran in the last 12 hours.");
     await client.query("insert into public.run_requests (kind, trigger) values ('fetch-jobs', 'schedule')");
     console.log("Queued a scheduled fetch-jobs.");
   } finally {
@@ -421,5 +423,6 @@ cli(async () => {
   if (cmd === "tick") await tick();
   else if (cmd === "loops") await loops();
   else if (cmd === "schedule") await schedule();
-  else throw new Error("Usage: pnpm runner tick|schedule|loops [--dry-run]");
+  else if (cmd === "design") await designBatch();
+  else throw new Error("Usage: pnpm runner tick|schedule|design|loops [--dry-run]");
 });
