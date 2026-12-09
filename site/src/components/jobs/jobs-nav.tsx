@@ -4,20 +4,25 @@ import { JOB_TABS, type JobTabKey } from "@/lib/jobs/tabs";
 
 const withWindow = (href: string, window?: string | null) => (window ? `${href}${href.includes("?") ? "&" : "?"}window=${window}` : href);
 
-/** Subpage strip: a Home button, then the tabs. Each tab shows its Working / Paused state. */
-export function JobsNav({ current, paused, window }: { current: JobTabKey; paused: JobTabKey[]; window?: string | null }) {
+/** Tab pills with counts and a state dot each (green working, yellow paused). Scrolls sideways on a phone, never wraps mid-word. */
+export function JobsTabs({ current, paused, counts, window }: { current: JobTabKey; paused: JobTabKey[]; counts: Record<JobTabKey, number>; window?: string | null }) {
   return (
-    <div className="jnav">
-      <Link href={withWindow("/jobs", window)} className="btn secondary jnav-home"><Home size={14} strokeWidth={1.5} aria-hidden /> Home</Link>
-      <nav className="seg" aria-label="Jobs tabs">
-        {JOB_TABS.map((t) => (
-          <Link key={t.key} href={withWindow(t.href, window)} scroll={false} className="seg-btn" aria-current={current === t.key ? "page" : undefined}>
-            <span className="jstate" data-paused={paused.includes(t.key)} aria-hidden />
+    <nav className="jpills" aria-label="Jobs tabs">
+      {JOB_TABS.map((t) => {
+        const off = paused.includes(t.key);
+        return (
+          <Link key={t.key} href={withWindow(t.href, window)} scroll={false} className="jpill" aria-current={current === t.key ? "page" : undefined} data-paused={off}>
+            <span className="jstate" data-paused={off} aria-hidden />
             {t.label}
-            <span className="visually-hidden"> ({paused.includes(t.key) ? "Paused" : "Working"})</span>
+            <span className="jpill-n mono"> {counts[t.key]}</span>
+            <span className="visually-hidden"> ({off ? "Paused" : "Working"})</span>
           </Link>
-        ))}
-      </nav>
-    </div>
+        );
+      })}
+    </nav>
   );
+}
+
+export function HomeButton({ window }: { window?: string | null }) {
+  return <Link href={withWindow("/jobs", window)} className="btn jnav-home"><Home size={14} strokeWidth={1.5} aria-hidden /> Jobs home</Link>;
 }

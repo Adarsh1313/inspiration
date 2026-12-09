@@ -5,7 +5,6 @@ import { PageHeader } from "@/components/page-header";
 import { Suspense } from "react";
 import { JobsHome } from "@/components/jobs/jobs-home";
 import { JobsTop } from "@/components/jobs/jobs-top";
-import { LinkPaste } from "@/components/jobs/link-paste";
 import { logoDomain } from "@/lib/jobs/logo-domain";
 import { NewBoard } from "@/components/jobs/new-board";
 import { HistoryList, type HistoryItem } from "@/components/jobs/history-list";
@@ -47,18 +46,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (!known) {
     return (
       <>
-        <Suspense fallback={<div className="watch-head"><PageHeader title="Jobs" lede="Loading…" /></div>}>
-          <JobsTop current="home" title="Jobs" lede="Start outreach is the only yes; people, teardown and drafts follow on their own." window={window} windowParam={windowParam} settingsOpen={sp.settings === "1"} />
+        <Suspense fallback={<div className="watch-head"><PageHeader title="Jobs" lede="Find roles that fit, then reach the people behind them." /></div>}>
+          <JobsTop current="home" title="Jobs" lede="Find roles that fit, then reach the people behind them." window={window} windowParam={windowParam} settingsOpen={sp.settings === "1"} />
         </Suspense>
         <Suspense fallback={skel}><JobsHome now={now} window={windowParam} /></Suspense>
-        <LinkPaste />
       </>
     );
   }
   return (
     <>
-      <Suspense fallback={<div className="watch-head"><PageHeader title={label} lede="Loading…" /></div>}>
-        <JobsTop current={tab} title={label} lede="Start outreach is the only yes; people, teardown and drafts follow on their own." window={window} windowParam={windowParam} settingsOpen={sp.settings === "1"} />
+      <Suspense fallback={<div className="jsub"><div className="jsub-top"><h1 className="page-title">{label}</h1></div></div>}>
+        <JobsTop current={tab} title={label} lede="Find roles that fit, then reach the people behind them." window={window} windowParam={windowParam} settingsOpen={sp.settings === "1"} />
       </Suspense>
       <Suspense key={`${tab}|${sp.hf ?? ""}|${sp.senior ?? ""}`} fallback={skel}>
         {tab === "new" && <NewTab showSenior={sp.senior === "1"} now={now} />}
@@ -66,7 +64,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {tab === "history" && <HistoryTab filter={HISTORY_FILTERS.find(([f]) => f === sp.hf)?.[0] ?? "all"} now={now} window={windowParam} />}
         {tab === "filter" && <FilterTab />}
       </Suspense>
-      <LinkPaste />
     </>
   );
 }

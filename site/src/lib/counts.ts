@@ -1,6 +1,7 @@
 // One number, one function (hub v5 decision 5). The sidebar, page tiles, Today's Needs you and the brief all call these; no page computes its own.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { nudgeNow, type Outreach } from "./outreach";
+import { HISTORY_SINCE } from "./outreach-import";
 
 const head = { count: "exact" as const, head: true };
 
@@ -29,4 +30,17 @@ export async function readFollowUps(db: SupabaseClient, now: Date): Promise<numb
 export async function readOpenLoops(db: SupabaseClient, now: Date): Promise<number> {
   const { data } = await db.from("loops").select("snoozed_until").neq("status", "closed").limit(500);
   return (data ?? []).filter((l) => !l.snoozed_until || new Date(l.snoozed_until as string) <= now).length;
+}
+
+/** Every Jobs tab's count in one place: the home tiles and the subpage pills both read this. */
+export async function readJobTabCounts(db: SupabaseClient, now: Date): Promise<Record<"new" | "pipeline" | "history" | "email" | "filter" | "companies", number>> {
+  const [fresh, pipeline, history, email, filter, companies] = await Promise.all([
+    readNewRoles(db),
+    readPipelineCount(db),
+    db.from("outreach_emails").select("id", head).eq("kind", "job").gte("sent_at", HISTORY_SINCE),
+    readFollowUps(db, now),
+    db.from("job_postings").select("id", head).not("parked", "is", null),
+    db.from("companies").select("id", head),
+  ]);
+  return { new: fresh, pipeline, history: history.count ?? 0, email, filter: filter.count ?? 0, companies: companies.count ?? 0 };
 }

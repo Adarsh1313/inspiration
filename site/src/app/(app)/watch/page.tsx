@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
   return (
     <>
       <div className="watch-head">
-        <PageHeader title="YouTube and X notes" lede="Paste a video or post, or save any page from the hub extension, then keep your notes on it." />
+        <PageHeader title="Watch notes" lede="Videos and pages you saved, with your notes on them." />
         <ExtensionSheet />
       </div>
       <WatchBoard initialItems={items} initialOpenId={typeof item === "string" ? item : null} />

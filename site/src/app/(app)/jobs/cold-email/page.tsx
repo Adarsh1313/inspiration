@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   return (
     <>
       <Suspense fallback={null}>
-        <JobsTop current="email" title="Cold email" lede={`${live.length} sent · ${b.replied.length} replied · ${b.nudgeNow.length} to nudge. The hub only saves Gmail drafts; you send.`} window={parseWindow(sp.window)} windowParam={sp.window ?? null} />
+        <JobsTop current="email" title="Cold email" lede={`${live.length} sent · ${b.replied.length} replied · ${b.nudgeNow.length} to nudge. The hub only saves Gmail drafts; you send.`} window={parseWindow(sp.window)} windowParam={sp.window ?? null} funnel={false} />
       </Suspense>
       {error && <p className="error" role="alert">Could not load outreach.</p>}
       <EmailTracker rows={jobs} general={general} roles={roleOf} nowIso={now.toISOString()} initialChip={chip} />

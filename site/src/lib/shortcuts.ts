@@ -9,7 +9,7 @@ export const GO_TO: { key: string; href: string; label: string; area: string }[]
   { key: "p", href: "/projects", label: "Projects", area: "projects" },
   { key: "l", href: "/loops", label: "Loops", area: "loops" },
   { key: "d", href: "/design", label: "Design", area: "design" },
-  { key: "w", href: "/watch", label: "Watch", area: "watch" },
+  { key: "w", href: "/watch", label: "Watch notes", area: "watch" },
   { key: "h", href: "/thoughts", label: "Thoughts", area: "thoughts" },
 ];
 

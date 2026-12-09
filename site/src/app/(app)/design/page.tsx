@@ -20,7 +20,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <>
       <header className="dhead">
-        <h1 className="page-title">Design <InfoFlow page="design" label="Design" /></h1>
+        <div className="dhead-title">
+          <h1 className="page-title">Design <InfoFlow page="design" label="Design" /></h1>
+          <p className="lede">References worth stealing from: previews first, details on hover.</p>
+        </div>
         <SearchBox basePath="/design" filters={filters} />
         {all && <FilterBar basePath="/design" filters={filters} tags={topTags(base, filters.tags, 40)} archivedCount={all.filter((c) => c.status === "archived").length} />}
       </header>

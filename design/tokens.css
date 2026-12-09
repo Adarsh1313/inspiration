@@ -59,6 +59,10 @@
   --accent-ink: oklch(0.99 0 0);
   --danger: oklch(0.55 0.17 27);
   --warn: oklch(0.72 0.15 85);   /* waited 2+ days */
+  --ok: oklch(0.58 0.14 150);    /* working, done */
+  --ok-soft: oklch(0.96 0.04 150);
+  --warn-soft: oklch(0.96 0.06 90);
+  --danger-soft: oklch(0.96 0.03 27);
   --topbar-bg: oklch(0.995 0 0 / 0.82);
   --scrim: oklch(0 0 0 / 0.2);
 
@@ -138,6 +142,10 @@
     --accent-ink: oklch(0.16 0.01 260);
     --danger: oklch(0.7 0.15 27);
     --warn: oklch(0.82 0.14 90);
+    --ok: oklch(0.74 0.14 150);
+    --ok-soft: oklch(0.28 0.05 150);
+    --warn-soft: oklch(0.3 0.05 90);
+    --danger-soft: oklch(0.28 0.05 27);
     --topbar-bg: oklch(0.155 0.004 260 / 0.82);
     --note-yellow: oklch(0.34 0.05 95);
     --note-pink: oklch(0.33 0.04 10);
@@ -173,6 +181,10 @@
   --accent-ink: oklch(0.16 0.01 260);
   --danger: oklch(0.7 0.15 27);
     --warn: oklch(0.82 0.14 90);
+    --ok: oklch(0.74 0.14 150);
+    --ok-soft: oklch(0.28 0.05 150);
+    --warn-soft: oklch(0.3 0.05 90);
+    --danger-soft: oklch(0.28 0.05 27);
   --topbar-bg: oklch(0.155 0.004 260 / 0.82);
   --note-yellow: oklch(0.34 0.05 95);
   --note-pink: oklch(0.33 0.04 10);

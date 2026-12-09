@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { deleteWatchItem } from "@/app/(app)/watch/actions";
 import { browserClient } from "@/lib/supabase-browser";
 import { FILTERS, FILTER_LABEL, filterItems, newestFirst, type WatchFilter, type WatchItem } from "@/lib/watch/notes";
+import { PageHome } from "@/components/page-home";
 import { WatchCard } from "./watch-card";
 import { WatchDrawer } from "./watch-drawer";
 import { WatchPaste } from "./watch-paste";
@@ -79,13 +80,28 @@ export function WatchBoard({ initialItems, initialOpenId }: { initialItems: Watc
 
   return (
     <>
-      <WatchPaste
-        onSaved={(item) => {
-          addItem(item);
-          open(item.id);
-          router.refresh();
-        }}
-        onOpen={open}
+      <PageHome
+        area="watch"
+        how="watch"
+        action={
+          <>
+            <p className="hint">Paste a link, or use the extension.</p>
+            <WatchPaste
+              onSaved={(item) => {
+                addItem(item);
+                open(item.id);
+                router.refresh();
+              }}
+              onOpen={open}
+            />
+          </>
+        }
+        tilesLabel="Watch notes"
+        tiles={[
+          { name: "Videos", count: items.filter((i) => i.source_type === "youtube").length, note: "YouTube videos with notes", onSelect: () => setFilter("youtube"), active: filter === "youtube" },
+          { name: "Pages", count: items.filter((i) => i.source_type === "page").length, note: "Saved pages and notes", onSelect: () => setFilter("pages"), active: filter === "pages" },
+          { name: "All notes", count: items.length, note: "Everything you saved", onSelect: () => setFilter("all"), active: filter === "all" },
+        ]}
       />
 
       {items.length > 0 && (

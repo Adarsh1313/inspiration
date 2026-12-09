@@ -1,68 +1,35 @@
-import Link from "next/link";
-import { PageTools } from "@/components/page-tools";
-import { readFollowUps, readNewRoles, readPipelineCount } from "@/lib/counts";
-import { controlKeys } from "@/lib/shortcuts";
+import { JobAction } from "@/components/jobs/job-action";
+import { PageHome, type HomeTile } from "@/components/page-home";
+import { readJobTabCounts } from "@/lib/counts";
+import { ago } from "@/lib/format";
 import { JOB_TABS, readPaused, type JobTabKey } from "@/lib/jobs/tabs";
 import { serverClient } from "@/lib/supabase";
 
-/** Jobs Home: call to action, shortcuts and How it works on the left; one tile per tab on the right. */
+const NOTE: Record<JobTabKey, string> = {
+  new: "Fresh roles to start or skip",
+  pipeline: "People found, drafts, sent, replies",
+  history: "Skipped, archived and closed roles",
+  filter: "Parked until you decide",
+  email: "Who needs a nudge",
+  companies: "Every company the hub knows",
+};
+const ORDER: JobTabKey[] = ["new", "pipeline", "history", "filter", "email", "companies"];
+
+/** Jobs Home (board 1): Main action, Shortcuts once, How it works lanes, then one Go-to tile per tab. */
 export async function JobsHome({ now, window }: { now: Date; window?: string | null }) {
   const db = await serverClient();
-  const head = { count: "exact" as const, head: true };
-  const [paused, fresh, pipeline, history, parked, companies, nudges] = await Promise.all([
+  const [paused, counts, lastFetch] = await Promise.all([
     readPaused(db).catch(() => [] as JobTabKey[]),
-    readNewRoles(db),
-    readPipelineCount(db),
-    db.from("outreach_emails").select("id", head).eq("kind", "job"),
-    db.from("job_postings").select("id", head).not("parked", "is", null),
-    db.from("companies").select("id", head),
-    readFollowUps(db, now),
+    readJobTabCounts(db, now),
+    db.from("run_requests").select("status,created_at,finished_at").eq("kind", "fetch-jobs").order("created_at", { ascending: false }).limit(1),
   ]);
-  const counts: Record<JobTabKey, { n: number; note: string }> = {
-    new: { n: fresh, note: "roles to start or skip" },
-    pipeline: { n: pipeline, note: "roles in progress" },
-    history: { n: history.count ?? 0, note: "emails sent" },
-    email: { n: nudges, note: "need a follow-up" },
-    filter: { n: parked.count ?? 0, note: "parked roles" },
-    companies: { n: companies.count ?? 0, note: "in the book" },
-  };
-  const q = window ? `${window ? `&window=${window}` : ""}` : "";
-  const newCount = paused.includes("new") ? 0 : counts.new.n;
-  return (
-    <div className="jhome">
-      <div className="jhome-left">
-        {newCount > 0 ? (
-          <Link className="btn jhome-cta" href={`/jobs?tab=new${q}`}>Review {newCount} new {newCount === 1 ? "role" : "roles"}</Link>
-        ) : (
-          <Link className="btn secondary jhome-cta" href={`/jobs?tab=pipeline${q}`}>Open Pipeline</Link>
-        )}
-        <section aria-label="Shortcuts">
-          <h2 className="dpicks-label">Shortcuts</h2>
-          <dl className="ctl-keys">
-            {[...controlKeys("jobs"), { keys: ["G", "E"], does: "Go to Cold email" }].map((s) => (
-              <div key={s.does}>
-                <dt>{s.keys.map((k) => <kbd key={k} className="key">{k}</kbd>)}</dt>
-                <dd>{s.does}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-        <PageTools area="jobs" />
-      </div>
-      <ul className="jtiles" aria-label="Jobs tabs">
-        {JOB_TABS.map((t) => {
-          const off = paused.includes(t.key);
-          return (
-            <li key={t.key}>
-              <Link className="jtile" href={`${t.href}${q ? `${t.href.includes("?") ? "" : "?"}${t.href.includes("?") ? q : q.slice(1)}` : ""}`} data-paused={off}>
-                <span className="jtile-head"><span className="jtile-name">{t.label}</span><span className="chip jtile-state" data-paused={off}>{off ? "Paused" : "Working"}</span></span>
-                <span className="jtile-count mono">{off ? "–" : counts[t.key].n}</span>
-                <span className="hint">{off ? "Runs and counts are off" : counts[t.key].note}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
+  const q = window ? `window=${window}` : "";
+  const withQ = (href: string) => (q ? `${href}${href.includes("?") ? "&" : "?"}${q}` : href);
+  const r = lastFetch.data?.[0];
+  const last = !r ? "Never run" : r.status === "queued" || r.status === "running" ? `${r.status === "queued" ? "Queued" : "Running"} ${ago(r.created_at, now)}` : `${r.status === "failed" ? "Failed" : "Last run"} ${ago(r.finished_at ?? r.created_at, now)}`;
+  const tiles: HomeTile[] = ORDER.map((k) => {
+    const t = JOB_TABS.find((x) => x.key === k)!;
+    return { name: t.label, count: counts[k], note: NOTE[k], href: withQ(t.href), paused: paused.includes(k) };
+  });
+  return <PageHome area="jobs" how="jobs" action={<JobAction last={last} />} extraKeys={[{ keys: ["G", "E"], does: "Go to Cold email" }]} tiles={tiles} tilesLabel="Jobs tabs" />;
 }
