@@ -74,4 +74,4 @@ Hub v4 shipped all 8 slices, but the live site doesn't match the approved canvas
 - [x] 6 Cold email
 - [x] 7 Today
 - [x] 8 Design and Projects
-- [ ] 9 Look and consistency pass + final walk
+- [x] 9 Look and consistency pass + final walk
