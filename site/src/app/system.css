@@ -186,3 +186,9 @@
 .watch-paste > * { flex: 1; margin: 0; }
 .layout-feed .wgrid { margin-top: 0; }
 .watch-paste .paste { margin-top: 0; }
+
+/* Notepad and Thoughts */
+.notepad-status { color: var(--ink-faint); font-size: var(--text-sm); }
+.layout-prose .notepad-area { display: block; width: 100%; font-family: var(--font-serif); font-size: var(--text-md); }
+.layout-canvas > .wall { flex: 1; height: auto; min-height: 0; margin: 0; }
+.layout-canvas .ph { margin-bottom: var(--space-4); }

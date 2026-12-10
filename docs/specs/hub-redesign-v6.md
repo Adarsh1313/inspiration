@@ -65,6 +65,6 @@ Shell layout changes, schema changes, new data sources, the Chrome extension, ne
 - [x] 8 Projects
 - [x] 9 Loops
 - [x] 10 Watch notes
-- [ ] 11 Notepad
-- [ ] 12 Thoughts
+- [x] 11 Notepad
+- [x] 12 Thoughts
 - [ ] 13 Review: critique, checklist, polish; browser walk both themes and widths; deploy

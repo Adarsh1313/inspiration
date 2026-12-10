@@ -588,23 +588,19 @@ export function Wall({ initialNotes, initialGroups, projects, lights = {} }: { i
   }
 
   return (
-    <>
-      <div className="wall-head">
-        <div>
-          <PageHeader title="Thoughts" lede="A wall of sticky notes for loose ideas. Click empty space or press N to add one." info={<InfoFlow page="thoughts" label="Thoughts" />} />
-        </div>
-        <div className="row wall-actions">
-          <button type="button" className="btn secondary bar-btn" onClick={() => void addGroup()} disabled={busy}>
-            <Frame size={14} strokeWidth={1.5} /> New group
-          </button>
-          <button type="button" className="btn secondary bar-btn" onClick={tidy} disabled={busy || !hasGrouped}>
-            <LayoutGrid size={14} strokeWidth={1.5} /> Tidy
-          </button>
-          <button type="button" className="btn bar-btn wall-add" onClick={() => void add()} disabled={busy}>
-            <Plus size={14} strokeWidth={1.5} /> New note <kbd className="mono kbd">N</kbd>
-          </button>
-        </div>
-      </div>
+    <div className="layout-canvas">
+      <PageHeader
+        title="Thoughts"
+        lede="A wall of sticky notes for loose ideas. Click empty space or press N to add one."
+        info={<InfoFlow page="thoughts" label="Thoughts" />}
+        actions={
+          <>
+            <button type="button" className="icon-btn" aria-label="New group" data-tip="New group" onClick={() => void addGroup()} disabled={busy}><Frame size={16} strokeWidth={1.5} aria-hidden /></button>
+            <button type="button" className="icon-btn" aria-label="Tidy" data-tip="Tidy" onClick={tidy} disabled={busy || !hasGrouped}><LayoutGrid size={16} strokeWidth={1.5} aria-hidden /></button>
+          </>
+        }
+        primary={<button type="button" className="btn wall-add" onClick={() => void add()} disabled={busy}>New note <kbd className="mono kbd">N</kbd></button>}
+      />
       {error && <p className="error" role="alert">{error}</p>}
       {notice && !error && (
         <p className="notice" role="status" onAnimationEnd={() => setNotice(null)}>
@@ -691,6 +687,6 @@ export function Wall({ initialNotes, initialGroups, projects, lights = {} }: { i
         </div>
       </div>
       <SendSheet payload={sending} projects={projects} defaultProject={projectForGroup(groups.find((g) => g.id === sending?.group_id) ?? null, projects)} onClose={() => setSending(null)} onSend={send} />
-    </>
+    </div>
   );
 }

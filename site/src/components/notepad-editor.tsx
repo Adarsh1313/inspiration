@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Download, Eraser } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
+import { Confirm, useConfirm, useFlashAfter } from "@/components/ui/confirm";
 import { browserClient } from "@/lib/supabase-browser";
 import { onLoad, onRemote, onSaveResult, wordCount, type LocalDraft, type NotepadState, type Server } from "@/lib/notepad-sync";
 
@@ -60,7 +62,9 @@ function writeDraft(draft: LocalDraft) {
 export function NotepadEditor({ initial }: { initial: Server | null }) {
   const [text, setText] = useState(initial?.text ?? "");
   const [status, setStatus] = useState<Status>("saved");
-  const [copied, setCopied] = useState(false);
+  const [copied, flashCopied] = useConfirm();
+  const [saved, flashSaved] = useConfirm();
+  useFlashAfter(status === "saving", status === "saved", flashSaved);
 
   // Latest values for async callbacks.
   const latest = useRef({ text: initial?.text ?? "", rev: initial?.rev ?? 0, dirty: false });
@@ -174,8 +178,7 @@ export function NotepadEditor({ initial }: { initial: Server | null }) {
   async function copyAll() {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      flashCopied();
     } catch {}
   }
 
@@ -192,7 +195,23 @@ export function NotepadEditor({ initial }: { initial: Server | null }) {
   const statusLabel = status === "saving" ? "Saving…" : status === "offline" ? "Offline, saved on this device" : "Saved";
 
   return (
-    <div className="notepad">
+    <div className="layout-prose">
+      <PageHeader
+        title="Notepad"
+        lede="One page of text that follows you from phone to laptop."
+        actions={
+          <>
+            <span className="mono notepad-status" aria-live="polite">
+              {words} {words === 1 ? "word" : "words"} · <Confirm done={saved} word="Saved"><span className="swap" key={statusLabel}>{statusLabel}</span></Confirm>
+            </span>
+            <button type="button" className="icon-btn" aria-label="Copy all" data-tip="Copy all" onClick={copyAll}>
+              <Confirm done={copied} word="Copied"><Copy size={16} strokeWidth={1.5} aria-hidden /></Confirm>
+            </button>
+            <button type="button" className="icon-btn" aria-label="Download as .txt" data-tip="Download .txt" onClick={download}><Download size={16} strokeWidth={1.5} aria-hidden /></button>
+            <button type="button" className="icon-btn" aria-label="Clear" data-tip="Clear (keeps an archived copy)" onClick={clear}><Eraser size={16} strokeWidth={1.5} aria-hidden /></button>
+          </>
+        }
+      />
       <textarea
         className="notepad-area"
         value={text}
@@ -201,20 +220,6 @@ export function NotepadEditor({ initial }: { initial: Server | null }) {
         aria-label="Notepad"
         spellCheck
       />
-      <div className="notepad-bar">
-        <span className="mono" aria-live="polite">{words} {words === 1 ? "word" : "words"} · {statusLabel}</span>
-        <div className="row">
-          <button type="button" className="btn secondary bar-btn" onClick={copyAll}>
-            <Copy size={14} strokeWidth={1.5} /> {copied ? "Copied" : "Copy all"}
-          </button>
-          <button type="button" className="btn secondary bar-btn" onClick={download}>
-            <Download size={14} strokeWidth={1.5} /> Download .txt
-          </button>
-          <button type="button" className="btn secondary bar-btn" onClick={clear}>
-            <Eraser size={14} strokeWidth={1.5} /> Clear
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
