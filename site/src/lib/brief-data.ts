@@ -1,6 +1,6 @@
-// Server-side: gather the brief's data snapshot (last 24 hours), then build and store it. No email (v4): the brief lives on Today.
+// Server-side: gather the brief's data snapshot (last 24 hours), then build, store and email it (once a day).
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildBrief, istDay, type BriefData, type BriefSection } from "./brief";
+import { briefHtml, briefText, buildBrief, istDay, type BriefData, type BriefSection } from "./brief";
 import { buildNeeds, readNeedsRaw } from "./today/needs";
 import type { Outreach } from "./outreach";
 
@@ -40,10 +40,34 @@ export async function gatherBrief(db: SupabaseClient, now: Date): Promise<BriefD
   };
 }
 
-/** Build today's brief and store it. */
-export async function runBrief(db: SupabaseClient, now: Date): Promise<{ day: string; sections: BriefSection[] }> {
+/** Build today's brief and store it. With `email`, send it via Resend unless today's brief was already emailed. */
+export async function runBrief(
+  db: SupabaseClient,
+  now: Date,
+  mail?: { base: string },
+): Promise<{ day: string; sections: BriefSection[]; emailed: boolean; error: string | null }> {
   const day = istDay(now);
   const sections = buildBrief(await gatherBrief(db, now));
-  await db.from("briefs").upsert({ day, built_at: now.toISOString(), sections });
-  return { day, sections };
+  let emailed = false;
+  let error: string | null = null;
+  if (mail) {
+    const { data: prior } = await db.from("briefs").select("emailed_at").eq("day", day).maybeSingle();
+    const key = process.env.RESEND_API_KEY;
+    const to = process.env.BRIEF_TO;
+    const from = process.env.BRIEF_FROM ?? "Hub <onboarding@resend.dev>";
+    // Already sent today (the 6:00 batch): the 7:15 fallback only rebuilds.
+    if (prior?.emailed_at) emailed = false;
+    else if (!key || !to) error = "RESEND_API_KEY or BRIEF_TO is not set.";
+    else {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to: [to], subject: `Morning brief · ${day}`, html: briefHtml(sections, day, mail.base), text: briefText(sections, day, mail.base) }),
+      }).catch(() => null);
+      emailed = !!res?.ok;
+      if (!emailed) error = res ? `Resend said ${res.status}: ${(await res.text()).slice(0, 200)}` : "Resend unreachable.";
+    }
+  }
+  await db.from("briefs").upsert({ day, built_at: now.toISOString(), sections, ...(emailed ? { emailed_at: now.toISOString(), email_error: null } : error ? { email_error: error } : {}) });
+  return { day, sections, emailed, error };
 }

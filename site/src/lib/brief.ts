@@ -45,3 +45,38 @@ export function buildBrief(d: BriefData): BriefSection[] {
 export function istDay(now: Date): string {
   return new Date(now.getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
+
+/** Plain-text email body. */
+export function briefText(sections: BriefSection[], day: string, base: string): string {
+  const lines = [`Morning brief, ${day}`, ""];
+  for (const s of sections) {
+    lines.push(s.title.toUpperCase());
+    if (!s.items.length) lines.push(`  ${s.empty}`);
+    for (const i of s.items) lines.push(`  - ${i.text}${i.url ? ` (${i.url.startsWith("/") ? base + i.url : i.url})` : ""}`);
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * Email HTML. Mail clients can't load the hub's CSS or read oklch(), so the few colours are written out here as
+ * sRGB equivalents of design/tokens.css (ink, muted, line, danger, accent).
+ */
+const MAIL = { ink: "#1f2126", muted: "#717680", line: "#e6e7ea", warn: "#c1352b", good: "#2f6fd6", font: "-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" };
+
+export function briefHtml(sections: BriefSection[], day: string, base: string): string {
+  const href = (u: string) => esc(u.startsWith("/") ? base + u : u);
+  const body = sections
+    .map((s) => {
+      const items = s.items.length
+        ? s.items
+            .map((i) => `<li style="margin:0 0 6px;color:${i.tone === "warn" ? MAIL.warn : i.tone === "good" ? MAIL.good : MAIL.ink}">${i.url ? `<a href="${href(i.url)}" style="color:inherit">${esc(i.text)}</a>` : esc(i.text)}</li>`)
+            .join("")
+        : `<li style="margin:0;color:${MAIL.muted};list-style:none">${esc(s.empty)}</li>`;
+      return `<h2 style="margin:20px 0 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:${MAIL.muted}">${esc(s.title)}</h2><ul style="margin:0;padding-left:18px;font-size:15px;line-height:1.5">${items}</ul>`;
+    })
+    .join("");
+  return `<!doctype html><html><body style="margin:0;padding:24px;font-family:${MAIL.font};color:${MAIL.ink}"><div style="max-width:560px;margin:0 auto"><h1 style="margin:0 0 4px;font-size:20px">Morning brief</h1><p style="margin:0 0 8px;color:${MAIL.muted}">${esc(day)} · <a href="${esc(base)}/today" style="color:${MAIL.muted}">open in the hub</a></p><hr style="border:0;border-top:1px solid ${MAIL.line}">${body}</div></body></html>`;
+}
