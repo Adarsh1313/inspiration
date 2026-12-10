@@ -15,7 +15,7 @@ Pages are text-heavy and need scrolling. Loops shows every stale session as open
 New data columns, Pinterest scraping into the library, and motion beyond the DESIGN.md budget.
 
 ## Progress
-- [ ] 1. Loops by project
+- [x] 1. Loops by project
 - [ ] 2. Icon-only actions and lighter page homes
 - [ ] 3. Shortcut tip carousel
 - [ ] 4. Design sticky section headers

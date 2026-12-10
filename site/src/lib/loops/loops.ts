@@ -140,3 +140,26 @@ export function nextLoop(loops: Loop[], projectId: string): { line: string; open
   const first = [...mine].sort((a, b) => (b.last_session_at ?? b.updated_at).localeCompare(a.last_session_at ?? a.updated_at))[0];
   return { line: first.left_text || first.title, open: mine.length };
 }
+
+export type LoopGroup = { key: string; label: string; waiting: Loop[]; older: Loop[]; lead: string };
+const recency = (l: Loop) => l.last_session_at ?? l.created_at;
+
+/** Loops per project, newest project first. The 3 newest not-closed loops are waiting; the rest (closed or stale) are older. */
+export function groupLoops(loops: Loop[], keep = 3): LoopGroup[] {
+  const map = new Map<string, Loop[]>();
+  for (const l of loops) {
+    const k = l.project_id ?? (l.project_label || "other");
+    map.set(k, [...(map.get(k) ?? []), l]);
+  }
+  const groups = [...map.entries()].map(([key, ls]) => {
+    const sorted = [...ls].sort((a, b) => recency(b).localeCompare(recency(a)));
+    const live = sorted.filter((l) => l.status !== "closed");
+    const pinned = live.filter((l) => l.status === "waiting");
+    const rest = live.filter((l) => l.status !== "waiting");
+    const waiting = [...pinned, ...rest.slice(0, Math.max(0, keep - pinned.length))].sort((a, b) => recency(b).localeCompare(recency(a)));
+    const older = sorted.filter((l) => !waiting.includes(l));
+    return { key, label: ls[0].project_label || "Other", waiting, older, lead: waiting[0]?.left_text || waiting[0]?.title || "" };
+  });
+  const top = (g: LoopGroup) => recency(g.waiting[0] ?? g.older[0]);
+  return groups.sort((a, b) => (b.waiting.length > 0 ? 1 : 0) - (a.waiting.length > 0 ? 1 : 0) || top(b).localeCompare(top(a)));
+}

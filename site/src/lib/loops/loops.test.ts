@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterLoops, loopCounts, loopKey, matchProject, nextLoop, parseLoops, parseTranscript, projectKeyFromFolder, shouldSkipFolder, yesterdayLine, type Loop } from "./loops";
+import { filterLoops, groupLoops, loopCounts, loopKey, matchProject, nextLoop, parseLoops, parseTranscript, projectKeyFromFolder, shouldSkipFolder, yesterdayLine, type Loop } from "./loops";
 
 const L = (o: Partial<Loop>): Loop => ({ id: "1", project_id: null, project_label: "hub", key: null, title: "t", done: "", left_text: "", tag: "", source: "manual", chat_url: null, note: "", remind_on: null, status: "open", sessions: 1, last_session_at: "2026-12-04T10:00:00Z", closed_at: null, summary_state: "none", created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-04T10:00:00Z", ...o });
 const now = new Date("2026-12-05T10:00:00Z");
@@ -63,5 +63,23 @@ describe("filters", () => {
   it("nextLoop gives the left line and open count", () => {
     expect(nextLoop([L({ project_id: "p1", left_text: "Ship G" }), L({ id: "z", project_id: "p1", status: "closed" })], "p1")).toEqual({ line: "Ship G", open: 1 });
     expect(nextLoop([], "p1")).toBeNull();
+  });
+});
+
+describe("groupLoops", () => {
+  const day = (d: number) => `2026-12-0${d}T10:00:00Z`;
+  it("keeps the 3 newest open loops per project waiting and the rest older", () => {
+    const ls = [1, 2, 3, 4, 5].map((d) => L({ id: `a${d}`, project_id: "p1", project_label: "hub", last_session_at: day(d) }));
+    const [g] = groupLoops([...ls, L({ id: "c", project_id: "p1", status: "closed", last_session_at: day(9) })]);
+    expect(g.waiting.map((l) => l.id)).toEqual(["a5", "a4", "a3"]);
+    expect(g.older.map((l) => l.id)).toEqual(["c", "a2", "a1"]);
+  });
+  it("keeps a pinned (waiting) loop even when it is old", () => {
+    const ls = [1, 2, 3, 4].map((d) => L({ id: `a${d}`, project_id: "p1", last_session_at: day(d), status: d === 1 ? "waiting" : "open" }));
+    expect(groupLoops(ls)[0].waiting.map((l) => l.id)).toEqual(["a4", "a3", "a1"]);
+  });
+  it("orders projects by their newest loop, projects with nothing waiting last", () => {
+    const g = groupLoops([L({ id: "x", project_id: "p1", last_session_at: day(1) }), L({ id: "y", project_id: "p2", project_label: "cv", last_session_at: day(3) }), L({ id: "z", project_id: "p3", status: "closed", last_session_at: day(8) })]);
+    expect(g.map((x) => x.key)).toEqual(["p2", "p1", "p3"]);
   });
 });

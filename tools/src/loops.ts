@@ -71,6 +71,15 @@ export async function syncLoops(client: pg.Client, opts: { dryRun?: boolean; day
     }
     lines.push(`${label}: ${parsed.loops.length} loops from ${g.sessions.length} sessions`);
   }
+  if (!opts.dryRun) {
+    // Only the 3 newest open loops per project stay open; sessions get switched often, so older ones are stale. Pinned ("waiting") loops are left alone.
+    const { rowCount } = await client.query(
+      `update public.loops set status = 'closed', closed_at = now(), updated_at = now() where id in (
+         select id from (select id, row_number() over (partition by coalesce(project_id::text, project_label) order by coalesce(last_session_at, created_at) desc) rn
+         from public.loops where status = 'open') t where rn > 3)`,
+    );
+    if (rowCount) lines.push(`Auto-closed ${rowCount} older loops`);
+  }
   if (!opts.dryRun && groups.length) {
     const y = new Date(Date.now() - DAY).toISOString().slice(0, 10);
     const all = groups.map((g) => `${matchProject(g.folder, projects)?.name ?? projectKeyFromFolder(g.folder)}: ${g.sessions.map((s) => s.firstUser.replace(/\s+/g, " ").slice(0, 100)).join("; ")}`).join("\n");

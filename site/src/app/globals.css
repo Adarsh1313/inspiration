@@ -1530,3 +1530,21 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .addref { display: grid; gap: var(--space-3); justify-items: start; margin-block: var(--space-3); }
 .addref > :not(button) { justify-self: stretch; }
 .filter-row .chip-btn > .mono { margin-inline-start: var(--space-2); }
+
+/* Minimal pass: Loops grouped by project (DESIGN.md "Grouped rows"). */
+.loops-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5); }
+.loops-bar .loop-banner { margin: 0; }
+.lgroups { list-style: none; margin: var(--space-3) 0 0; padding: 0; border-top: var(--hairline) solid var(--line); }
+.lgroup { border-bottom: var(--hairline) solid var(--line); }
+.lgroup > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) 0; min-width: 0; }
+.lgroup > summary::-webkit-details-marker { display: none; }
+.lgroup-chev { flex: none; color: var(--ink-faint); transition: transform var(--dur-fast) var(--ease-out); }
+.lgroup[open] > summary .lgroup-chev { transform: rotate(90deg); }
+.lgroup-name { font-weight: var(--weight-medium); flex: none; }
+.lgroup-count { color: var(--ink-faint); font-size: var(--text-xs); flex: none; }
+.lgroup-lead { color: var(--ink-muted); font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lgroup > .jlist { margin: 0 0 var(--space-3); }
+.lgroup-older { margin: 0 0 var(--space-3); }
+.lgroup-older > summary { cursor: pointer; font-size: var(--text-xs); color: var(--ink-faint); }
+.loop-card[data-closed="true"] { opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) { .lgroup-chev { transition: none; } }

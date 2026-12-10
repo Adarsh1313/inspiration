@@ -30,6 +30,8 @@ export async function addLoop(input: { title: string; chat_url?: string; summari
 }
 
 export async function setLoopStatus(id: string, status: "open" | "waiting" | "closed"): Promise<R> {
+  // Reopening pins the loop as "waiting", so the nightly auto-close leaves it alone.
+  if (status === "open") status = "waiting";
   const { error } = await (await serverClient()).from("loops").update({ status, closed_at: status === "closed" ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) return { ok: false, error: "That did not save. Try again." };
   revalidatePath("/loops");

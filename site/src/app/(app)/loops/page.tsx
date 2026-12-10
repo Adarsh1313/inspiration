@@ -21,7 +21,7 @@ export default async function Page() {
   const all = (loops.data ?? []) as Loop[];
   return (
     <>
-      <PageHeader title="Loops" lede="What each Claude Code session finished and what is left. Read from your transcripts every night; add your own by hand." />
+      <PageHeader title="Loops" lede="What is left in each project, newest sessions first." />
       {loops.error && <p className="error" role="alert">Could not load loops. Apply migration 0032, then refresh.</p>}
       <LoopsHome loops={all} now={now} lastSync={(sync.data?.[0]?.finished_at as string | undefined) ?? (sync.data?.[0]?.created_at as string | undefined) ?? null} />
       <LoopsBoard loops={all} projects={(projects.data ?? []) as { id: string; name: string }[]} banner={yesterdayLine(all, (day.data?.line as string | undefined) ?? null, now)} nowIso={now.toISOString()} />

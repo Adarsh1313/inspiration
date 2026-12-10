@@ -2,22 +2,19 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ExternalLink, Plus, RotateCcw } from "lucide-react";
+import { Check, ChevronRight, ExternalLink, Plus, RotateCcw } from "lucide-react";
 import { addLoop, setLoopStatus } from "@/app/(app)/loops/actions";
-import { filterLoops, loopCounts, type Loop, type LoopFilter } from "@/lib/loops/loops";
+import { groupLoops, type Loop } from "@/lib/loops/loops";
 import { formatDate } from "@/lib/format";
 
-const FILTERS: [LoopFilter, string][] = [["open", "Open"], ["waiting", "Waiting on me"], ["closed", "Closed this week"]];
+const DAY = 24 * 60 * 60 * 1000;
 
 export function LoopsBoard({ loops, projects, banner, nowIso }: { loops: Loop[]; projects: { id: string; name: string }[]; banner: string; nowIso: string }) {
   const now = new Date(nowIso);
-  const [filter, setFilter] = useState<LoopFilter>("open");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const router = useRouter();
-  const counts = loopCounts(loops, now);
-  const shown = filterLoops(loops, filter, now);
   const today = nowIso.slice(0, 10);
 
   const setStatus = (id: string, s: "open" | "closed") =>
@@ -44,67 +41,60 @@ export function LoopsBoard({ loops, projects, banner, nowIso }: { loops: Loop[];
       } else setError(r.error);
     });
 
+  const groups = groupLoops(loops.filter((l) => l.status !== "closed" || (l.closed_at && now.getTime() - new Date(l.closed_at).getTime() <= 30 * DAY)));
+
+  const row = (l: Loop) => (
+    <li key={l.id} className="jrow loop-card" data-closed={l.status === "closed"}>
+      <div className="jrow-main">
+        <p className="jrow-title">
+          <strong>{l.title}</strong>
+          {l.tag && <span className="chip">{l.tag}</span>}
+          {l.remind_on && <span className={l.remind_on <= today && l.status !== "closed" ? "chip chip-danger" : "chip chip-muted"}>{formatDate(l.remind_on)}</span>}
+        </p>
+        {l.summary_state === "queued" ? <p className="jrow-note hint">Summary queued.</p> : l.left_text && <p className="jrow-note">{l.left_text}</p>}
+        <p className="jrow-meta mono">{l.last_session_at ? formatDate(l.last_session_at) : "Added by me"}{l.sessions > 1 ? ` · ${l.sessions} sessions` : ""}</p>
+      </div>
+      <div className="jrow-actions">
+        {l.chat_url && (
+          <a className="icon-btn" href={l.chat_url} target="_blank" rel="noopener noreferrer" aria-label="Open chat" title="Open chat"><ExternalLink size={16} strokeWidth={1.5} aria-hidden /></a>
+        )}
+        {l.status === "closed" ? (
+          <button type="button" className="icon-btn" disabled={pending} onClick={() => setStatus(l.id, "open")} aria-label={`Reopen ${l.title}`} title="Reopen"><RotateCcw size={16} strokeWidth={1.5} aria-hidden /></button>
+        ) : (
+          <button type="button" className="icon-btn" disabled={pending} onClick={() => setStatus(l.id, "closed")} aria-label={`Close ${l.title}`} title="Close"><Check size={16} strokeWidth={1.5} aria-hidden /></button>
+        )}
+      </div>
+    </li>
+  );
+
   return (
     <>
-      {banner && (
-        <p className="loop-banner">
-          <span className="mono">Yesterday in one line</span> {banner}
-        </p>
-      )}
-      <div className="filter-row">
-        {FILTERS.map(([k, label]) => (
-          <button key={k} type="button" className={filter === k ? "chip chip-btn" : "chip chip-btn chip-idle"} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-            {label} · {counts[k]}
-          </button>
-        ))}
-        <button type="button" className="chip chip-btn" onClick={() => dlg.current?.showModal()}>
-          <Plus size={12} strokeWidth={1.5} aria-hidden /> Add loop
-        </button>
+      <div className="loops-bar">
+        {banner && <p className="loop-banner hint" title="Yesterday in one line">{banner}</p>}
+        <button type="button" className="icon-btn" onClick={() => dlg.current?.showModal()} aria-label="Add loop" title="Add loop"><Plus size={16} strokeWidth={1.5} aria-hidden /></button>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      {shown.length === 0 ? (
-        <div className="placeholder">{filter === "closed" ? "Nothing closed this week." : "No loops here. They appear after the nightly run, or add one."}</div>
+      {groups.length === 0 ? (
+        <div className="placeholder">No loops yet. They appear after the nightly run.</div>
       ) : (
-        <ul className="jlist">
-          {shown.map((l) => (
-            <li key={l.id} className="jrow loop-card">
-              <div className="jrow-main">
-                <p className="jrow-title">
-                  {l.project_label && <span className="chip chip-muted">{l.project_label}</span>} <strong>{l.title}</strong>
-                  {l.tag && <span className="chip">{l.tag}</span>}
-                  {l.remind_on && <span className={l.remind_on <= today && l.status !== "closed" ? "chip chip-danger" : "chip chip-muted"}>remind {formatDate(l.remind_on)}</span>}
-                </p>
-                {l.summary_state === "queued" ? (
-                  <p className="jrow-note hint">Summary queued. The laptop runner fills it in.</p>
-                ) : (
-                  <>
-                    {l.done && <p className="jrow-note"><span className="mono">Done</span> {l.done}</p>}
-                    {l.left_text && <p className="jrow-note"><span className="mono">Left</span> {l.left_text}</p>}
-                  </>
+        <ul className="lgroups">
+          {groups.map((g, i) => (
+            <li key={g.key}>
+              <details className="lgroup" open={i === 0}>
+                <summary>
+                  <ChevronRight className="lgroup-chev" size={16} strokeWidth={1.5} aria-hidden />
+                  <span className="lgroup-name">{g.label}</span>
+                  <span className="mono lgroup-count" title="Waiting on me">{g.waiting.length}</span>
+                  <span className="lgroup-lead">{g.lead}</span>
+                </summary>
+                {g.waiting.length > 0 && <ul className="jlist">{g.waiting.map(row)}</ul>}
+                {g.older.length > 0 && (
+                  <details className="lgroup-older">
+                    <summary className="mono">Older · {g.older.length}</summary>
+                    <ul className="jlist">{g.older.map(row)}</ul>
+                  </details>
                 )}
-                {l.note && <p className="jrow-note hint">{l.note}</p>}
-                <p className="jrow-meta mono">
-                  {l.source === "claude-code" ? `Claude Code · ${l.sessions} ${l.sessions === 1 ? "session" : "sessions"}` : "Added by me"}
-                  {l.last_session_at ? ` · ${formatDate(l.last_session_at)}` : ""}
-                  {l.chat_url && (
-                    <>
-                      {" · "}
-                      <a className="link" href={l.chat_url} target="_blank" rel="noopener noreferrer">
-                        Open chat <ExternalLink size={11} aria-hidden />
-                      </a>
-                    </>
-                  )}
-                </p>
-              </div>
-              {l.status === "closed" ? (
-                <button type="button" className="link" disabled={pending} onClick={() => setStatus(l.id, "open")}>
-                  <RotateCcw size={12} strokeWidth={1.5} aria-hidden /> Reopen
-                </button>
-              ) : (
-                <button type="button" className="chip chip-btn" disabled={pending} onClick={() => setStatus(l.id, "closed")} aria-label={`Close ${l.title}`}>
-                  <Check size={12} strokeWidth={1.5} aria-hidden /> Close
-                </button>
-              )}
+              </details>
             </li>
           ))}
         </ul>
