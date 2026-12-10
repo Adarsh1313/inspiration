@@ -672,16 +672,16 @@ export function Wall({ initialNotes, initialGroups, projects, lights = {} }: { i
         {sendBar()}
         {notes.length === 0 && groups.length === 0 && <p className="wall-hint">Click anywhere to add a note.</p>}
         <div className="wall-zoom" role="group" aria-label="Zoom" onPointerDown={(e) => e.stopPropagation()}>
-          <button type="button" className="icon-btn" aria-label="Zoom out" title="Zoom out (-)" onClick={() => centreZoom(0.8)}>
+          <button type="button" className="icon-btn" aria-label="Zoom out" data-tip="Zoom out (-)" onClick={() => centreZoom(0.8)}>
             <Minus size={14} strokeWidth={1.5} />
           </button>
           <button type="button" className="wall-zoom-pct mono" title="Reset to 100% (Shift+0)" onClick={resetZoom}>
             {Math.round(zoom * 100)}%
           </button>
-          <button type="button" className="icon-btn" aria-label="Zoom in" title="Zoom in (+)" onClick={() => centreZoom(1.25)}>
+          <button type="button" className="icon-btn" aria-label="Zoom in" data-tip="Zoom in (+)" onClick={() => centreZoom(1.25)}>
             <Plus size={14} strokeWidth={1.5} />
           </button>
-          <button type="button" className="icon-btn" aria-label="Zoom to fit" title="Fit all (Shift+1)" onClick={fitAll}>
+          <button type="button" className="icon-btn" aria-label="Zoom to fit" data-tip="Fit all (Shift+1)" onClick={fitAll}>
             <Maximize size={14} strokeWidth={1.5} />
           </button>
         </div>

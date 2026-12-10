@@ -56,8 +56,8 @@ Shell layout changes, schema changes, new data sources, the Chrome extension, ne
 ## Progress
 - [x] 1 Tokens and theme; DESIGN.md rewritten
 - [ ] 1b Widen the CLAUDE.md motion rule (blocked: needs Adarsh's own edit or approval)
-- [ ] 2 Layout primitives (PageHeader, templates, Tabs, Chips, Breadcrumb, SectionHeading) and CSS clean-up
-- [ ] 3 Micro-interaction kit
+- [x] 2 Layout primitives (PageHeader, templates, Tabs, Chips, Breadcrumb, SectionHeading) and CSS clean-up
+- [x] 3 Micro-interaction kit
 - [x] 4 Jobs
 - [x] 5 Today (and morning email order)
 - [x] 6 Design

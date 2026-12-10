@@ -31,7 +31,7 @@ export function ShortcutsSheet() {
   }, [router]);
   return (
     <>
-      <button type="button" className="icon-btn shortcuts-open" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick={() => dialog.current?.showModal()}>
+      <button type="button" className="icon-btn shortcuts-open" aria-label="Keyboard shortcuts" data-tip="Keyboard shortcuts (?)" onClick={() => dialog.current?.showModal()}>
         <Keyboard size={16} strokeWidth={1.5} />
       </button>
       <dialog ref={dialog} className="lightbox shortcuts" aria-label="Keyboard shortcuts" onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
