@@ -129,3 +129,14 @@
 .fbar-key dd { margin: 0 0 0 auto; }
 .chip-btn[aria-current="true"] { background: var(--pill); color: var(--ink); }
 @media (max-width: 48rem) { .ph-end, .addlink { width: 100%; margin-left: 0; } .addlink .input { flex: 1; width: auto; } }
+
+/* Today */
+.needs .need-text { font-family: var(--font-serif); font-size: var(--text-lg); line-height: var(--leading-tight); }
+.side-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.side-list p { margin: 0; }
+.trun li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); }
+.health { color: var(--ink-muted); }
+.health[data-ok="false"] { color: var(--danger); }
+.thist { position: relative; }
+.thist > summary { list-style: none; cursor: pointer; }
+.thist > summary::-webkit-details-marker { display: none; }

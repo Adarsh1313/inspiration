@@ -59,7 +59,7 @@ Shell layout changes, schema changes, new data sources, the Chrome extension, ne
 - [ ] 2 Layout primitives (PageHeader, templates, Tabs, Chips, Breadcrumb, SectionHeading) and CSS clean-up
 - [ ] 3 Micro-interaction kit
 - [x] 4 Jobs
-- [ ] 5 Today (and morning email order)
+- [x] 5 Today (and morning email order)
 - [ ] 6 Design
 - [ ] 7 Cold email
 - [ ] 8 Projects

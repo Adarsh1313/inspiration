@@ -3,28 +3,33 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { buildNow } from "@/app/(app)/today/actions";
+import { Confirm, useConfirm } from "@/components/ui/confirm";
 
 export function BuildNowButton() {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [built, flash] = useConfirm();
   return (
     <>
+      {error && <span className="error" role="alert">{error}</span>}
       <button
         type="button"
-        className="btn secondary bar-btn"
+        className="btn"
         disabled={pending}
         onClick={() =>
           start(async () => {
             const r = await buildNow();
-            if (r.ok) router.refresh();
-            else setError(r.error);
+            setError(r.ok ? null : r.error);
+            if (r.ok) {
+              flash();
+              router.refresh();
+            }
           })
         }
       >
-        {pending ? "Building…" : "Build now"}
+        <Confirm done={built} word="Built">{pending ? "Building…" : "Build now"}</Confirm>
       </button>
-      {error && <p className="error" role="alert">{error}</p>}
     </>
   );
 }

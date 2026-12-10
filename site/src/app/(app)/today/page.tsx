@@ -3,6 +3,9 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { BuildNowButton } from "@/components/today/build-now";
 import { LongDue } from "@/components/today/long-due";
+import { NeedsList } from "@/components/today/needs-list";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { buildNeeds, readNeedsRaw } from "@/lib/today/needs";
 import { istDay, type BriefSection } from "@/lib/brief";
 import { dayTitle, addDays } from "@/lib/calendar";
 import { currentHealth } from "@/lib/design-health";
@@ -25,7 +28,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const day = sp.brief && DAY_RE.test(sp.brief) ? sp.brief : today;
   const db = await serverClient();
   const since = new Date(now.getTime() - DAY_MS).toISOString();
-  const [health, brief, history, reqs, fetches, tracker, loops, projects, entries, design, cal] = await Promise.all([
+  const [needs, health, brief, history, reqs, fetches, tracker, loops, projects, entries, design, cal] = await Promise.all([
+    day < today ? Promise.resolve(null) : readNeedsRaw(db, now).then(buildNeeds).catch(() => null),
     readHealth(db, now).catch(() => []),
     db.from("briefs").select("day,built_at,sections").eq("day", day).maybeSingle(),
     db.from("briefs").select("day").order("day", { ascending: false }).limit(15),
@@ -48,57 +52,74 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const extra = design.issues.length ? [{ text: `${design.issues.length} design ${design.issues.length === 1 ? "card has" : "cards have"} library issues`, href: "/design" }] : [];
   const events = (cal.data ?? []) as { title: string; remind_on: string }[];
 
+  const section = (items: BriefSection["items"]) => (
+    <ul className="side-list">
+      {items.map((i, n) => (
+        <li key={n} data-tone={i.tone}>{i.url ? (i.url.startsWith("/") ? <Link className="link" href={i.url}>{i.text}</Link> : <a className="link" href={i.url} target="_blank" rel="noopener noreferrer">{i.text}</a>) : i.text}</li>
+      ))}
+    </ul>
+  );
+  const byPage = !isPast && isCurrentShape(sections) ? sections[1] : null;
+
   return (
     <>
-      <PageHeader title="Today" lede={dayTitle(today)} />
-      <section className="thealth" aria-label="System health">
-        {health.map((h) => (
-          <div key={h.id} className="thealth-card" data-ok={h.ok}>
-            <p className="thealth-name"><span className="cc-dot" aria-hidden />{h.label}</p>
-            <p className="thealth-detail">{h.detail}{h.cta && <> · <Link className="link" href={h.cta.href}>{h.cta.label}</Link></>}</p>
-          </div>
-        ))}
-      </section>
-      <div className="tgrid">
-        <section className="tbrief" aria-labelledby="tb-h" data-past={isPast}>
-          <div className="tbrief-head">
-            <h2 id="tb-h" className="tsec">Brief{isPast && <span className="chip today-past">{dayTitle(day)}</span>}</h2>
-            {brief.data && <span className="hint">written {clock(brief.data.built_at as string)}</span>}
-            {!isPast && <BuildNowButton />}
-            {isPast && <Link className="link" href="/today">Back to today</Link>}
-            <details className="thist">
-              <summary className="btn secondary bar-btn">History</summary>
-              <ul>
-                {past.length === 0 ? <li className="hint">No past briefs.</li> : past.map((h) => (
-                  <li key={h.day as string}><Link className="link" href={`/today?brief=${h.day}`}>{dayTitle(h.day as string)}</Link></li>
-                ))}
-              </ul>
-            </details>
-          </div>
-          {!brief.data ? (
-            <p className="hint">{day === today ? "Not built yet. It builds at 6:00 am after the morning batch, or press Build now." : "No brief that day."}</p>
-          ) : !isCurrentShape(sections) ? (
-            <p className="hint">This day was saved in an older layout, so it is not shown here. Today&apos;s brief and every new day use the Needs you and By page layout.</p>
+      <PageHeader
+        crumbs={isPast ? [{ label: "Today", href: "/today" }, { label: dayTitle(day) }] : undefined}
+        title="Today"
+        lede={isPast ? `Brief for ${dayTitle(day)}` : dayTitle(today)}
+        actions={
+          <details className="thist">
+            <summary className="btn secondary">History</summary>
+            <ul>
+              {past.length === 0 ? <li className="hint">No past briefs.</li> : past.map((h) => (
+                <li key={h.day as string}><Link className="link" href={`/today?brief=${h.day}`}>{dayTitle(h.day as string)}</Link></li>
+              ))}
+            </ul>
+          </details>
+        }
+        primary={isPast ? undefined : <BuildNowButton />}
+      />
+      <div className="layout-side">
+        <div className="layout-main sections">
+          {isPast ? (
+            !brief.data ? (
+              <p className="empty">No brief that day.</p>
+            ) : !isCurrentShape(sections) ? (
+              <p className="empty">This day was saved in an older layout, so it is not shown here.</p>
+            ) : (
+              sections.map((s) => (
+                <section key={s.id}>
+                  <SectionHeading title={s.title} />
+                  {s.items.length === 0 ? <p className="hint">{s.empty}</p> : section(s.items)}
+                </section>
+              ))
+            )
           ) : (
-            sections.map((s) => (
-              <div key={s.id} className="tbrief-sec">
-                <h3 className="tneeds" data-id={s.id}>{s.title}{s.id === "needs" ? ` · ${s.items.filter((i) => !i.text.startsWith("and ")).length}` : ""}</h3>
-                {s.items.length === 0 ? <p className="hint">{s.empty}</p> : (
-                  <ul className="brief-items tlist">
-                    {s.items.map((i, n) => (
-                      <li key={n} data-tone={i.tone}>{i.url ? (i.url.startsWith("/") ? <Link className="link" href={i.url}>{i.text}</Link> : <a className="link" href={i.url} target="_blank" rel="noopener noreferrer">{i.text}</a>) : i.text}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))
+            <section aria-labelledby="needs-h">
+              <SectionHeading id="needs-h" title="Needs you" count={needs ? needs.items.length + needs.more : undefined} />
+              {!needs ? (
+                <p className="error" role="alert">Could not load what needs you. Reload to try again.</p>
+              ) : needs.items.length === 0 ? (
+                <p className="empty">Nothing needs you right now.</p>
+              ) : (
+                <NeedsList items={needs.items} />
+              )}
+              {needs && needs.more > 0 && <p className="hint"><Link className="link" href={needs.moreHref}>and {needs.more} more</Link></p>}
+            </section>
           )}
-        </section>
-        <div className="tside">
-          <section className="tbox" aria-labelledby="tr-h">
-            <h2 id="tr-h" className="tsec">Overnight runs</h2>
-            <p className="hint">What ran, when, and whether it worked.</p>
-            <ul className="trun">
+        </div>
+        <aside className="side">
+          <section className="pane" aria-labelledby="tc-h">
+            <SectionHeading id="tc-h" title="Calendar" />
+            {events.length === 0 ? <p className="hint">Nothing dated in the next 7 days.</p> : (
+              <ul className="side-list">
+                {events.map((e, n) => <li key={n}><span className="mono hint">{dayTitle(e.remind_on)}</span> {e.title}</li>)}
+              </ul>
+            )}
+          </section>
+          <section className="pane" aria-labelledby="tr-h">
+            <SectionHeading id="tr-h" title="Overnight runs" />
+            <ul className="side-list trun">
               {runs.map((r) => (
                 <li key={r.key} data-state={r.state}>
                   <span className="mono hint">{r.at ? clock(r.at) : "—"}</span>
@@ -106,19 +127,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
                 </li>
               ))}
             </ul>
+            <ul className="side-list" aria-label="System health">
+              {health.map((h) => (
+                <li key={h.id} className="health" data-ok={h.ok}>{h.label}: {h.detail}{h.cta && <> · <Link className="link" href={h.cta.href}>{h.cta.label}</Link></>}</li>
+              ))}
+            </ul>
           </section>
+          {byPage && (
+            <section className="pane" aria-labelledby="bp-h">
+              <SectionHeading id="bp-h" title={byPage.title}>{brief.data && <span className="hint">written {clock(brief.data.built_at as string)}</span>}</SectionHeading>
+              {byPage.items.length === 0 ? <p className="hint">{byPage.empty}</p> : section(byPage.items)}
+            </section>
+          )}
           <LongDue items={due} extra={extra} />
-          <section className="tbox" aria-labelledby="tc-h">
-            <h2 id="tc-h" className="tsec">Calendar</h2>
-            {events.length === 0 ? <p className="hint">Nothing dated in the next 7 days.</p> : (
-              <ul className="tlist">
-                {events.map((e, n) => <li key={n}><span className="mono hint">{dayTitle(e.remind_on)}</span> {e.title}</li>)}
-              </ul>
-            )}
-          </section>
-        </div>
+        </aside>
       </div>
     </>
   );
 }
-
