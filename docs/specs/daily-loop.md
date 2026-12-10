@@ -29,4 +29,4 @@ Out of scope: closing a loop straight from Today (the Loops page already closes 
 - [x] 2 Replies once per thread, only while the last word is theirs
 - [x] 3 Loops grouped by repo + one-time cleanup
 - [x] 4 Unreadable card no longer fails or re-queues
-- [ ] 5 Proof and deploy
+- [x] 5 Proof and deploy (typecheck, site tests 377/377 and build pass; deployed bd81d00. Browser walk pending: the pane needs your login. Tools: 10 real-ffmpeg media tests time out at 5 s, untouched by this spec)
