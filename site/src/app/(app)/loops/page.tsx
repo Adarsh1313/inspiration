@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { LoopsBoard } from "@/components/loops-board";
-import { PageHeader } from "@/components/page-header";
-import { RunButton } from "@/components/command/run-button";
 import { ago } from "@/lib/format";
 import { yesterdayLine, type Loop } from "@/lib/loops/loops";
 import { serverClient } from "@/lib/supabase";
@@ -22,10 +20,13 @@ export default async function Page() {
   const all = (loops.data ?? []) as Loop[];
   const lastSync = (sync.data?.[0]?.finished_at as string | undefined) ?? (sync.data?.[0]?.created_at as string | undefined) ?? null;
   return (
-    <>
-      <PageHeader title="Loops" lede="What is left in each project, newest sessions first." />
-      {loops.error && <p className="error" role="alert">Could not load loops. Apply migration 0032, then refresh.</p>}
-      <LoopsBoard loops={all} projects={(projects.data ?? []) as { id: string; name: string }[]} banner={yesterdayLine(all, (day.data?.line as string | undefined) ?? null, now)} nowIso={now.toISOString()} sync={<RunButton kind="loops-sync" label="Sync" last={lastSync ? (ago(lastSync, now) ?? "") : "Never run"} />} />
-    </>
+    <LoopsBoard
+      loops={all}
+      projects={(projects.data ?? []) as { id: string; name: string }[]}
+      banner={yesterdayLine(all, (day.data?.line as string | undefined) ?? null, now)}
+      nowIso={now.toISOString()}
+      lastSync={lastSync ? `last ${ago(lastSync, now) ?? ""}` : "never run"}
+      loadError={!!loops.error}
+    />
   );
 }

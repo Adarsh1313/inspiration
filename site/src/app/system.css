@@ -179,3 +179,10 @@
 .side .cq-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); }
 .side .cq-title { grid-column: 1 / -1; order: -1; }
 .side .cc-cols { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+
+/* Loops and Watch */
+.layout-main > .lgroups { margin-top: 0; }
+.watch-paste { min-width: min(24rem, 100%); }
+.watch-paste > * { flex: 1; margin: 0; }
+.layout-feed .wgrid { margin-top: 0; }
+.watch-paste .paste { margin-top: 0; }

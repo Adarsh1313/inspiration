@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { deleteWatchItem } from "@/app/(app)/watch/actions";
 import { browserClient } from "@/lib/supabase-browser";
 import { FILTERS, FILTER_LABEL, filterItems, newestFirst, type WatchFilter, type WatchItem } from "@/lib/watch/notes";
-import { PageHome } from "@/components/page-home";
+import { InfoFlow } from "@/components/info-flow";
+import { PageHeader } from "@/components/page-header";
+import { TipCarousel } from "@/components/tip-carousel";
+import { ExtensionSheet } from "./extension-sheet";
 import { WatchCard } from "./watch-card";
 import { WatchDrawer } from "./watch-drawer";
 import { WatchPaste } from "./watch-paste";
@@ -78,46 +81,42 @@ export function WatchBoard({ initialItems, initialOpenId }: { initialItems: Watc
   const shown = filterItems(items, filter);
   const current = openId ? (items.find((i) => i.id === openId) ?? null) : null;
 
+  const countOf = (f: WatchFilter) => filterItems(items, f).length;
+
   return (
-    <>
-      <PageHome
-        area="watch"
-        how="watch"
-        action={
+    <div className="layout-feed">
+      <PageHeader
+        title="Watch notes"
+        lede="Videos and pages you saved, with your notes on them."
+        info={<InfoFlow page="watch" label="Watch notes" />}
+        actions={<ExtensionSheet />}
+        toolbar={
           <>
-            <p className="hint">Paste a link, or use the extension.</p>
-            <WatchPaste
-              onSaved={(item) => {
-                addItem(item);
-                open(item.id);
-                router.refresh();
-              }}
-              onOpen={open}
-            />
+            <div className="chips-row" role="group" aria-label="Filter by source">
+              {FILTERS.map((f) => (
+                <button key={f} type="button" className="chip chip-btn chip-idle" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                  {FILTER_LABEL[f]} <span className="mono">{countOf(f)}</span>
+                </button>
+              ))}
+            </div>
+            <div className="ph-end watch-paste">
+              <WatchPaste
+                onSaved={(item) => {
+                  addItem(item);
+                  open(item.id);
+                  router.refresh();
+                }}
+                onOpen={open}
+              />
+            </div>
           </>
         }
-        tilesLabel="Watch notes"
-        tiles={[
-          { name: "Videos", count: items.filter((i) => i.source_type === "youtube").length, note: "YouTube videos with notes", onSelect: () => setFilter("youtube"), active: filter === "youtube" },
-          { name: "Pages", count: items.filter((i) => i.source_type === "page").length, note: "Saved pages and notes", onSelect: () => setFilter("pages"), active: filter === "pages" },
-          { name: "All notes", count: items.length, note: "Everything you saved", onSelect: () => setFilter("all"), active: filter === "all" },
-        ]}
       />
 
-      {items.length > 0 && (
-        <div className="filter-row" role="group" aria-label="Filter by source">
-          {FILTERS.map((f) => (
-            <button key={f} type="button" className="chip chip-btn chip-idle" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {FILTER_LABEL[f]}
-            </button>
-          ))}
-        </div>
-      )}
-
       {items.length === 0 ? (
-        <p className="hint wempty">Nothing saved yet. Paste a YouTube or X link above to start taking notes.</p>
+        <p className="empty">Nothing saved yet. Paste a YouTube or X link above to start taking notes.</p>
       ) : shown.length === 0 ? (
-        <p className="hint wempty">No {FILTER_LABEL[filter]} items yet.</p>
+        <p className="empty">No {FILTER_LABEL[filter]} items yet.</p>
       ) : (
         <div className="wgrid">
           {shown.map((item) => (
@@ -127,6 +126,7 @@ export function WatchBoard({ initialItems, initialOpenId }: { initialItems: Watc
       )}
 
       {current && <WatchDrawer key={current.id} item={current} onClose={() => open(null)} onNotes={setNotes} />}
-    </>
+      <TipCarousel area="watch" />
+    </div>
   );
 }

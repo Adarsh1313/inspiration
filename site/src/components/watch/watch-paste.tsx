@@ -124,7 +124,7 @@ export function WatchPaste({ onSaved, onOpen }: { onSaved: (item: WatchItem) => 
 
   return (
     <section className="paste" onPaste={onPaste} aria-label="Add a video or post">
-      <label className="paste-label" htmlFor="watch-url">Add a video or post</label>
+      <label className="visually-hidden" htmlFor="watch-url">Add a video or post</label>
       <div className="paste-row">
         <div className="paste-field">
           <Link2 size={16} strokeWidth={1.5} aria-hidden />

@@ -44,8 +44,8 @@ export function ExtensionSheet() {
 
   return (
     <>
-      <button type="button" className="link ext-link" onClick={open}>
-        <Puzzle size={14} strokeWidth={1.5} aria-hidden /> Extension
+      <button type="button" className="icon-btn" aria-label="Chrome extension" data-tip="Chrome extension" onClick={open}>
+        <Puzzle size={16} strokeWidth={1.5} aria-hidden />
       </button>
       <dialog
         ref={dialog}

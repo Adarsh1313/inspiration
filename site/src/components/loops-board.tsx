@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, ExternalLink, Plus, RotateCcw } from "lucide-react";
+import { Check, ChevronRight, ExternalLink, RefreshCw, RotateCcw } from "lucide-react";
+import { runControl } from "@/app/(app)/actions";
 import { addLoop, setLoopStatus } from "@/app/(app)/loops/actions";
 import { groupLoops, type Loop } from "@/lib/loops/loops";
-import { HowLanes } from "@/components/page-home";
+import { InfoFlow } from "@/components/info-flow";
+import { useAct } from "@/components/jobs/pipeline";
+import { PageHeader } from "@/components/page-header";
+import { Confirm, useConfirm, useFlashAfter } from "@/components/ui/confirm";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { UndoBar } from "@/components/ui/undo-bar";
 import { TipCarousel } from "@/components/tip-carousel";
 import { formatDate } from "@/lib/format";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export function LoopsBoard({ loops, projects, banner, nowIso, sync }: { loops: Loop[]; projects: { id: string; name: string }[]; banner: string; nowIso: string; sync: ReactNode }) {
+export function LoopsBoard({ loops, projects, banner, nowIso, lastSync, loadError }: { loops: Loop[]; projects: { id: string; name: string }[]; banner: string; nowIso: string; lastSync: string; loadError: boolean }) {
   const now = new Date(nowIso);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -21,11 +27,10 @@ export function LoopsBoard({ loops, projects, banner, nowIso, sync }: { loops: L
   const today = nowIso.slice(0, 10);
 
   const [undo, setUndo] = useState<{ id: string; title: string } | null>(null);
-  useEffect(() => {
-    if (!undo) return;
-    const t = setTimeout(() => setUndo(null), 6000);
-    return () => clearTimeout(t);
-  }, [undo]);
+  const clearUndo = useCallback(() => setUndo(null), []);
+  const sync = useAct();
+  const [queued, flash] = useConfirm();
+  useFlashAfter(sync.pending, !sync.error, flash);
   const setStatus = (id: string, s: "open" | "closed", title = "") =>
     start(async () => {
       const r = await setLoopStatus(id, s);
@@ -57,7 +62,7 @@ export function LoopsBoard({ loops, projects, banner, nowIso, sync }: { loops: L
   const due = loops.filter((l) => l.status !== "closed" && l.remind_on != null && l.remind_on <= today).length;
 
   const row = (l: Loop) => (
-    <li key={l.id} className="jrow loop-card" data-closed={l.status === "closed"}>
+    <li key={l.id} data-row className="jrow loop-card" data-closed={l.status === "closed"}>
       <div className="jrow-main">
         <p className="jrow-title">
           <strong>{l.title}</strong>
@@ -69,12 +74,12 @@ export function LoopsBoard({ loops, projects, banner, nowIso, sync }: { loops: L
       </div>
       <div className="jrow-actions">
         {l.chat_url && (
-          <a className="icon-btn" href={l.chat_url} target="_blank" rel="noopener noreferrer" aria-label="Open chat" title="Open chat"><ExternalLink size={16} strokeWidth={1.5} aria-hidden /></a>
+          <a className="icon-btn" href={l.chat_url} target="_blank" rel="noopener noreferrer" aria-label="Open chat" data-tip="Open chat"><ExternalLink size={16} strokeWidth={1.5} aria-hidden /></a>
         )}
         {l.status === "closed" ? (
-          <button type="button" className="icon-btn" disabled={pending} onClick={() => setStatus(l.id, "open")} aria-label={`Reopen ${l.title}`} title="Reopen"><RotateCcw size={16} strokeWidth={1.5} aria-hidden /></button>
+          <button type="button" className="icon-btn" disabled={pending} onClick={() => setStatus(l.id, "open")} aria-label={`Reopen ${l.title}`} data-tip="Reopen"><RotateCcw size={16} strokeWidth={1.5} aria-hidden /></button>
         ) : (
-          <button type="button" className="icon-btn" disabled={pending} onClick={() => setStatus(l.id, "closed", l.title)} aria-label={`Close ${l.title}`} title="Close"><Check size={16} strokeWidth={1.5} aria-hidden /></button>
+          <button type="button" className="icon-btn" disabled={pending} onClick={() => setStatus(l.id, "closed", l.title)} aria-label={`Close ${l.title}`} data-tip="Close"><Check size={16} strokeWidth={1.5} aria-hidden /></button>
         )}
       </div>
     </li>
@@ -82,20 +87,25 @@ export function LoopsBoard({ loops, projects, banner, nowIso, sync }: { loops: L
 
   return (
     <>
-      <div className="loops-bar">
-        <p className="mono loops-stats">
-          <span>{waiting} waiting</span> · <span>{groups.filter((g) => g.waiting.length).length} projects</span>
-          {due > 0 && <> · <Link className="loops-due" href="/today#long-view">{due} due</Link></>}
-        </p>
-        <div className="loops-bar-actions">
-          {sync}
-          <button type="button" className="btn" onClick={() => dlg.current?.showModal()}><Plus size={16} strokeWidth={1.5} aria-hidden /> Add loop</button>
-        </div>
-      </div>
+      <PageHeader
+        title="Loops"
+        lede={`${waiting} waiting across ${groups.filter((g) => g.waiting.length).length} projects. Newest sessions first.`}
+        info={<InfoFlow page="loops" label="Loops" />}
+        actions={
+          <button type="button" className="icon-btn" aria-label="Sync loops" data-tip={`Sync · ${lastSync}`} disabled={sync.pending} onClick={() => sync.act(() => runControl("loops-sync"))}>
+            <Confirm done={queued} word="Queued"><RefreshCw size={16} strokeWidth={1.5} aria-hidden /></Confirm>
+          </button>
+        }
+        primary={<button type="button" className="btn" onClick={() => dlg.current?.showModal()}>Add loop</button>}
+      />
+      <div className="layout-side">
+      <div className="layout-main">
+      {loadError && <p className="error" role="alert">Could not load loops. Apply migration 0032, then refresh.</p>}
+      {sync.error && <p className="error" role="alert">{sync.error}</p>}
       {banner && <p className="hint loop-yesterday"><span className="visually-hidden">Yesterday: </span>{banner}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {groups.length === 0 ? (
-        <div className="placeholder">{loops.length ? "Nothing waiting. Every loop is closed." : "No loops yet. They appear after the nightly run."}</div>
+        <div className="empty">{loops.length ? "Nothing waiting. Every loop is closed." : "No loops yet. They appear after the nightly run."}</div>
       ) : (
         <ul className="lgroups">
           {groups.map((g, i) => (
@@ -119,16 +129,16 @@ export function LoopsBoard({ loops, projects, banner, nowIso, sync }: { loops: L
           ))}
         </ul>
       )}
-      <div className="loops-foot">
-        <TipCarousel area="loops" />
-        <HowLanes page="loops" />
       </div>
-      {undo && (
-        <div className="undo-bar" role="status">
-          <span>Closed {undo.title}</span>
-          <button type="button" className="link" disabled={pending} onClick={() => setStatus(undo.id, "open")}>Undo</button>
-        </div>
-      )}
+      <aside className="side">
+        <section className="pane" aria-label="Due">
+          <SectionHeading title="Due" count={due} />
+          <p className="hint">{due > 0 ? <Link className="link" href="/today#long-view">{due === 1 ? "One loop is" : `${due} loops are`} past the reminder day</Link> : "No loop is past its reminder day."}</p>
+        </section>
+        <TipCarousel area="loops" />
+      </aside>
+      </div>
+      {undo && <UndoBar label={`Closed ${undo.title}`} pending={pending} onDone={clearUndo} onUndo={() => setStatus(undo.id, "open")} />}
       <dialog ref={dlg} className="loop-dialog" onClose={() => setError(null)}>
         <form action={submit} className="loop-form">
           <h2 className="jstage-title">Add loop</h2>
