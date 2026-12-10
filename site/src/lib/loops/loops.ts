@@ -141,8 +141,15 @@ export function nextLoop(loops: Loop[], projectId: string): { line: string; open
   return { line: first.left_text || first.title, open: mine.length };
 }
 
+/** A readable project name: worktree hash suffixes go, and a bare hash falls back to the newest loop's title. */
+export function groupLabel(raw: string, newestTitle: string): string {
+  const name = (raw || "").replace(/-[0-9a-f]{6}$/i, "").trim();
+  if (!name || /^[0-9a-f]{6}$/i.test(name)) return newestTitle || "Unsorted";
+  return name;
+}
+
 export type LoopGroup = { key: string; label: string; waiting: Loop[]; older: Loop[]; lead: string };
-const recency = (l: Loop) => l.last_session_at ?? l.created_at;
+const recency = (l: Loop) => l.last_session_at ?? l.created_at ?? "";
 
 /** Loops per project, newest project first. The 3 newest not-closed loops are waiting; the rest (closed or stale) are older. */
 export function groupLoops(loops: Loop[], keep = 3): LoopGroup[] {
@@ -158,7 +165,7 @@ export function groupLoops(loops: Loop[], keep = 3): LoopGroup[] {
     const rest = live.filter((l) => l.status !== "waiting");
     const waiting = [...pinned, ...rest.slice(0, Math.max(0, keep - pinned.length))].sort((a, b) => recency(b).localeCompare(recency(a)));
     const older = sorted.filter((l) => !waiting.includes(l));
-    return { key, label: ls[0].project_label || "Other", waiting, older, lead: waiting[0]?.left_text || waiting[0]?.title || "" };
+    return { key, label: groupLabel(ls[0].project_label, sorted[0]?.title ?? ""), waiting, older, lead: waiting[0]?.left_text || waiting[0]?.title || "" };
   });
   const top = (g: LoopGroup) => recency(g.waiting[0] ?? g.older[0]);
   return groups.sort((a, b) => (b.waiting.length > 0 ? 1 : 0) - (a.waiting.length > 0 ? 1 : 0) || top(b).localeCompare(top(a)));

@@ -52,7 +52,7 @@
   --pill: oklch(0.955 0.003 260);
   --ink: oklch(0.18 0.005 260);
   --ink-muted: oklch(0.52 0.006 260);
-  --ink-faint: oklch(0.68 0.005 260);
+  --ink-faint: oklch(0.56 0.005 260);
   --line: oklch(0.92 0.003 260);
   --line-strong: oklch(0.86 0.004 260);
   --accent: oklch(0.55 0.15 255);
@@ -135,7 +135,7 @@
     --pill: oklch(0.24 0.005 260);
     --ink: oklch(0.95 0.003 260);
     --ink-muted: oklch(0.68 0.006 260);
-    --ink-faint: oklch(0.52 0.006 260);
+    --ink-faint: oklch(0.6 0.006 260);
     --line: oklch(0.26 0.005 260);
     --line-strong: oklch(0.32 0.006 260);
     --accent: oklch(0.72 0.13 255);
@@ -174,7 +174,7 @@
   --pill: oklch(0.24 0.005 260);
   --ink: oklch(0.95 0.003 260);
   --ink-muted: oklch(0.68 0.006 260);
-  --ink-faint: oklch(0.52 0.006 260);
+  --ink-faint: oklch(0.6 0.006 260);
   --line: oklch(0.26 0.005 260);
   --line-strong: oklch(0.32 0.006 260);
   --accent: oklch(0.72 0.13 255);

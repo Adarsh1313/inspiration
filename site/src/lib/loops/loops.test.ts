@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterLoops, groupLoops, loopCounts, loopKey, matchProject, nextLoop, parseLoops, parseTranscript, projectKeyFromFolder, shouldSkipFolder, yesterdayLine, type Loop } from "./loops";
+import { filterLoops, groupLabel, groupLoops, loopCounts, loopKey, matchProject, nextLoop, parseLoops, parseTranscript, projectKeyFromFolder, shouldSkipFolder, yesterdayLine, type Loop } from "./loops";
 
 const L = (o: Partial<Loop>): Loop => ({ id: "1", project_id: null, project_label: "hub", key: null, title: "t", done: "", left_text: "", tag: "", source: "manual", chat_url: null, note: "", remind_on: null, status: "open", sessions: 1, last_session_at: "2026-12-04T10:00:00Z", closed_at: null, summary_state: "none", created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-04T10:00:00Z", ...o });
 const now = new Date("2026-12-05T10:00:00Z");
@@ -81,5 +81,14 @@ describe("groupLoops", () => {
   it("orders projects by their newest loop, projects with nothing waiting last", () => {
     const g = groupLoops([L({ id: "x", project_id: "p1", last_session_at: day(1) }), L({ id: "y", project_id: "p2", project_label: "cv", last_session_at: day(3) }), L({ id: "z", project_id: "p3", status: "closed", last_session_at: day(8) })]);
     expect(g.map((x) => x.key)).toEqual(["p2", "p1", "p3"]);
+  });
+});
+
+describe("groupLabel", () => {
+  it("drops worktree hashes and falls back to the newest title", () => {
+    expect(groupLabel("landing-page-a304b3", "x")).toBe("landing-page");
+    expect(groupLabel("b387a8", "Gushwork pitch")).toBe("Gushwork pitch");
+    expect(groupLabel("Inspiration", "x")).toBe("Inspiration");
+    expect(groupLabel("", "")).toBe("Unsorted");
   });
 });

@@ -1,15 +1,18 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, ExternalLink, Plus, RotateCcw } from "lucide-react";
 import { addLoop, setLoopStatus } from "@/app/(app)/loops/actions";
 import { groupLoops, type Loop } from "@/lib/loops/loops";
+import { HowLanes } from "@/components/page-home";
+import { TipCarousel } from "@/components/tip-carousel";
 import { formatDate } from "@/lib/format";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export function LoopsBoard({ loops, projects, banner, nowIso }: { loops: Loop[]; projects: { id: string; name: string }[]; banner: string; nowIso: string }) {
+export function LoopsBoard({ loops, projects, banner, nowIso, sync }: { loops: Loop[]; projects: { id: string; name: string }[]; banner: string; nowIso: string; sync: ReactNode }) {
   const now = new Date(nowIso);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -17,11 +20,19 @@ export function LoopsBoard({ loops, projects, banner, nowIso }: { loops: Loop[];
   const router = useRouter();
   const today = nowIso.slice(0, 10);
 
-  const setStatus = (id: string, s: "open" | "closed") =>
+  const [undo, setUndo] = useState<{ id: string; title: string } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 6000);
+    return () => clearTimeout(t);
+  }, [undo]);
+  const setStatus = (id: string, s: "open" | "closed", title = "") =>
     start(async () => {
       const r = await setLoopStatus(id, s);
-      if (r.ok) router.refresh();
-      else setError(r.error);
+      if (r.ok) {
+        setUndo(s === "closed" ? { id, title } : null);
+        router.refresh();
+      } else setError(r.error);
     });
 
   const submit = (f: FormData) =>
@@ -42,6 +53,8 @@ export function LoopsBoard({ loops, projects, banner, nowIso }: { loops: Loop[];
     });
 
   const groups = groupLoops(loops.filter((l) => l.status !== "closed" || (l.closed_at && now.getTime() - new Date(l.closed_at).getTime() <= 30 * DAY)));
+  const waiting = groups.reduce((n, g) => n + g.waiting.length, 0);
+  const due = loops.filter((l) => l.status !== "closed" && l.remind_on != null && l.remind_on <= today).length;
 
   const row = (l: Loop) => (
     <li key={l.id} className="jrow loop-card" data-closed={l.status === "closed"}>
@@ -50,9 +63,9 @@ export function LoopsBoard({ loops, projects, banner, nowIso }: { loops: Loop[];
           <strong>{l.title}</strong>
           {l.tag && <span className="chip">{l.tag}</span>}
           {l.remind_on && <span className={l.remind_on <= today && l.status !== "closed" ? "chip chip-danger" : "chip chip-muted"}>{formatDate(l.remind_on)}</span>}
+          <span className="mono jrow-meta loop-date">{l.last_session_at ? formatDate(l.last_session_at) : "Added by me"}</span>
         </p>
-        {l.summary_state === "queued" ? <p className="jrow-note hint">Summary queued.</p> : l.left_text && <p className="jrow-note">{l.left_text}</p>}
-        <p className="jrow-meta mono">{l.last_session_at ? formatDate(l.last_session_at) : "Added by me"}{l.sessions > 1 ? ` · ${l.sessions} sessions` : ""}</p>
+        {l.summary_state === "queued" ? <p className="jrow-note hint">Summary queued.</p> : l.left_text && <p className="jrow-note loop-left">{l.left_text}</p>}
       </div>
       <div className="jrow-actions">
         {l.chat_url && (
@@ -61,7 +74,7 @@ export function LoopsBoard({ loops, projects, banner, nowIso }: { loops: Loop[];
         {l.status === "closed" ? (
           <button type="button" className="icon-btn" disabled={pending} onClick={() => setStatus(l.id, "open")} aria-label={`Reopen ${l.title}`} title="Reopen"><RotateCcw size={16} strokeWidth={1.5} aria-hidden /></button>
         ) : (
-          <button type="button" className="icon-btn" disabled={pending} onClick={() => setStatus(l.id, "closed")} aria-label={`Close ${l.title}`} title="Close"><Check size={16} strokeWidth={1.5} aria-hidden /></button>
+          <button type="button" className="icon-btn" disabled={pending} onClick={() => setStatus(l.id, "closed", l.title)} aria-label={`Close ${l.title}`} title="Close"><Check size={16} strokeWidth={1.5} aria-hidden /></button>
         )}
       </div>
     </li>
@@ -70,12 +83,19 @@ export function LoopsBoard({ loops, projects, banner, nowIso }: { loops: Loop[];
   return (
     <>
       <div className="loops-bar">
-        {banner && <p className="loop-banner hint" title="Yesterday in one line">{banner}</p>}
-        <button type="button" className="icon-btn" onClick={() => dlg.current?.showModal()} aria-label="Add loop" title="Add loop"><Plus size={16} strokeWidth={1.5} aria-hidden /></button>
+        <p className="mono loops-stats">
+          <span>{waiting} waiting</span> · <span>{groups.filter((g) => g.waiting.length).length} projects</span>
+          {due > 0 && <> · <Link className="loops-due" href="/today#long-view">{due} due</Link></>}
+        </p>
+        <div className="loops-bar-actions">
+          {sync}
+          <button type="button" className="btn" onClick={() => dlg.current?.showModal()}><Plus size={16} strokeWidth={1.5} aria-hidden /> Add loop</button>
+        </div>
       </div>
+      {banner && <p className="hint loop-yesterday"><span className="visually-hidden">Yesterday: </span>{banner}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {groups.length === 0 ? (
-        <div className="placeholder">No loops yet. They appear after the nightly run.</div>
+        <div className="placeholder">{loops.length ? "Nothing waiting. Every loop is closed." : "No loops yet. They appear after the nightly run."}</div>
       ) : (
         <ul className="lgroups">
           {groups.map((g, i) => (
@@ -84,7 +104,7 @@ export function LoopsBoard({ loops, projects, banner, nowIso }: { loops: Loop[];
                 <summary>
                   <ChevronRight className="lgroup-chev" size={16} strokeWidth={1.5} aria-hidden />
                   <span className="lgroup-name">{g.label}</span>
-                  <span className="mono lgroup-count" title="Waiting on me">{g.waiting.length}</span>
+                  <span className="mono lgroup-count">{g.waiting.length} waiting</span>
                   <span className="lgroup-lead">{g.lead}</span>
                 </summary>
                 {g.waiting.length > 0 && <ul className="jlist">{g.waiting.map(row)}</ul>}
@@ -98,6 +118,16 @@ export function LoopsBoard({ loops, projects, banner, nowIso }: { loops: Loop[];
             </li>
           ))}
         </ul>
+      )}
+      <div className="loops-foot">
+        <TipCarousel area="loops" />
+        <HowLanes page="loops" />
+      </div>
+      {undo && (
+        <div className="undo-bar" role="status">
+          <span>Closed {undo.title}</span>
+          <button type="button" className="link" disabled={pending} onClick={() => setStatus(undo.id, "open")}>Undo</button>
+        </div>
       )}
       <dialog ref={dlg} className="loop-dialog" onClose={() => setError(null)}>
         <form action={submit} className="loop-form">

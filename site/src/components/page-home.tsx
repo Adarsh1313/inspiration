@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import HOW from "@/lib/how-it-works.json";
-import { Info } from "lucide-react";
+import { Circle, Info, Pause } from "lucide-react";
 import { TipCarousel } from "@/components/tip-carousel";
 
 type How = { page: string; label: string; purpose: string; you: string[]; hub: string[]; side: string[]; remember: string[] };
@@ -18,7 +18,7 @@ export function HomeHeader({ title, lede, right, info }: { title: string; lede: 
 }
 
 export function StateChip({ paused }: { paused: boolean }) {
-  return <span className="chip jtile-state" data-paused={paused}>{paused ? "❚❚ Paused" : "● Working"}</span>;
+  return <span className="chip jtile-state" data-paused={paused}>{paused ? <Pause size={12} strokeWidth={1.5} aria-hidden /> : <Circle size={8} strokeWidth={0} fill="currentColor" aria-hidden />}{paused ? "Paused" : "Working"}</span>;
 }
 
 export type HomeTile = { name: string; count?: number | null; note: string; href?: string; paused?: boolean; onSelect?: () => void; active?: boolean };

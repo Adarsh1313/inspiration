@@ -1348,7 +1348,7 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .jtile-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .jtile-name { font-weight: var(--weight-medium); }
 .jtile-count { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
-.jtile-state { font-size: var(--text-xs); }
+.jtile-state { font-size: var(--text-xs); display: inline-flex; align-items: center; gap: var(--space-1); justify-self: start; }
 .jtile-state[data-paused="false"] { color: var(--accent); }
 .jtile-state[data-paused="true"] { color: var(--warn); }
 @media (max-width: 48rem) { .jhome { grid-template-columns: minmax(0, 1fr); } }
@@ -1532,15 +1532,29 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .filter-row .chip-btn > .mono { margin-inline-start: var(--space-2); }
 
 /* Minimal pass: Loops grouped by project (DESIGN.md "Grouped rows"). */
-.loops-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5); }
-.loops-bar .loop-banner { margin: 0; padding: 0; background: none; border: 0; color: var(--ink-muted); }
+.loops-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+.loops-stats { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+.loops-due { color: var(--danger); }
+.loops-bar-actions { display: flex; align-items: center; gap: var(--space-3); }
+.loops-bar-actions .ctl-run { display: flex; align-items: center; gap: var(--space-2); }
+.loops-bar-actions .ctl-run .hint, .loops-bar-actions .btn { margin: 0; }
+.loops-bar-actions .btn { display: inline-flex; align-items: center; gap: var(--space-1); }
+.loop-yesterday { margin: var(--space-2) 0 0; max-width: var(--prose-max); }
+.loop-date { margin-left: auto; }
+.loop-left { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lgroup[open] > summary .lgroup-lead { visibility: hidden; }
+.loops-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start; margin-top: var(--space-6); }
+@media (max-width: 48rem) { .loops-foot { grid-template-columns: minmax(0, 1fr); } }
+.undo-bar { position: fixed; left: 50%; bottom: var(--space-5); transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-4); max-width: calc(100vw - 2 * var(--gutter)); padding: var(--space-2) var(--space-4); background: var(--ink); color: var(--bg); border-radius: var(--radius-md); box-shadow: var(--shadow-lift); font-size: var(--text-sm); z-index: 20; }
+.undo-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo-bar .link { color: var(--bg); text-decoration: underline; text-underline-offset: var(--space-1); }
 .lgroups { list-style: none; margin: var(--space-3) 0 0; padding: 0; border-top: var(--hairline) solid var(--line); }
 .lgroup { border-bottom: var(--hairline) solid var(--line); }
 .lgroup > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) 0; min-width: 0; }
 .lgroup > summary::-webkit-details-marker { display: none; }
 .lgroup-chev { flex: none; color: var(--ink-faint); transition: transform var(--dur-fast) var(--ease-out); }
 .lgroup[open] > summary .lgroup-chev { transform: rotate(90deg); }
-.lgroup-name { font-weight: var(--weight-medium); flex: none; }
+.lgroup-name { font-weight: var(--weight-medium); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lgroup-count { color: var(--ink-faint); font-size: var(--text-xs); flex: none; }
 .lgroup-lead { color: var(--ink-muted); font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .lgroup > .jlist { margin: 0 0 var(--space-3); }
@@ -1563,3 +1577,4 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .hlanes:not([open]) { padding-block: var(--space-3); gap: 0; }
 @media (max-width: 48rem) { .jhome .jtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .lgroup > summary:focus-visible, .lgroup-older > summary:focus-visible, .hlanes > .hlanes-sum:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+@media (max-width: 48rem) { .lgroup-lead { display: none; } }

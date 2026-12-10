@@ -17,7 +17,11 @@ describe("counts", () => {
     expect(await readPipelineCount(db({ data: rows }))).toBe(2);
   });
   it("open loops skips snoozed", async () => {
-    expect(await readOpenLoops(db({ data: [{ snoozed_until: null }, { snoozed_until: "2026-12-20T00:00:00Z" }, { snoozed_until: "2026-12-01T00:00:00Z" }] }), now)).toBe(2);
+    expect(await readOpenLoops(db({ data: [{ id: "a", snoozed_until: null }, { id: "b", snoozed_until: "2026-12-20T00:00:00Z" }, { id: "c", snoozed_until: "2026-12-01T00:00:00Z" }] }), now)).toBe(2);
+  });
+  it("open loops count only the 3 newest per project", async () => {
+    const rows = [1, 2, 3, 4, 5].map((d) => ({ id: `l${d}`, project_id: "p1", status: "open", last_session_at: `2026-12-0${d}T00:00:00Z`, snoozed_until: null }));
+    expect(await readOpenLoops(db({ data: rows }), now)).toBe(3);
   });
   it("follow-ups ignore general mail", async () => {
     const e = (o: object) => ({ kind: "job", sent_at: "2026-11-20T05:00:00Z", archived_at: null, reply_at: null, bounced: false, first_open_at: null, last_activity_at: null, nudge1_at: null, nudge2_at: null, ...o });
