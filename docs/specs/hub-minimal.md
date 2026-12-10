@@ -16,6 +16,6 @@ New data columns, Pinterest scraping into the library, and motion beyond the DES
 
 ## Progress
 - [x] 1. Loops by project
-- [ ] 2. Icon-only actions and lighter page homes
-- [ ] 3. Shortcut tip carousel
+- [x] 2. Icon-only actions and lighter page homes
+- [x] 3. Shortcut tip carousel
 - [ ] 4. Design sticky section headers

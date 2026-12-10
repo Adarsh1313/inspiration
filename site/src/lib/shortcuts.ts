@@ -47,3 +47,10 @@ export function controlKeys(area: string): { keys: string[]; does: string }[] {
   const own = SHORTCUTS.find((g) => g.area === ({ jobs: "Jobs New tab", thoughts: "Thoughts wall", watch: "Watch notes (YouTube, extension)" } as Record<string, string>)[area])?.items ?? [];
   return [...(go ? [{ keys: ["G", go.key.toUpperCase()], does: `Go to ${go.label}` }] : []), ...own.slice(0, 3)];
 }
+
+/** Tips for a page's carousel: the page's own keys first, then its "G" jump, then the keys that work anywhere. */
+export function tipsFor(area: string): { keys: string[]; does: string }[] {
+  const own = SHORTCUTS.find((g) => g.area === ({ jobs: "Jobs New tab", thoughts: "Thoughts wall", watch: "Watch notes (YouTube, extension)" } as Record<string, string>)[area])?.items ?? [];
+  const go = GO_TO.find((g) => g.area === area);
+  return [...own, ...(go ? [{ keys: ["G", go.key.toUpperCase()], does: `Jump to ${go.label} from anywhere` }] : []), { keys: ["?"], does: "See every shortcut" }, { keys: ["Esc"], does: "Close a drawer, overlay or menu" }];
+}

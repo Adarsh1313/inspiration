@@ -368,7 +368,7 @@ button { cursor: pointer; }
 
 /* Shelves and the card grid */
 .shelf { margin-top: var(--space-8); }
-.shelf-head { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-4); }
+.shelf-head { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-4); position: sticky; top: var(--topbar-h); z-index: 2; padding-block: var(--space-3); background: var(--bg); border-bottom: var(--hairline) solid var(--line); }
 .shelf-title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-medium); line-height: var(--leading-tight); }
 @media (hover: hover) { .shelf-title a:hover { text-decoration: underline; text-underline-offset: var(--space-1); } }
 .shelf-count { color: var(--ink-faint); }
@@ -1548,3 +1548,16 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .lgroup-older > summary { cursor: pointer; font-size: var(--text-xs); color: var(--ink-faint); }
 .loop-card[data-closed="true"] { opacity: 0.7; }
 @media (prefers-reduced-motion: reduce) { .lgroup-chev { transition: none; } }
+
+/* Minimal pass: shortcut tips carousel and the closed "How it works". */
+.tips { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); min-width: 0; }
+.tips:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.tips-body { display: flex; align-items: center; gap: var(--space-3); min-width: 0; font-size: var(--text-sm); }
+.tips-keys { display: inline-flex; gap: var(--space-1); flex: none; }
+.tips-does { color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tips-nav { display: flex; align-items: center; gap: var(--space-1); flex: none; }
+.tips-count { font-size: var(--text-xs); color: var(--ink-faint); min-width: 3ch; text-align: center; }
+.hlanes > .hlanes-sum { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--ink-muted); }
+.hlanes > .hlanes-sum::-webkit-details-marker { display: none; }
+@media (hover: hover) { .hlanes > .hlanes-sum:hover { color: var(--ink); } }
+.hlanes:not([open]) { padding-block: var(--space-3); }
