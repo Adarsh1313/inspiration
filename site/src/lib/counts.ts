@@ -1,5 +1,6 @@
 // One number, one function (hub v5 decision 5). The sidebar, page tiles, Today's Needs you and the brief all call these; no page computes its own.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { groupLoops, type Loop } from "@/lib/loops/loops";
 import { nudgeNow, type Outreach } from "./outreach";
 import { HISTORY_SINCE } from "./outreach-import";
 
@@ -26,10 +27,11 @@ export async function readFollowUps(db: SupabaseClient, now: Date): Promise<numb
   return nudgeNow((data ?? []) as Outreach[], now).length;
 }
 
-/** Loops still open and not snoozed. */
+/** Loops waiting on me (the 3 newest per project) and not snoozed. */
 export async function readOpenLoops(db: SupabaseClient, now: Date): Promise<number> {
-  const { data } = await db.from("loops").select("snoozed_until").neq("status", "closed").limit(500);
-  return (data ?? []).filter((l) => !l.snoozed_until || new Date(l.snoozed_until as string) <= now).length;
+  const { data } = await db.from("loops").select("id,project_id,project_label,status,last_session_at,created_at,left_text,title,snoozed_until").neq("status", "closed").limit(500);
+  const live = (data ?? []).filter((l) => !l.snoozed_until || new Date(l.snoozed_until as string) <= now) as unknown as Loop[];
+  return groupLoops(live).reduce((n, g) => n + g.waiting.length, 0);
 }
 
 /** Every Jobs tab's count in one place: the home tiles and the subpage pills both read this. */

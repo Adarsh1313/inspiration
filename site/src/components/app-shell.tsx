@@ -18,7 +18,8 @@ export function AppShell({ children, counts }: { children: React.ReactNode; coun
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    // Dev chunks keep their names, so a service worker would serve stale CSS and JS on localhost.
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
   useEffect(() => {
     if (!open) return;

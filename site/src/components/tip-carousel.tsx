@@ -9,7 +9,7 @@ export function TipCarousel({ area, extra = [] }: { area: string; extra?: { keys
   const tips = [...extra, ...tipsFor(area)].filter((t, i, a) => a.findIndex((x) => x.does === t.does) === i);
   const store = `tips-hidden:${area}`;
   const [i, setI] = useState(0);
-  const [hidden, setHidden] = useState(true);
+  const [hidden, setHidden] = useState(false);
   useEffect(() => setHidden(localStorage.getItem(store) === "1"), [store]);
   if (hidden || tips.length === 0) return null;
   const go = (d: number) => setI((n) => (n + d + tips.length) % tips.length);
@@ -33,7 +33,7 @@ export function TipCarousel({ area, extra = [] }: { area: string; extra?: { keys
         <button type="button" className="icon-btn" onClick={() => go(-1)} aria-label="Previous tip" title="Previous"><ChevronLeft size={16} strokeWidth={1.5} aria-hidden /></button>
         <span className="mono tips-count">{i + 1} / {tips.length}</span>
         <button type="button" className="icon-btn" onClick={() => go(1)} aria-label="Next tip" title="Next"><ChevronRight size={16} strokeWidth={1.5} aria-hidden /></button>
-        <button type="button" className="icon-btn" onClick={() => { localStorage.setItem(store, "1"); setHidden(true); }} aria-label="Hide tips" title="Hide tips"><X size={16} strokeWidth={1.5} aria-hidden /></button>
+        <button type="button" className="icon-btn tips-hide" onClick={() => { localStorage.setItem(store, "1"); setHidden(true); }} aria-label="Hide tips" title="Hide tips"><X size={16} strokeWidth={1.5} aria-hidden /></button>
       </div>
     </section>
   );
