@@ -33,7 +33,7 @@ export async function deleteJob(id: string): Promise<JobActionResult> {
 
 const FAILED: JobActionResult = { ok: false, error: "That did not save. Try again." };
 
-export const REJECT_REASONS = ["too-senior", "wrong-domain", "other"] as const;
+const REJECT_REASONS = ["too-senior", "wrong-domain", "other"] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number];
 
 /** Start outreach (the only yes) or skip with a reason. Start outreach queues people → teardown → drafts at once. */
