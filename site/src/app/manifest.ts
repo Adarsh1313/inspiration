@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/notepad",
     scope: "/",
     display: "standalone",
-    background_color: "#fcfcfc",
-    theme_color: "#fcfcfc",
+    background_color: "#110f0e",
+    theme_color: "#110f0e",
     icons: [
       { src: "/pwa-icon/192.png", sizes: "192x192", type: "image/png" },
       { src: "/pwa-icon/512.png", sizes: "512x512", type: "image/png" },

@@ -1,4 +1,5 @@
-/* Personal hub tokens. Components use these only: no raw hex or px. */
+/* Personal hub tokens. Components use these only: no raw hex or px.
+   World: a writing desk at night. Dark warm charcoal first, warm paper second; one accent, lamp amber. */
 
 :root {
   /* Type */
@@ -9,9 +10,9 @@
   --text-xs: 0.75rem;    /* 12 — mono counts, chips */
   --text-sm: 0.8125rem;  /* 13 — nav, top bar, meta */
   --text-base: 0.875rem; /* 14 — body, intro, card titles */
-  --text-md: 1rem;       /* 16 — shelf headings */
-  --text-lg: 1.375rem;   /* 22 — page heading */
-  --text-xl: 2rem;       /* 32 — card page title */
+  --text-md: 1rem;       /* 16 — section headings */
+  --text-lg: 1.375rem;   /* 22 — display: Needs you rows, key figures */
+  --text-title: 2rem;    /* 32 — the one h1 size */
 
   --leading-tight: 1.2;
   --leading-body: 1.6;
@@ -31,12 +32,16 @@
   --space-9: 6rem;
   --gutter: clamp(1rem, 5vw, 1.75rem);
 
-  /* Layout */
+  /* Layout. Breakpoints are literals in media queries (CSS can't read vars there): 48rem phone, 64rem side pane stacks. */
   --topbar-h: 3.375rem;
   --sidenav-w: 13.5rem;
-  --content-max: 60rem;
-  --prose-max: 35rem;
+  --content-max: 72rem;
+  --prose-max: 40rem;
+  --side-w: 20rem;
   --card-min: 15rem;
+  --wall-col: 15rem;      /* Design wall column */
+  --row-h: 2.25rem;       /* nav and compact rows */
+  --rule-w: 0.125rem;     /* the amber ink rule: the one current thing */
 
   /* Shape */
   --radius-sm: 0.375rem;  /* chips, inputs */
@@ -45,35 +50,35 @@
   --radius-full: 999px;
   --hairline: 1px;
 
-  /* Colour: light */
-  --bg: oklch(0.995 0 0);
-  --surface: oklch(1 0 0);
-  --surface-sunken: oklch(0.975 0.002 260);
-  --pill: oklch(0.955 0.003 260);
-  --ink: oklch(0.18 0.005 260);
-  --ink-muted: oklch(0.46 0.006 260);
-  --ink-faint: oklch(0.53 0.005 260);
-  --line: oklch(0.92 0.003 260);
-  --line-strong: oklch(0.86 0.004 260);
-  --accent: oklch(0.55 0.15 255);
-  --accent-ink: oklch(0.99 0 0);
-  --danger: oklch(0.55 0.17 27);
-  --warn: oklch(0.72 0.15 85);   /* waited 2+ days */
-  --ok: oklch(0.58 0.14 150);    /* working, done */
-  --ok-soft: oklch(0.96 0.04 150);
-  --warn-soft: oklch(0.96 0.06 90);
-  --danger-soft: oklch(0.96 0.03 27);
-  --topbar-bg: oklch(0.995 0 0 / 0.82);
-  --scrim: oklch(0 0 0 / 0.2);
+  /* Colour: dark (default). Warm cast, chroma <= .01 so surfaces never read brown. */
+  --bg: oklch(0.175 0.004 70);
+  --surface: oklch(0.21 0.005 70);
+  --surface-sunken: oklch(0.15 0.004 70);
+  --pill: oklch(0.262 0.006 70);
+  --ink: oklch(0.94 0.008 80);
+  --ink-muted: oklch(0.75 0.01 75);
+  --ink-faint: oklch(0.67 0.009 75);
+  --line: oklch(0.285 0.006 70);
+  --line-strong: oklch(0.36 0.008 70);
+  --accent: oklch(0.8 0.125 72);   /* lamp amber */
+  --accent-ink: oklch(0.2 0.02 70);
+  --danger: oklch(0.72 0.15 27);
+  --warn: oklch(0.85 0.14 100);   /* waited 2+ days */
+  --ok: oklch(0.76 0.13 150);     /* working, done */
+  --ok-soft: oklch(0.28 0.045 150);
+  --warn-soft: oklch(0.3 0.045 95);
+  --danger-soft: oklch(0.29 0.05 27);
+  --topbar-bg: oklch(0.175 0.004 70 / 0.82);
+  --scrim: oklch(0 0 0 / 0.6);
 
   /* Sticky note colours */
-  --note-yellow: oklch(0.95 0.07 95);
-  --note-pink: oklch(0.94 0.04 10);
-  --note-blue: oklch(0.94 0.04 240);
-  --note-green: oklch(0.94 0.05 150);
-  --note-grey: oklch(0.94 0.005 260);
-  --note-apricot: oklch(0.94 0.06 60);
-  --note-ink: oklch(0.25 0.01 260);
+  --note-yellow: oklch(0.34 0.05 95);
+  --note-pink: oklch(0.33 0.04 10);
+  --note-blue: oklch(0.33 0.04 240);
+  --note-green: oklch(0.33 0.04 150);
+  --note-grey: oklch(0.29 0.006 70);
+  --note-apricot: oklch(0.34 0.05 60);
+  --note-ink: oklch(0.93 0.01 80);
 
   /* Gallery */
   --menu-w: 12.5rem;
@@ -92,15 +97,15 @@
   --select-stroke: 0.125rem;
   --select-gap: 0.1875rem;
   --notice-hold: 4s; /* how long a status line stays before fading */
-  /* Today calendar: one strong fill per action category (own tokens so chips stay distinct on dark) */
-  --cat-jobs: oklch(0.84 0.09 240);
-  --cat-cold-email: oklch(0.85 0.1 60);
-  --cat-projects: oklch(0.85 0.1 150);
-  --cat-design: oklch(0.85 0.09 10);
-  --cat-watch: oklch(0.88 0.11 95);
-  --cat-thoughts: oklch(0.84 0.07 300);
+  /* Calendar: one strong fill per action category (own tokens so chips stay distinct) */
+  --cat-jobs: oklch(0.5 0.12 240);
+  --cat-cold-email: oklch(0.52 0.12 60);
+  --cat-projects: oklch(0.48 0.12 150);
+  --cat-design: oklch(0.5 0.12 10);
+  --cat-watch: oklch(0.52 0.11 95);
+  --cat-thoughts: oklch(0.48 0.1 300);
   --cat-runs: var(--pill);
-  --cat-ink: oklch(0.22 0.01 260);
+  --cat-ink: oklch(0.97 0.008 80);
   --pcard-h: 26rem;
   --step-min: 15rem;
   --drawer-w: 36rem;
@@ -113,104 +118,79 @@
   --lift-scale: 1.06;
   --drop-scale: 1.12;
 
-  --shadow-card: 0 0 0 var(--hairline) oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.06), 0 2px 4px 0 oklch(0 0 0 / 0.04);
-  --shadow-lift: 0 1px 2px oklch(0 0 0 / 0.03), 0 10px 28px -16px oklch(0 0 0 / 0.14);
-  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
-
-  /* Motion: light. Hover, filter, theme, sheet only. */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --dur-fast: 120ms;  /* hover colour, press */
-  --dur-base: 200ms;  /* summary fade, filter reflow */
-  --dur-slow: 320ms;  /* mobile nav sheet */
-
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: oklch(0.155 0.004 260);
-    --surface: oklch(0.19 0.004 260);
-    --surface-sunken: oklch(0.13 0.004 260);
-    --pill: oklch(0.24 0.005 260);
-    --ink: oklch(0.95 0.003 260);
-    --ink-muted: oklch(0.71 0.006 260);
-    --ink-faint: oklch(0.63 0.006 260);
-    --line: oklch(0.26 0.005 260);
-    --line-strong: oklch(0.32 0.006 260);
-    --accent: oklch(0.72 0.13 255);
-    --accent-ink: oklch(0.16 0.01 260);
-    --danger: oklch(0.7 0.15 27);
-    --warn: oklch(0.82 0.14 90);
-    --ok: oklch(0.74 0.14 150);
-    --ok-soft: oklch(0.28 0.05 150);
-    --warn-soft: oklch(0.3 0.05 90);
-    --danger-soft: oklch(0.28 0.05 27);
-    --topbar-bg: oklch(0.155 0.004 260 / 0.82);
-    --note-yellow: oklch(0.34 0.05 95);
-    --note-pink: oklch(0.33 0.04 10);
-    --note-blue: oklch(0.33 0.04 240);
-    --note-green: oklch(0.33 0.04 150);
-    --note-grey: oklch(0.29 0.005 260);
-    --note-apricot: oklch(0.34 0.05 60);
-    --note-ink: oklch(0.93 0.01 260);
-    --cat-jobs: oklch(0.5 0.12 240);
-    --cat-cold-email: oklch(0.52 0.12 60);
-    --cat-projects: oklch(0.48 0.12 150);
-    --cat-design: oklch(0.5 0.12 10);
-    --cat-watch: oklch(0.52 0.11 95);
-    --cat-thoughts: oklch(0.48 0.1 300);
-    --cat-ink: oklch(0.97 0.01 260);
-    --shadow-card: 0 0 0 var(--hairline) oklch(1 0 0 / 0.07);
-    --shadow-lift: 0 0 0 var(--hairline) oklch(1 0 0 / 0.1), 0 12px 32px -16px oklch(0 0 0 / 0.6);
-    color-scheme: dark;
-  }
-}
-
-:root[data-theme="dark"] {
-  --bg: oklch(0.155 0.004 260);
-  --surface: oklch(0.19 0.004 260);
-  --surface-sunken: oklch(0.13 0.004 260);
-  --pill: oklch(0.24 0.005 260);
-  --ink: oklch(0.95 0.003 260);
-  --ink-muted: oklch(0.71 0.006 260);
-  --ink-faint: oklch(0.63 0.006 260);
-  --line: oklch(0.26 0.005 260);
-  --line-strong: oklch(0.32 0.006 260);
-  --accent: oklch(0.72 0.13 255);
-  --accent-ink: oklch(0.16 0.01 260);
-  --danger: oklch(0.7 0.15 27);
-    --warn: oklch(0.82 0.14 90);
-    --ok: oklch(0.74 0.14 150);
-    --ok-soft: oklch(0.28 0.05 150);
-    --warn-soft: oklch(0.3 0.05 90);
-    --danger-soft: oklch(0.28 0.05 27);
-  --topbar-bg: oklch(0.155 0.004 260 / 0.82);
-  --note-yellow: oklch(0.34 0.05 95);
-  --note-pink: oklch(0.33 0.04 10);
-  --note-blue: oklch(0.33 0.04 240);
-  --note-green: oklch(0.33 0.04 150);
-  --note-grey: oklch(0.29 0.005 260);
-  --note-apricot: oklch(0.34 0.05 60);
-  --note-ink: oklch(0.93 0.01 260);
-  --cat-jobs: oklch(0.5 0.12 240);
-  --cat-cold-email: oklch(0.52 0.12 60);
-  --cat-projects: oklch(0.48 0.12 150);
-  --cat-design: oklch(0.5 0.12 10);
-  --cat-watch: oklch(0.52 0.11 95);
-  --cat-thoughts: oklch(0.48 0.1 300);
-  --cat-ink: oklch(0.97 0.01 260);
   --shadow-card: 0 0 0 var(--hairline) oklch(1 0 0 / 0.07);
   --shadow-lift: 0 0 0 var(--hairline) oklch(1 0 0 / 0.1), 0 12px 32px -16px oklch(0 0 0 / 0.6);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent);
+  --input-glow: 0 0 0 3px color-mix(in oklch, var(--accent) 15%, transparent);
+
+  /* Motion (my-motion). Every duration is 0 under reduced motion; --dur-confirm is a hold, not motion. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-colour: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 120ms;    /* hover colour, press */
+  --dur-swap: 140ms;    /* tab or filter content fade */
+  --dur-base: 200ms;    /* sliding selection, row collapse */
+  --dur-enter: 220ms;   /* grow from source, popups */
+  --dur-slow: 320ms;    /* mobile nav sheet */
+  --dur-confirm: 1400ms;
+  --delay-content: 80ms; /* overlay contents follow the frame */
+  --rise: 0.5rem;
+  --press: 0.97;
+
   color-scheme: dark;
+}
+
+/* Light: warm paper. Only when chosen with the toggle. */
+:root[data-theme="light"] {
+  --bg: oklch(0.978 0.006 85);
+  --surface: oklch(0.995 0.003 85);
+  --surface-sunken: oklch(0.955 0.007 85);
+  --pill: oklch(0.93 0.009 85);
+  --ink: oklch(0.23 0.01 60);
+  --ink-muted: oklch(0.43 0.012 65);
+  --ink-faint: oklch(0.495 0.012 65);
+  --line: oklch(0.9 0.009 80);
+  --line-strong: oklch(0.83 0.012 80);
+  --accent: oklch(0.52 0.11 62);   /* 4.6:1 as text on --pill, 5.3 on --bg */
+  --accent-ink: oklch(0.99 0.005 85);
+  --danger: oklch(0.52 0.17 27);
+  --warn: oklch(0.68 0.14 95);
+  --ok: oklch(0.5 0.12 150);
+  --ok-soft: oklch(0.95 0.04 150);
+  --warn-soft: oklch(0.95 0.06 95);
+  --danger-soft: oklch(0.95 0.03 27);
+  --topbar-bg: oklch(0.978 0.006 85 / 0.82);
+  --scrim: oklch(0.2 0.01 60 / 0.35);
+  --note-yellow: oklch(0.93 0.08 95);
+  --note-pink: oklch(0.93 0.04 10);
+  --note-blue: oklch(0.93 0.04 240);
+  --note-green: oklch(0.93 0.05 150);
+  --note-grey: oklch(0.93 0.008 80);
+  --note-apricot: oklch(0.93 0.06 60);
+  --note-ink: oklch(0.25 0.01 60);
+  --cat-jobs: oklch(0.84 0.09 240);
+  --cat-cold-email: oklch(0.85 0.1 60);
+  --cat-projects: oklch(0.85 0.1 150);
+  --cat-design: oklch(0.85 0.09 10);
+  --cat-watch: oklch(0.88 0.11 95);
+  --cat-thoughts: oklch(0.84 0.07 300);
+  --cat-ink: oklch(0.23 0.01 60);
+  --shadow-card: 0 0 0 var(--hairline) oklch(0 0 0 / 0.07), 0 1px 2px -1px oklch(0 0 0 / 0.06);
+  --shadow-lift: 0 1px 2px oklch(0 0 0 / 0.04), 0 10px 28px -16px oklch(0 0 0 / 0.18);
+  color-scheme: light;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-fast: 0ms;
+    --dur-swap: 0ms;
     --dur-base: 0ms;
+    --dur-enter: 0ms;
     --dur-slow: 0ms;
     --dur-drop: 0ms;
     --dur-trace: 0ms;
+    --delay-content: 0ms;
+    --press: 1;
+    --rise: 0rem;
   }
 }
