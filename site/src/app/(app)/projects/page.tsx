@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { InfoFlow } from "@/components/info-flow";
-import { PageHeader } from "@/components/page-header";
 import { PageTools } from "@/components/page-tools";
 import { ProjectsBoard } from "@/components/projects/board";
 import { readPicks, readProjects, readRequests } from "@/lib/projects/store";
@@ -30,11 +28,14 @@ export default async function Page() {
   const extras: Record<string, ProjectExtra> = {};
   for (const p of projects) extras[p.id] = { server: byServer.get(p.id) ?? null, next: nextLoop((loops.data ?? []) as Loop[], p.id), runner };
   return (
-    <>
-      <PageHeader title="Projects" lede="Run, open and see what is next. Send the to-dos you pick to Claude." info={<InfoFlow page="projects" label="Projects" />} />
-      <ClaudeQueue key={requests.map((r) => `${r.id}${r.status}${r.sent_at}`).join()} initial={requests} projects={projects} />
-      <ProjectsBoard initialProjects={projects} initialEntries={entries} initialPicks={picks} extras={extras} requests={requests} />
-      <PageTools area="projects" />
-    </>
+    <ProjectsBoard
+      initialProjects={projects}
+      initialEntries={entries}
+      initialPicks={picks}
+      extras={extras}
+      requests={requests}
+      queue={<ClaudeQueue key={requests.map((r) => `${r.id}${r.status}${r.sent_at}`).join()} initial={requests} projects={projects} />}
+      controls={<PageTools area="projects" controlsOnly />}
+    />
   );
 }

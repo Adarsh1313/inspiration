@@ -82,7 +82,7 @@ export function ClaudeQueue({ initial, projects }: { initial: ClaudeRequest[]; p
   };
 
   return (
-    <section className="cqueue" aria-label="Claude queue">
+    <section className="pane cqueue" aria-label="Claude queue">
       <div className="cqueue-head">
         <h2 className="cqueue-title">Claude queue · {rows.length}</h2>
         <span className="hint">Make issue: Claude Haiku drafts it, you approve, then send it to Claude from the project.</span>

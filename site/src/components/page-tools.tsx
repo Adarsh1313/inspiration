@@ -10,9 +10,9 @@ const altFor = (h: How) =>
   `${h.label}. ${h.purpose} You: ${h.you.join(", then ")}. Hub: ${h.hub.join(", then ")}. Side paths: ${h.side.join("; ")}. Remember: ${h.remember.join("; ")}.`;
 
 /** Run buttons for one area (moved here from the Command center) plus that page's How it works diagram. */
-export async function PageTools({ area, how }: { area: string; how?: string }) {
+export async function PageTools({ area, how, controlsOnly = false }: { area: string; how?: string; controlsOnly?: boolean }) {
   const a = CONTROL_AREAS.find((x) => x.area === area);
-  const h = (HOW as How[]).find((x) => x.page === (how ?? area));
+  const h = controlsOnly ? undefined : (HOW as How[]).find((x) => x.page === (how ?? area));
   const kinds = a?.runs ?? [];
   let last: Record<string, { at: string; status: string }> = {};
   if (kinds.length) {

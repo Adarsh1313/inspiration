@@ -167,3 +167,15 @@
 .erow-open { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .erow-subj { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); max-width: var(--prose-max); }
 .erow-body { display: grid; gap: var(--space-3); padding: 0 var(--space-4) var(--space-3); }
+
+/* Projects */
+.prj-row { width: 100%; color: inherit; font: inherit; cursor: pointer; }
+.prj-row .row-meta { margin-left: auto; }
+.prj-row[data-on="true"] { background: var(--pill); border-color: var(--line-strong); }
+.rows .pcard { height: auto; }
+.rows .pcard-grip { display: none; }
+.side .cqueue { margin-top: 0; }
+.side .cq-head { display: none; }
+.side .cq-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); }
+.side .cq-title { grid-column: 1 / -1; order: -1; }
+.side .cc-cols { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
