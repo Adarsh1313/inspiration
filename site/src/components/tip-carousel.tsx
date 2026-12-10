@@ -30,10 +30,10 @@ export function TipCarousel({ area, extra = [] }: { area: string; extra?: { keys
         <span className="tips-does">{t.does}</span>
       </div>
       <div className="tips-nav">
-        <button type="button" className="icon-btn" onClick={() => go(-1)} aria-label="Previous tip" title="Previous"><ChevronLeft size={16} strokeWidth={1.5} aria-hidden /></button>
         <span className="mono tips-count">{i + 1} / {tips.length}</span>
+        <button type="button" className="icon-btn" onClick={() => go(-1)} aria-label="Previous tip" title="Previous"><ChevronLeft size={16} strokeWidth={1.5} aria-hidden /></button>
         <button type="button" className="icon-btn" onClick={() => go(1)} aria-label="Next tip" title="Next"><ChevronRight size={16} strokeWidth={1.5} aria-hidden /></button>
-        <button type="button" className="icon-btn tips-hide" onClick={() => { localStorage.setItem(store, "1"); setHidden(true); }} aria-label="Hide tips" title="Hide tips"><X size={16} strokeWidth={1.5} aria-hidden /></button>
+        <button type="button" className="icon-btn" onClick={() => { localStorage.setItem(store, "1"); setHidden(true); }} aria-label="Hide tips" title="Hide tips"><X size={16} strokeWidth={1.5} aria-hidden /></button>
       </div>
     </section>
   );

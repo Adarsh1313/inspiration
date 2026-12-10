@@ -1556,9 +1556,10 @@ a.pcard-repo { text-decoration: underline; text-underline-offset: 0.2em; }
 .tips-keys { display: inline-flex; gap: var(--space-1); flex: none; }
 .tips-does { color: var(--ink-muted); }
 .tips-nav { display: flex; align-items: center; gap: var(--space-1); }
-.tips-nav .tips-hide { margin-left: auto; }
-.tips-count { font-size: var(--text-xs); color: var(--ink-faint); min-width: 3ch; text-align: center; }
+.tips-count { font-size: var(--text-xs); color: var(--ink-faint); margin-right: auto; font-variant-numeric: tabular-nums; }
 .hlanes > .hlanes-sum { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--ink-muted); }
 .hlanes > .hlanes-sum::-webkit-details-marker { display: none; }
 @media (hover: hover) { .hlanes > .hlanes-sum:hover { color: var(--ink); } }
-.hlanes:not([open]) { padding-block: var(--space-3); }
+.hlanes:not([open]) { padding-block: var(--space-3); gap: 0; }
+@media (max-width: 48rem) { .jhome .jtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lgroup > summary:focus-visible, .lgroup-older > summary:focus-visible, .hlanes > .hlanes-sum:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
