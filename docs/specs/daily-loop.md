@@ -25,7 +25,7 @@ Out of scope: closing a loop straight from Today (the Loops page already closes 
 5. **Proof**: typecheck, tests and build pass. Walk Today and Loops in the browser at desktop and 375 px, then deploy.
 
 ## Progress
-- [ ] 1 Fetch before brief (5:45)
+- [x] 1 Fetch before brief (5:45)
 - [ ] 2 Replies once per thread, only while the last word is theirs
 - [ ] 3 Loops grouped by repo + one-time cleanup
 - [ ] 4 Unreadable card no longer fails or re-queues

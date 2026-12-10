@@ -53,7 +53,7 @@ export function nextStage(current: Stage, contacts: { email: string | null }[], 
   return "people";
 }
 
-/** The daily 6:30 Find runs unless another Find was queued or ran in the last 12 hours (so a double trigger never fetches twice). */
+/** The daily 5:45 Find runs unless another Find was queued or ran in the last 12 hours (so a double trigger never fetches twice). */
 export function shouldSchedule(runs: { kind: string; trigger: string; created_at: string; status: string }[], now: Date): boolean {
   const since = now.getTime() - 12 * 60 * 60 * 1000;
   return !runs.some((r) => (r.kind === "find-jobs" || r.kind === "fetch-jobs" || r.kind === "run-all") && r.status !== "failed" && new Date(r.created_at).getTime() >= since);

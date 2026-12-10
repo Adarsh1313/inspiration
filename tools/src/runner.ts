@@ -3,7 +3,7 @@
 //   pnpm runner tick       claim the oldest queued run (not nudges: the cloud sync does those) and run it
 //   pnpm runner loops      summarise Claude Code sessions into /loops (--dry-run prints what it read)
 //   pnpm runner morning    daily 6:00: Loops, Projects, Design, Cold email tracking, then the brief (one run_requests row each)
-//   pnpm runner schedule   daily 6:30: queue the Jobs fetch (skipped if one ran in the last 12 hours)
+//   pnpm runner schedule   daily 5:45: queue the Jobs fetch (skipped if one ran in the last 12 hours)
 //   pnpm runner design     Design batch on its own, only when cards changed (the morning batch runs it too)
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";

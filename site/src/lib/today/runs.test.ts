@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildRuns } from "./runs";
 
 describe("buildRuns", () => {
-  it("shows a missed jobs fetch in failed state after the 6:30 window", () => {
+  it("shows a missed jobs fetch in failed state after the 5:45 window", () => {
     const rows = buildRuns([], null, null, new Date("2026-12-09T03:00:00Z")); // 8:30 IST
     expect(rows.find((r) => r.label === "Jobs fetch")?.state).toBe("failed");
   });

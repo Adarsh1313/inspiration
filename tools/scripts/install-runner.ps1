@@ -1,7 +1,7 @@
 # Registers the hub runner with Windows Task Scheduler (hub v5). Every task wakes the laptop and catches up after a missed start.
 #   HubRunnerTick      every minute, from logon and from install: runs the oldest queued run from the hub (exits at once when idle)
 #   HubRunnerMorning   daily 6:00: Loops, Projects issues, Design, Cold email tracking, then the brief (pnpm runner morning)
-#   HubRunnerSchedule  daily 6:30: queues the Jobs fetch unless one ran in the last 12 hours
+#   HubRunnerSchedule  daily 5:45: queues the Jobs fetch (before the 6:00 brief) unless one ran in the last 12 hours
 #   Removed: HubRunnerLoops, HubRunnerDesign (the morning batch runs them), HubCapture
 #   Install:   powershell -ExecutionPolicy Bypass -File tools\scripts\install-runner.ps1
 #   Remove:    powershell -ExecutionPolicy Bypass -File tools\scripts\install-runner.ps1 -Uninstall
@@ -35,9 +35,9 @@ Register-ScheduledTask -TaskName "HubRunnerTick" -Action (Action "tick") -Trigge
 Register-ScheduledTask -TaskName "HubRunnerMorning" -Action (Action "morning") -Trigger (New-ScheduledTaskTrigger -Daily -At "06:00") -Settings $settings `
   -Description "6:00 morning batch: Loops, Projects, Design, Cold email tracking, then the brief." -Force | Out-Null
 
-Register-ScheduledTask -TaskName "HubRunnerSchedule" -Action (Action "schedule") -Trigger (New-ScheduledTaskTrigger -Daily -At "06:30") -Settings $settings `
+Register-ScheduledTask -TaskName "HubRunnerSchedule" -Action (Action "schedule") -Trigger (New-ScheduledTaskTrigger -Daily -At "05:45") -Settings $settings `
   -Description "Queues the daily Jobs fetch (skipped if one ran in the last 12 hours)." -Force | Out-Null
 
 foreach ($n in "HubRunnerLoops", "HubRunnerDesign", "HubCapture") { Unregister-ScheduledTask -TaskName $n -Confirm:$false -ErrorAction SilentlyContinue }
 
-Write-Host "Installed HubRunnerTick (every minute), HubRunnerMorning (6:00), HubRunnerSchedule (6:30), all wake-to-run with catch-up. Removed HubRunnerLoops, HubRunnerDesign. Log: $log"
+Write-Host "Installed HubRunnerTick (every minute), HubRunnerMorning (6:00), HubRunnerSchedule (5:45), all wake-to-run with catch-up. Removed HubRunnerLoops, HubRunnerDesign. Log: $log"

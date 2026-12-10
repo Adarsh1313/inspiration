@@ -28,10 +28,10 @@ export function clock(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).replace(/\s?([AP])M/i, (_, a: string) => ` ${a.toLowerCase()}m`);
 }
 
-/** Today's 6:30 IST as an instant. */
+/** Today's 5:45 IST (the Jobs fetch) as an instant. */
 export function morningWindow(now: Date): Date {
   const ist = new Date(now.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
-  return new Date(`${ist}T06:30:00+05:30`);
+  return new Date(`${ist}T05:45:00+05:30`);
 }
 
 export function buildRuns(reqs: RunReq[], fetch: FetchSummary, trackerAt: string | null, now: Date): RunRow[] {
@@ -51,7 +51,7 @@ export function buildRuns(reqs: RunReq[], fetch: FetchSummary, trackerAt: string
   if (!done.has("Jobs fetch")) {
     if (fetch && new Date(fetch.at).getTime() >= since) rows.push({ key: "Jobs fetch", at: fetch.at, label: "Jobs fetch", result: `${fetch.seen} found · ${fetch.kept} kept`, state: "ok" });
     else if (now.getTime() > morningWindow(now).getTime() + 30 * 60_000) rows.push({ key: "Jobs fetch", at: null, label: "Jobs fetch", result: "missed: the laptop did not run it", state: "failed" });
-    else rows.push({ key: "Jobs fetch", at: null, label: "Jobs fetch", result: "not yet (due 6:30 am)", state: "none" });
+    else rows.push({ key: "Jobs fetch", at: null, label: "Jobs fetch", result: "not yet (due 5:45 am)", state: "none" });
   }
   if (!done.has("Cold email sync")) {
     const fresh = trackerAt && new Date(trackerAt).getTime() >= since;

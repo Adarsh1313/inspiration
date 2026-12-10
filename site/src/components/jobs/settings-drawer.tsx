@@ -135,7 +135,7 @@ function JobsSections({ resume, runs, sources, paused }: { resume: { name: strin
         </ul>
       </Section>
       <Section title="Runs">
-        <p className="hint">Automatic: every day at 6:30 (the laptop wakes for it), skipped if a fetch ran in the last 12 hours. Runs happen on your laptop, with no browser and no paid tools.</p>
+        <p className="hint">Automatic: every day at 5:45, before the 6:00 brief (the laptop wakes for it), skipped if a fetch ran in the last 12 hours. Runs happen on your laptop, with no browser and no paid tools.</p>
         <div className="row jruns-buttons">
           {(["fetch-jobs", "find-jobs", "find-people", "draft-all"] as RunKind[]).map((k) => (
             <button key={k} type="button" className={k === "fetch-jobs" ? "btn" : "btn secondary"} disabled={pending} onClick={() => act(() => queueRun(k))}>

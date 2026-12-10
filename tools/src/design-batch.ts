@@ -1,4 +1,4 @@
-// pnpm runner design: the Design morning batch (daily 6:40 IST, after the 6:30 Jobs fetch).
+// pnpm runner design: the Design morning batch (runs inside the 6:00 morning batch).
 // Runs only when cards changed since the last batch: capture media, queue enrichment for new or edited cards, then health.
 // Nothing changed = one "no change" row in Today's Overnight runs and no work.
 import type pg from "pg";
