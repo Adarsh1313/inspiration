@@ -18,4 +18,4 @@ New data columns, Pinterest scraping into the library, and motion beyond the DES
 - [x] 1. Loops by project
 - [x] 2. Icon-only actions and lighter page homes
 - [x] 3. Shortcut tip carousel
-- [ ] 4. Design sticky section headers
+- [x] 4. Design sticky section headers

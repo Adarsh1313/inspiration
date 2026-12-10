@@ -3,9 +3,9 @@ import { AddRef } from "@/components/add-ref";
 import { InfoFlow } from "@/components/info-flow";
 import { FilterBar, SearchBox } from "@/components/gallery/filter-bar";
 import { ShelfChips } from "@/components/gallery/shelf-chips";
-import { CardTile } from "@/components/gallery/card-tile";
+import { ShelfSection } from "@/components/gallery/shelf-section";
 import { readGalleryCards } from "@/lib/cards-store";
-import { applyFilters, isFiltered, parseFilters, shelfCounts, toSearchParams, topTags, visibleCards } from "@/lib/gallery";
+import { applyFilters, groupByShelf, isFiltered, parseFilters, shelfCounts, toSearchParams, topTags, visibleCards } from "@/lib/gallery";
 import { serverClient } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Design" };
@@ -34,9 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {all && cards.length === 0 && (
         <div className="placeholder">{isFiltered(filters) ? "Nothing matches these filters." : filters.archived ? "No archived cards." : "Nothing saved yet. Paste a link above."}</div>
       )}
-      <div className="grid dgrid">
-        {cards.map((c, i) => <CardTile key={c.slug} card={c} priority={i < 4} />)}
-      </div>
+      {all && groupByShelf(all, cards, filters.archived).map((g, i) => <ShelfSection key={g.shelf} group={g} firstShelf={i === 0} />)}
     </>
   );
 }
