@@ -27,7 +27,7 @@ export function PipelineBoard({ rows }: { rows: PipelineRow[] }) {
   return (
     <ul className="plist">
       {rows.map((r) => (
-        <li key={r.id} className="prow">
+        <li key={r.id} className="prow" data-row>
           <details>
             <summary className="prow-sum">
               <Logo name={r.company} domain={r.domain} />

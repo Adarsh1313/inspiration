@@ -27,7 +27,8 @@
 /* Four templates, nothing else */
 .layout-side { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); gap: var(--space-7); align-items: start; }
 .layout-main { min-width: 0; }
-.side { display: grid; gap: var(--space-4); min-width: 0; align-content: start; }
+.side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; align-self: stretch; }
+.layout-side[data-wide] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .pane { display: grid; gap: var(--space-3); padding: var(--space-5); background: var(--surface); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); min-width: 0; }
 .pane .sh { margin-bottom: 0; }
 .pane .hint, .pane .error { margin: 0; }
@@ -35,7 +36,7 @@
 .content-inner:has(.layout-feed) { max-width: none; }
 .layout-canvas { display: flex; flex-direction: column; height: calc(100dvh - var(--topbar-h) - var(--space-7) - var(--space-6)); min-height: 32rem; }
 .content:has(.layout-canvas) { padding-bottom: var(--space-6); }
-@media (max-width: 64rem) { .layout-side { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); } }
+@media (max-width: 64rem) { .side .review-detail { position: static; } .layout-side, .layout-side[data-wide] { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); } }
 
 /* Buttons carry no margin of their own; stacked forms space themselves. */
 .btn { margin-top: 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--row-h); }
@@ -110,3 +111,21 @@
 .skel-pane { height: 16rem; border-radius: var(--radius-lg); }
 .skel-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--wall-col), 1fr)); gap: var(--space-3); }
 .skel-card { aspect-ratio: 4 / 3; border-radius: var(--radius-lg); }
+
+/* Jobs */
+.addlink { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.addlink .input { width: 15rem; max-width: 100%; min-height: var(--row-h); margin: 0; }
+.addlink p { flex-basis: 100%; margin: 0; }
+.fbar { display: flex; gap: var(--hairline); height: var(--space-2); border-radius: var(--radius-full); overflow: hidden; background: var(--pill); }
+.fbar span { flex-basis: 0; min-width: var(--space-1); }
+.fbar span[data-step], .fbar-key div::before { background: var(--accent); }
+.fbar span[data-step="found"], .fbar-key div[data-step="found"]::before { background: var(--line-strong); }
+.fbar span[data-step="started"], .fbar-key div[data-step="started"]::before { background: var(--ink-faint); }
+.fbar span[data-step="sent"], .fbar-key div[data-step="sent"]::before { background: var(--ink-muted); }
+.fbar-key { display: grid; gap: var(--space-1); margin: 0; font-size: var(--text-sm); }
+.fbar-key div { display: flex; align-items: center; gap: var(--space-2); }
+.fbar-key div::before { content: ""; width: var(--space-2); height: var(--space-2); border-radius: var(--radius-full); }
+.fbar-key dt { color: var(--ink-muted); }
+.fbar-key dd { margin: 0 0 0 auto; }
+.chip-btn[aria-current="true"] { background: var(--pill); color: var(--ink); }
+@media (max-width: 48rem) { .ph-end, .addlink { width: 100%; margin-left: 0; } .addlink .input { flex: 1; width: auto; } }

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { CompaniesBook } from "@/components/jobs/companies-book";
-import { JobsTop } from "@/components/jobs/jobs-top";
+import { JobsHeader } from "@/components/jobs/jobs-header";
+import { PageHeader } from "@/components/page-header";
 import { Suspense } from "react";
-import { parseWindow } from "@/lib/jobs/funnel";
 import { bookRows } from "@/lib/jobs/companies";
 import { readPipeline } from "@/lib/jobs/store";
 import { serverClient } from "@/lib/supabase";
@@ -11,8 +10,7 @@ import { serverClient } from "@/lib/supabase";
 export const metadata: Metadata = { title: "Companies" };
 export const dynamic = "force-dynamic";
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ window?: string }> }) {
-  const sp = await searchParams;
+export default async function Page() {
   const supabase = await serverClient();
   const [data, mail, notes] = await Promise.all([
     readPipeline(supabase).catch(() => null),
@@ -30,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ w
   const withPeople = rows.filter((r) => r.people.length).length;
   return (
     <>
-      <Suspense fallback={null}><JobsTop current="companies" title="Companies" lede={`A lookup book, not a to-do list. ${rows.length} companies · ${withPeople} with contacts.`} window={parseWindow(sp.window)} windowParam={sp.window ?? null} /></Suspense>
+      <Suspense fallback={<PageHeader title="Jobs" />}><JobsHeader current="companies" lede={`A lookup book, not a to-do list. ${rows.length} companies · ${withPeople} with contacts.`} /></Suspense>
       {!data && <p className="error" role="alert">Could not load companies.</p>}
       <CompaniesBook rows={rows} contacts={data?.contacts ?? []} />
     </>

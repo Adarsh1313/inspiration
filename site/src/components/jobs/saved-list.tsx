@@ -23,7 +23,7 @@ export function SavedList({ jobs }: { jobs: JobRow[] | null }) {
           ))}
         </div>
       </div>
-      {shown.length === 0 && <div className="placeholder">{status ? `Nothing marked ${JOB_STATUS_LABEL[status].toLowerCase()}.` : "No postings yet. Paste a link above."}</div>}
+      {shown.length === 0 && <div className="empty">{status ? `Nothing marked ${JOB_STATUS_LABEL[status].toLowerCase()}.` : "No postings yet. Paste a link above."}</div>}
       {shown.length > 0 && (
         <ul className="jobs" aria-label="Saved postings">
           {shown.map((j) => <JobCard key={j.id} job={j} />)}

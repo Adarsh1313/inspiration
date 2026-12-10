@@ -58,7 +58,7 @@ Shell layout changes, schema changes, new data sources, the Chrome extension, ne
 - [ ] 1b Widen the CLAUDE.md motion rule (blocked: needs Adarsh's own edit or approval)
 - [ ] 2 Layout primitives (PageHeader, templates, Tabs, Chips, Breadcrumb, SectionHeading) and CSS clean-up
 - [ ] 3 Micro-interaction kit
-- [ ] 4 Jobs
+- [x] 4 Jobs
 - [ ] 5 Today (and morning email order)
 - [ ] 6 Design
 - [ ] 7 Cold email

@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
-import { Suspense } from "react";
-import { JobsHome } from "@/components/jobs/jobs-home";
-import { JobsTop } from "@/components/jobs/jobs-top";
+import { Suspense, type ReactNode } from "react";
+import { JobsHeader } from "@/components/jobs/jobs-header";
+import { JobsSide } from "@/components/jobs/jobs-side";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { Skeleton } from "@/components/ui/skeleton";
 import { logoDomain } from "@/lib/jobs/logo-domain";
 import { NewBoard } from "@/components/jobs/new-board";
 import { HistoryList, type HistoryItem } from "@/components/jobs/history-list";
@@ -25,44 +27,40 @@ import { serverClient } from "@/lib/supabase";
 export const metadata: Metadata = { title: "Jobs" };
 export const dynamic = "force-dynamic";
 
-const TABS = [["new", "New"], ["pipeline", "Pipeline"], ["history", "History"], ["filter", "To be filtered"]] as const;
-type Tab = (typeof TABS)[number][0];
+const TABS = ["new", "pipeline", "history", "filter"] as const;
+type Tab = (typeof TABS)[number];
 /** Old ?tab= values from earlier layouts. */
-const OLD_TABS: Record<string, string> = { inbox: "/jobs?tab=new", companies: "/jobs/companies", saved: "/jobs/saved", runs: "/jobs?settings=1" };
+const OLD_TABS: Record<string, string> = { inbox: "/jobs", companies: "/jobs/companies", saved: "/jobs/saved", runs: "/jobs?settings=1" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   if (typeof sp.tab === "string" && OLD_TABS[sp.tab]) redirect(OLD_TABS[sp.tab]);
   if (sp.status) redirect("/jobs/saved");
-  const known = TABS.some(([t]) => t === sp.tab);
-  const tab: Tab = known ? (sp.tab as Tab) : "new";
+  const tab: Tab = TABS.find((t) => t === sp.tab) ?? "new";
   const window = parseWindow(sp.window);
   const windowParam = typeof sp.window === "string" ? sp.window : null;
   const now = new Date();
-  const skel = <div className="page-loading" role="status" aria-label="Loading"><div className="skel skel-block" /></div>;
-  const label = TABS.find(([t]) => t === tab)![1];
+  const skel = <Skeleton template="side" />;
+  const side = <Suspense fallback={<div className="skel skel-pane" />}><JobsSide tab={tab} window={window} /></Suspense>;
 
-  // No ?tab= means Home. The header, funnel and tab body stream in behind the first paint.
-  if (!known) {
-    return (
-      <>
-        <Suspense fallback={<div className="watch-head"><PageHeader title="Jobs" lede="Find roles that fit, then reach the people behind them." /></div>}>
-          <JobsTop current="home" title="Jobs" lede="Find roles that fit, then reach the people behind them." window={window} windowParam={windowParam} settingsOpen={sp.settings === "1"} />
-        </Suspense>
-        <Suspense fallback={skel}><JobsHome now={now} window={windowParam} /></Suspense>
-      </>
-    );
-  }
   return (
     <>
-      <Suspense fallback={<div className="jsub"><div className="jsub-top"><h1 className="page-title">{label}</h1></div></div>}>
-        <JobsTop current={tab} title={label} lede="Find roles that fit, then reach the people behind them." window={window} windowParam={windowParam} settingsOpen={sp.settings === "1"} />
+      <Suspense fallback={<PageHeader title="Jobs" />}>
+        <JobsHeader current={tab} window={windowParam} settingsOpen={sp.settings === "1"} />
       </Suspense>
       <Suspense key={`${tab}|${sp.hf ?? ""}|${sp.senior ?? ""}`} fallback={skel}>
-        {tab === "new" && <NewTab showSenior={sp.senior === "1"} now={now} />}
-        {tab === "pipeline" && <PipelineTab now={now} />}
-        {tab === "history" && <HistoryTab filter={HISTORY_FILTERS.find(([f]) => f === sp.hf)?.[0] ?? "all"} now={now} window={windowParam} />}
-        {tab === "filter" && <FilterTab />}
+        {tab === "new" ? (
+          <NewTab showSenior={sp.senior === "1"} now={now} side={side} />
+        ) : (
+          <div className="layout-side">
+            <div className="layout-main">
+              {tab === "pipeline" && <PipelineTab now={now} />}
+              {tab === "history" && <HistoryTab filter={HISTORY_FILTERS.find(([f]) => f === sp.hf)?.[0] ?? "all"} now={now} window={windowParam} />}
+              {tab === "filter" && <FilterTab />}
+            </div>
+            <aside className="side">{side}</aside>
+          </div>
+        )}
       </Suspense>
     </>
   );
@@ -79,9 +77,9 @@ async function FilterTab() {
     const list = rows.filter((r) => r.parked === key);
     return (
       <section className="filter-sec">
-        <h2 className="filter-h">{title} <span className="mono jmuted">{list.length}</span></h2>
+        <SectionHeading title={title} count={list.length} />
         <p className="hint">{hint}</p>
-        {list.length === 0 ? <div className="placeholder">Nothing left here.</div> : (
+        {list.length === 0 ? <div className="empty">Nothing left here.</div> : (
           <ul className="plist">
             {list.map((r) => (
               <li key={r.id} className="prow">
@@ -107,7 +105,7 @@ async function FilterTab() {
   );
 }
 
-async function NewTab({ showSenior, now }: { showSenior: boolean; now: Date }) {
+async function NewTab({ showSenior, now, side }: { showSenior: boolean; now: Date; side: ReactNode }) {
   const supabase = await serverClient();
   const skippedSince = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const [undecided, skipped, links, companies] = await Promise.all([
@@ -119,7 +117,7 @@ async function NewTab({ showSenior, now }: { showSenior: boolean; now: Date }) {
   if (undecided.error) return <p className="error" role="alert">Could not load roles: {undecided.error.message}</p>;
   const roles = [...((undecided.data ?? []) as Role[]).map(withExperience), ...((skipped.data ?? []) as Role[])].map((r) => ({ ...r, skipped_at: r.skipped_at ?? null }));
   const domains = Object.fromEntries((companies.data ?? []).flatMap((c) => { const d = logoDomain(c as { domain: string | null; site: string | null }); return d ? [[c.id as string, d]] : []; }));
-  return <NewBoard sections={newTabSections(roles, now, { senior: showSenior })} links={links} domains={domains} now={now.toISOString()} staleCount={staleUndecided(roles, now).length} showSenior={showSenior} />;
+  return <NewBoard side={side} sections={newTabSections(roles, now, { senior: showSenior })} links={links} domains={domains} now={now.toISOString()} staleCount={staleUndecided(roles, now).length} showSenior={showSenior} />;
 }
 
 async function PipelineTab({ now }: { now: Date }) {
@@ -134,7 +132,7 @@ async function PipelineTab({ now }: { now: Date }) {
   ]);
   if (roles.error) return <p className="error" role="alert">Could not load the pipeline.</p>;
   const list = (roles.data ?? []).filter((r) => r.stage !== "closed" || r.reject_reason === "rejected");
-  if (!list.length) return <div className="placeholder">Nothing in the pipeline. Start outreach on a role in New.</div>;
+  if (!list.length) return <div className="empty">Nothing in the pipeline. Start outreach on a role in New.</div>;
   const co = new Map((companies.data ?? []).map((c) => [c.id as string, c]));
   const last = run.data?.[0];
   const runState = !last ? null : ["queued", "running", "waiting-limit"].includes(last.status) ? ("active" as const) : ("finished" as const);
@@ -206,7 +204,7 @@ async function HistoryTab({ filter, now, window }: { filter: HistoryFilter; now:
         ))}
         <span className="hint filter-end">Every cold email sent from Gmail since 1 Dec · {list.length}</span>
       </div>
-      {items.length === 0 ? <div className="placeholder">{filter === "all" ? "Nothing yet. Re-import Gmail from Cold email to pull in mail sent since 1 Dec." : "Nothing here."}</div> : <HistoryList items={items} now={now} />}
+      {items.length === 0 ? <div className="empty">{filter === "all" ? "Nothing yet. Re-import Gmail from Cold email to pull in mail sent since 1 Dec." : "Nothing here."}</div> : <HistoryList items={items} now={now} />}
     </>
   );
 }

@@ -7,6 +7,7 @@ import { Logo } from "@/components/jobs/logo";
 import { JdBody, useAct } from "@/components/jobs/pipeline";
 import { formatDate } from "@/lib/format";
 import { yearsLabel } from "@/lib/jobs/experience";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { daysOld } from "@/lib/jobs/new-tab";
 import type { Role, UncheckedLink } from "@/lib/jobs/store";
 
@@ -26,7 +27,7 @@ function Evidence({ r }: { r: Role }) {
 export type Sections = { today: Role[]; deciding: Role[]; skipped: Role[]; senior: number };
 
 /** New: From today's run, Still deciding, Skipped. One row shape. J/K move, Y = Start outreach, N = Skip (asks why). */
-export function NewBoard({ sections, links, domains, now, staleCount, showSenior }: { sections: Sections; links: UncheckedLink[]; domains: Record<string, string>; now: string; staleCount: number; showSenior: boolean }) {
+export function NewBoard({ side, sections, links, domains, now, staleCount, showSenior }: { side: React.ReactNode; sections: Sections; links: UncheckedLink[]; domains: Record<string, string>; now: string; staleCount: number; showSenior: boolean }) {
   const { act, pending, error } = useAct();
   const [cursor, setCursor] = useState(0);
   const [asking, setAsking] = useState(false);
@@ -115,7 +116,7 @@ export function NewBoard({ sections, links, domains, now, staleCount, showSenior
   const todayItems = items.filter((it) => it.kind === "link" || sections.today.some((r) => r.id === it.id));
   const decidingItems = items.slice(todayItems.length);
   return (
-    <>
+    <div data-own-keys>
       <p className="hint jkeys">
         <kbd className="key">J</kbd> <kbd className="key">K</kbd> move · <kbd className="key">Y</kbd> start outreach · <kbd className="key">N</kbd> skip, then <kbd className="key">1</kbd> <kbd className="key">2</kbd> <kbd className="key">3</kbd> for why
         {sections.senior > 0 && <> · <a className="link" href={showSenior ? "/jobs?tab=new" : "/jobs?tab=new&senior=1"}>{showSenior ? "Hide" : "Show"} {sections.senior} that look senior</a></>}
@@ -128,21 +129,20 @@ export function NewBoard({ sections, links, domains, now, staleCount, showSenior
           <button type="button" className="link" onClick={() => setAsking(false)}>Cancel</button>
         </div>
       )}
-      <div className="newtab">
-        <div className="newtab-lists">
+      <div className="layout-side" data-wide>
+        <div className="layout-main sections">
           <section aria-labelledby="sec-today">
-            <h2 className="shelf-title" id="sec-today">From today&apos;s run <span className="mono">{todayItems.length}</span></h2>
+            <SectionHeading id="sec-today" title="From today's run" count={todayItems.length} />
             {todayItems.length === 0 ? <p className="hint">Nothing new in the last 24 hours.</p> : <ul className="nlist">{todayItems.map((it) => <Row key={it.id} it={it} i={items.indexOf(it)} />)}</ul>}
           </section>
           <section aria-labelledby="sec-deciding">
-            <div className="nsec-head">
-              <h2 className="shelf-title" id="sec-deciding">Still deciding <span className="mono">{decidingItems.length}</span></h2>
-              {staleCount > 0 && <button type="button" className="btn secondary" disabled={pending} onClick={() => act(skipStale)}>Skip all 7+ days old · {staleCount}</button>}
-            </div>
+            <SectionHeading id="sec-deciding" title="Still deciding" count={decidingItems.length}>
+              {staleCount > 0 && <button type="button" className="btn secondary small" disabled={pending} onClick={() => act(skipStale)}>Skip all 7+ days old · {staleCount}</button>}
+            </SectionHeading>
             {decidingItems.length === 0 ? <p className="hint">Nothing waiting on a decision.</p> : <ul className="nlist">{decidingItems.map((it) => <Row key={it.id} it={it} i={items.indexOf(it)} />)}</ul>}
           </section>
           <details className="nskipped">
-            <summary className="shelf-title">Skipped <span className="mono">{sections.skipped.length}</span> <span className="hint">· kept 30 days</span></summary>
+            <summary className="sh-title">Skipped <span className="mono">{sections.skipped.length}</span> <span className="hint">· kept 30 days</span></summary>
             {sections.skipped.length === 0 ? <p className="hint">Nothing skipped lately.</p> : (
               <ul className="nlist">
                 {sections.skipped.map((r) => (
@@ -161,8 +161,10 @@ export function NewBoard({ sections, links, domains, now, staleCount, showSenior
             )}
           </details>
         </div>
+        <aside className="side">
+        {side}
         {cur && (
-          <aside className="review-detail" aria-label="Selected">
+          <section className="review-detail" aria-label="Selected">
             <h2 className="drawer-title">{cur.kind === "role" ? cur.role.role : cur.link.title || "Unchecked link"}</h2>
             <p className="drawer-sub">{cur.kind === "role" ? cur.role.company : (cur.link.company ?? "")}</p>
             {cur.kind === "role" ? (
@@ -173,9 +175,10 @@ export function NewBoard({ sections, links, domains, now, staleCount, showSenior
             ) : (
               <p className="hint">The bot saw this link but could not open it ({cur.link.reason}). Start outreach pulls it in as a role.</p>
             )}
-          </aside>
+          </section>
         )}
+        </aside>
       </div>
-    </>
+    </div>
   );
 }

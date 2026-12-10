@@ -56,7 +56,7 @@ export function CompaniesBook({ rows, contacts }: { rows: BookRow[]; contacts: C
         <button type="button" className={pill(mode === "all")} aria-pressed={mode === "all"} onClick={() => setMode("all")}>All · {count("all")}</button>
       </div>
       {shown.length === 0 ? (
-        <div className="placeholder">No companies match.</div>
+        <div className="empty">No companies match.</div>
       ) : (
         <div className="cbook" role="table" aria-label="Companies">
           <div className="cbook-row cbook-head" role="row">

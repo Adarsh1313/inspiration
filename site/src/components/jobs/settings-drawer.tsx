@@ -203,8 +203,8 @@ export function SettingsDrawer({ page, resume, runs = [], sources = [], paused =
   }, [openOnLoad]);
   return (
     <>
-      <button type="button" className="link ext-link" aria-label="Settings" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>
-        <Settings size={14} strokeWidth={1.5} aria-hidden /> Settings
+      <button type="button" className="icon-btn" aria-label="Settings" data-tip="Settings" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>
+        <Settings size={16} strokeWidth={1.5} aria-hidden />
       </button>
       <dialog ref={dialog} className="drawer" aria-label={page === "jobs" ? "Jobs settings" : "Cold email settings"} onClose={() => setOpen(false)} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
         <div className="drawer-body">

@@ -14,7 +14,7 @@ export function HistoryList({ items, now }: { items: HistoryItem[]; now: Date })
         const due = !rejected && bucketOf(e, now) === "nudgeNow" ? nudgeDue(e, now) : 0;
         const reply = outcome === "interview" ? "Interview" : rejected ? "Rejected" : e.reply_at ? "Replied" : bucketOf(e, now) === "quiet" ? "Gone quiet" : "No reply";
         return (
-          <li key={e.id} className="prow hrow" data-due={due || undefined} data-rejected={rejected || undefined}>
+          <li key={e.id} className="prow hrow" data-row data-due={due || undefined} data-rejected={rejected || undefined}>
             <div className="prow-sum hrow-sum">
               <Logo name={e.company ?? e.recipient} domain={domain} />
               <span className="prow-title">
