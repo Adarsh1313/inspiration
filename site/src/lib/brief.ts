@@ -64,7 +64,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
  * Email HTML. Mail clients can't load the hub's CSS or read oklch(), so the few colours are written out here as
  * sRGB equivalents of design/tokens.css (ink, muted, line, danger, accent).
  */
-const MAIL = { ink: "#1f2126", muted: "#717680", line: "#e6e7ea", warn: "#c1352b", good: "#2f6fd6", font: "-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" };
+const MAIL = { ink: "#241f1b", muted: "#6e655d", line: "#e9e2d9", warn: "#b3362b", good: "#8a5a14", font: "-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" };
 
 export function briefHtml(sections: BriefSection[], day: string, base: string): string {
   const href = (u: string) => esc(u.startsWith("/") ? base + u : u);

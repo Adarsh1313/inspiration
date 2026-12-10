@@ -67,4 +67,4 @@ Shell layout changes, schema changes, new data sources, the Chrome extension, ne
 - [x] 10 Watch notes
 - [x] 11 Notepad
 - [x] 12 Thoughts
-- [ ] 13 Review: critique, checklist, polish; browser walk both themes and widths; deploy
+- [ ] 13 Review: build, tests (380) and deploy done; login page checked at 1440 and 375. Signed-in pages NOT yet walked in a browser (needs a sign-in), and the critique and checklist passes are still open
