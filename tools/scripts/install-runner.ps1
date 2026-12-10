@@ -24,7 +24,8 @@ New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
   -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew -WakeToRun
 
-function Action($cmd) { New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"`"$pnpm`" runner $cmd >> `"$log`" 2>&1`"" -WorkingDirectory $Repo }
+# conhost --headless: no console window flashes when a task starts (the tick runs every minute).
+function Action($cmd) { New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless cmd.exe /c `"`"$pnpm`" runner $cmd >> `"$log`" 2>&1`"" -WorkingDirectory $Repo }
 
 # Tick: repeating every minute, starting now, forever (a plain once-trigger with repetition survives reboots; the logon trigger did not repeat).
 $t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)
