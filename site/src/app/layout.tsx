@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSerif } from "geist/font/serif";
 import { Kalam } from "next/font/google";
 import "./globals.css";
+import "./system.css";
 
 const kalam = Kalam({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-kalam", display: "swap" });
 

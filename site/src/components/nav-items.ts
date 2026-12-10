@@ -1,9 +1,7 @@
-import { SHELVES, type Shelf } from "@hub/capture";
 import type { NavCounts } from "@/lib/cards-store";
-import { SHELF_HINT, SHELF_LABEL } from "@/lib/source-labels";
+import { SHELVES, type Shelf } from "@hub/capture";
 
 export type NavItem = { href: string; label: string; icon: "today" | "design" | "jobs" | "email" | "thoughts" | "notepad" | "projects" | "loops" | "watch"; count: number; sub?: boolean; pending?: number };
-export type ShelfItem = { href: string; label: string; hint: string; count: number; shelf: Shelf };
 
 export const NO_COUNTS: NavCounts = { design: 0, shelves: Object.fromEntries(SHELVES.map((s) => [s, 0])) as Record<Shelf, number>, jobs: 0, thoughts: 0, projects: 0, loops: 0, watch: 0, claudePending: 0, nudges: 0 };
 
@@ -21,17 +19,8 @@ export function navItems(counts: NavCounts): NavItem[] {
   ];
 }
 
-export function shelfItems(counts: NavCounts): ShelfItem[] {
-  return SHELVES.map((shelf) => ({ shelf, href: `/design/${shelf}`, label: SHELF_LABEL[shelf], hint: SHELF_HINT[shelf], count: counts.shelves[shelf] }));
-}
-
-/** The Design row expands into shelves on /design and /design/<shelf>. */
-export function showsShelves(pathname: string): boolean {
-  return pathname === "/design" || pathname.startsWith("/design/");
-}
-
 export function isActive(pathname: string, item: NavItem): boolean {
-  if (item.href === "/jobs") return pathname === "/jobs";
-  if (item.href === "/design") return pathname === "/design" || pathname.startsWith("/r/");
+  if (item.href === "/jobs") return pathname === "/jobs" || (pathname.startsWith("/jobs/") && !pathname.startsWith("/jobs/cold-email"));
+  if (item.href === "/design") return pathname === "/design" || pathname.startsWith("/design/") || pathname.startsWith("/r/");
   return pathname === item.href || pathname.startsWith(item.href + "/");
 }
