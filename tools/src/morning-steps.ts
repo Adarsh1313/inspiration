@@ -16,7 +16,7 @@ export const morningSteps: MorningStep[] = [
     label: "Cold email tracking",
     // The Gmail read is a cloud routine (midnight). Here: check the tracker is fresh, and queue a sync when it is not.
     async run(c) {
-      const { rows } = await c.query<{ at: string | null }>("select greatest(max(reply_checked_at), max(sent_at), max(first_open_at))::text as at from public.outreach_emails");
+      const { rows } = await c.query<{ at: string | null }>("select greatest(max(reply_checked_at), max(sent_at) filter (where sent_at <= now()), max(first_open_at))::text as at from public.outreach_emails where archived_at is null");
       const at = rows[0]?.at;
       if (at && Date.now() - new Date(at).getTime() < FRESH_HOURS * 3600_000) return { status: "done", line: `tracker current (last check ${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC)` };
       await c.query("insert into public.run_requests (kind, trigger) values ('sync-tracking', 'morning')");

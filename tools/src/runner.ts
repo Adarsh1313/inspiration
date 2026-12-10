@@ -244,7 +244,9 @@ async function enrichCards(client: pg.Client, run: Run) {
   if (!cards.length) return log(client, run.id, "Enrich: none of those cards exist any more.");
   const { json, costUsd } = await claude("enrich", { cards }, "sonnet");
   const list = (json as { cards?: unknown }).cards;
-  if (!Array.isArray(list) || !list.length) throw new Error("Enrich: Claude returned no cards.");
+  if (!Array.isArray(list)) throw new Error("Enrich: Claude returned no cards.");
+  // The prompt says to skip cards it cannot read, so an empty list is a finished run, not a failure.
+  if (!list.length) return log(client, run.id, `Enrich: none of ${cards.length} cards could be read; check their source links in Design health.`);
   const file = join(mkdtempSync(join(tmpdir(), "hub-enrich-")), "enrich.json");
   writeFileSync(file, JSON.stringify(list));
   execFileSync("pnpm", ["--dir", repoRoot, "enrich", "apply", file], { encoding: "utf8", shell });

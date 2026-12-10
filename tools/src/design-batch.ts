@@ -17,7 +17,7 @@ export async function readChanged(client: pg.Client): Promise<Changed> {
   const [fresh, queued, un] = await Promise.all([
     client.query<{ n: string }>("select count(*) as n from public.cards where status <> 'archived' and added_at > $1", [last]),
     client.query<{ n: string }>("select count(*) as n from public.capture_tasks where status = 'queued' or (status = 'running' and locked_at < now() - interval '30 minutes')"),
-    client.query<{ slug: string }>("select slug from public.cards where status <> 'archived' and enriched_at is null order by added_at desc limit 10"),
+    client.query<{ slug: string }>("select slug from public.cards where status <> 'archived' and enriched_at is null and source_url is not null order by added_at desc limit 10"),
   ]);
   return { newCards: Number(fresh.rows[0].n), queuedCapture: Number(queued.rows[0].n), unenriched: un.rows.map((r) => r.slug) };
 }
