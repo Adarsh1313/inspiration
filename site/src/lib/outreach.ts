@@ -247,3 +247,11 @@ export function statusCell(e: Outreach, now: Date): { label: string; sub: string
   if (e.first_open_at) return { label: b === "quiet" ? "✓✓ Gone quiet" : "✓✓ Opened", sub };
   return { label: e.nudge_status === "queued" ? "Nudge queued" : b === "quiet" ? "✓ Gone quiet" : "✓ Not opened", sub: null };
 }
+
+export type Turn = "yours" | "nudge" | "theirs" | "closed";
+/** Who owes the next move. A reply newer than our last send or nudge is ours to answer; bounced and archived are closed. */
+export function turnOf(e: Outreach, now: Date): Turn {
+  if (e.archived_at || e.bounced) return "closed";
+  if (e.reply_at) return new Date(e.reply_at).getTime() > new Date(lastTouch(e)).getTime() ? "yours" : "theirs";
+  return nudgeDue(e, now) > 0 ? "nudge" : "theirs";
+}

@@ -61,7 +61,7 @@ Shell layout changes, schema changes, new data sources, the Chrome extension, ne
 - [x] 4 Jobs
 - [x] 5 Today (and morning email order)
 - [x] 6 Design
-- [ ] 7 Cold email
+- [x] 7 Cold email
 - [ ] 8 Projects
 - [ ] 9 Loops
 - [ ] 10 Watch notes

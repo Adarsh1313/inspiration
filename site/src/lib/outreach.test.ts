@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bucketOutreach, isTestMail, statusCell, byKind, companyFromDomain, daysWaiting, matchOutreach, nudgeDue, nudgeNow, parseReply, parseSummaries, realReply, stageFromOutreach, type Outreach } from "./outreach";
+import { bucketOutreach, isTestMail, statusCell, byKind, companyFromDomain, daysWaiting, matchOutreach, nudgeDue, nudgeNow, parseReply, parseSummaries, realReply, stageFromOutreach, type Outreach , turnOf } from "./outreach";
 
 const now = new Date("2026-12-05T10:00:00Z");
 const base: Outreach = {
@@ -162,5 +162,22 @@ describe("test mail and status cell", () => {
     expect(statusCell(e, now)).toEqual({ label: "✓✓ Opened", sub: "3 times" });
     expect(statusCell({ ...(e as object), first_open_at: null, opens: 0 } as never, now)).toEqual({ label: "✓ Not opened", sub: null });
     expect(statusCell({ ...(e as object), reply_at: "2026-12-09T09:00:00Z" } as never, now).label).toBe("↩ Replied");
+  });
+});
+
+describe("turnOf", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  const e = (over: Partial<Outreach>) => ({ sent_at: "2026-12-09T09:00:00Z", reply_at: null, archived_at: null, bounced: false, nudge1_at: null, nudge2_at: null, nudge_status: "none", ...over }) as Outreach;
+  it("is yours while their reply is the newest word", () => {
+    expect(turnOf(e({ reply_at: "2026-12-10T09:00:00Z" }), now)).toBe("yours");
+    expect(turnOf(e({ reply_at: "2026-12-10T09:00:00Z", nudge1_at: "2026-12-10T10:00:00Z" }), now)).toBe("theirs");
+  });
+  it("is a nudge once one is due, and theirs before that", () => {
+    expect(turnOf(e({ sent_at: "2026-12-01T09:00:00Z" }), now)).toBe("nudge");
+    expect(turnOf(e({}), now)).toBe("theirs");
+  });
+  it("closes bounced and archived mail", () => {
+    expect(turnOf(e({ bounced: true }), now)).toBe("closed");
+    expect(turnOf(e({ archived_at: "2026-12-09T10:00:00Z" }), now)).toBe("closed");
   });
 });
