@@ -23,6 +23,24 @@ export function names(list: string[], cap = 3): string {
   return u.length <= cap ? u.join(", ") : `${u.slice(0, cap).join(", ")} and ${u.length - cap} more`;
 }
 
+type MailRow = { thread_id?: string | null; recipient: string; sent_at: string; replied?: boolean; reply_at?: string | null };
+
+/** Open replies: one per thread (recipient when there is no thread), and only while their newest reply is later than your newest sent email in it. */
+export function openReplies<T extends MailRow>(rows: T[]): T[] {
+  const threads = new Map<string, T[]>();
+  for (const r of rows) {
+    const k = r.thread_id || `to:${r.recipient}`;
+    threads.set(k, [...(threads.get(k) ?? []), r]);
+  }
+  const out: T[] = [];
+  for (const list of threads.values()) {
+    const lastSent = list.reduce((m, r) => (r.sent_at > m ? r.sent_at : m), "");
+    const newest = list.filter((r) => r.replied && r.reply_at).sort((a, b) => (b.reply_at! > a.reply_at! ? 1 : -1))[0];
+    if (newest && new Date(newest.reply_at!).getTime() > new Date(lastSent).getTime()) out.push(newest);
+  }
+  return out.sort((a, b) => (b.reply_at! > a.reply_at! ? 1 : -1));
+}
+
 /** Ranked list, capped. `more` is how many ranked items did not fit. */
 export function buildNeeds(r: NeedsRaw): { items: Need[]; more: number; moreHref: string } {
   const all: Need[] = [
@@ -45,9 +63,16 @@ export async function readNeedsRaw(db: SupabaseClient, now: Date): Promise<Needs
     readNewRoles(db),
     db.from("loops").select("title,project_label,chat_url,status,last_session_at,updated_at,snoozed_until").neq("status", "closed").gte("updated_at", week).limit(50),
   ]);
+  // Your later emails in those threads decide whether the last word is still theirs.
+  const replied = (outreach.data ?? []) as Outreach[];
+  const threadIds = [...new Set(replied.map((e) => e.thread_id).filter(Boolean))] as string[];
+  const mine = threadIds.length
+    ? ((await db.from("outreach_emails").select("thread_id,recipient,sent_at").in("thread_id", threadIds).is("archived_at", null)).data ?? [])
+    : [];
+  const replies = openReplies<MailRow & Partial<Outreach>>([...replied, ...(mine as MailRow[])]);
   const open = (loops.data ?? []).filter((l) => !l.snoozed_until || new Date(l.snoozed_until as string) <= now);
   return {
-    replies: ((outreach.data ?? []) as Outreach[]).map((e) => ({ who: e.recipient_name || e.company || e.recipient, subject: e.subject })),
+    replies: replies.map((e) => ({ who: e.recipient_name || e.company || e.recipient, subject: e.subject ?? "" })),
     drafts: (drafted.data ?? []).map((d) => ({ company: (d.company as string) ?? "" })),
     roles,
     loops: open.map((l) => ({ title: l.title as string, project: (l.project_label as string) ?? "", url: (l.chat_url as string | null) ?? null })),
