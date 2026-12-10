@@ -19,7 +19,9 @@ describe("parseTranscript", () => {
 
 describe("folders", () => {
   it("derives a project key and skips observer and temp folders", () => {
-    expect(projectKeyFromFolder("C--Users-Adarsh-inspiration--claude-worktrees-hub-redesign-648472")).toBe("hub-redesign-648472");
+    expect(projectKeyFromFolder("C--Users-Adarsh-inspiration--claude-worktrees-hub-redesign-648472")).toBe("inspiration");
+    expect(projectKeyFromFolder("C--Users-Adarsh-open-project--claude-worktrees-routines-a4289f")).toBe("open-project");
+    expect(projectKeyFromFolder("C--Users-Adarsh-AppData-Roaming-Claude-scratch-workspaces-da41-245d-scratch-2026-12-09-b387a8")).toBe("scratch");
     expect(projectKeyFromFolder("C--Users-Adarsh-inspiration")).toBe("inspiration");
     expect(shouldSkipFolder("C--Users-Adarsh--claude-mem-observer-sessions")).toBe(true);
     expect(shouldSkipFolder("C--Users-Adarsh-AppData-Local-Temp-x")).toBe(true);
@@ -30,6 +32,14 @@ describe("folders", () => {
     expect(matchProject("C--Users-Adarsh-inspiration", ps)).toEqual({ id: "p1", name: "Inspiration hub" });
     expect(matchProject("C--Users-Adarsh-resumes", ps)?.id).toBe("p2");
     expect(matchProject("C--Users-Adarsh-other", ps)).toBeNull();
+  });
+  it("files subfolders and worktrees under their repo", () => {
+    const ps = [{ id: "i", name: "Inspiration", slug: "inspiration" }, { id: "f", name: "FamilyAtlas", slug: "familyatlas" }, { id: "r", name: "Resurface", slug: "resurface" }, { id: "a", name: "AgentKanban", slug: "agentkanban" }];
+    expect(matchProject("C--Users-Adarsh-inspiration-tools", ps)?.id).toBe("i");
+    expect(matchProject("C--Users-Adarsh-family-atlas--claude-worktrees-landing-page-a304b3", ps)?.id).toBe("f");
+    expect(matchProject("C--Claude-Code-resurface--claude-worktrees-angry-newton-faf3ab", ps)?.id).toBe("r");
+    expect(matchProject("C--Users-Adarsh-agent-kanban-site", ps)?.id).toBe("a");
+    expect(matchProject("C--Users-Adarsh-open-project", ps)).toBeNull();
   });
 });
 

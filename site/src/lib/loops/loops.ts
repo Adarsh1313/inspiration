@@ -57,12 +57,12 @@ export function parseTranscript(jsonl: string): Transcript {
   return out;
 }
 
-/** "C--Users-Adarsh-inspiration--claude-worktrees-hub-redesign-648472" -> "hub-redesign-648472"; "C--Users-Adarsh-inspiration" -> "inspiration". */
+/** The folder's path after the drive and home folder, worktrees folded into their repo:
+ * "C--Users-Adarsh-inspiration--claude-worktrees-hub-redesign-648472" -> "inspiration"; "C--Users-Adarsh-open-project" -> "open-project". */
 export function projectKeyFromFolder(folder: string): string {
-  const wt = folder.match(/--claude-worktrees-(.+)$/);
-  if (wt) return wt[1].toLowerCase();
-  const parts = folder.split("-").filter(Boolean);
-  return (parts[parts.length - 1] ?? folder).toLowerCase();
+  if (/scratch-workspaces/i.test(folder)) return "scratch"; // desktop-app scratch chats: one group, not one per hashed folder
+  const rest = folder.replace(/--claude-worktrees-.*$/, "").replace(/^[A-Za-z]--/, "").replace(/^Users-[^-]+-?/, "");
+  return rest.replace(/^-+|-+$/g, "").toLowerCase() || "home";
 }
 
 export function shouldSkipFolder(folder: string): boolean {
@@ -70,15 +70,18 @@ export function shouldSkipFolder(folder: string): boolean {
   return f.includes("claude-mem-observer") || /(^|-)temp(-|$)/.test(f) || f.includes("appdata-local-temp") || f.includes("scratchpad");
 }
 
-/** Which hub project a folder belongs to: the worktree/repo name is matched against project slugs and names. */
+/** Which hub project a folder belongs to. A subfolder or worktree counts as its repo: path parts are tried from the left,
+ * and the first run of parts that starts with a project's name or slug wins ("inspiration-tools" -> Inspiration). */
 export function matchProject(folder: string, projects: { id: string; name: string; slug?: string | null }[]): { id: string; name: string } | null {
-  const key = projectKeyFromFolder(folder);
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
-  const k = norm(key);
-  const base = norm(folder.replace(/--claude-worktrees-.*$/, "").split("-").pop() ?? "");
-  for (const p of projects) {
-    const names = [p.name, p.slug ?? ""].map(norm).filter(Boolean);
-    if (names.some((n) => n === base || n === k || k.startsWith(n))) return { id: p.id, name: p.name };
+  const parts = projectKeyFromFolder(folder).split("-").filter(Boolean);
+  const named = projects
+    .flatMap((p) => [p.name, p.slug ?? ""].map(norm).filter((n) => n.length >= 3).map((n) => ({ n, p })))
+    .sort((x, y) => y.n.length - x.n.length);
+  for (let i = 0; i < parts.length; i++) {
+    const run = norm(parts.slice(i).join(""));
+    const hit = named.find(({ n }) => run.startsWith(n));
+    if (hit) return { id: hit.p.id, name: hit.p.name };
   }
   return null;
 }

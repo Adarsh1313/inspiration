@@ -27,6 +27,6 @@ Out of scope: closing a loop straight from Today (the Loops page already closes 
 ## Progress
 - [x] 1 Fetch before brief (5:45)
 - [x] 2 Replies once per thread, only while the last word is theirs
-- [ ] 3 Loops grouped by repo + one-time cleanup
+- [x] 3 Loops grouped by repo + one-time cleanup
 - [ ] 4 Unreadable card no longer fails or re-queues
 - [ ] 5 Proof and deploy
