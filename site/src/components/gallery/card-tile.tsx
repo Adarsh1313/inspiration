@@ -1,18 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { FileText, MoreHorizontal, Pin } from "lucide-react";
+import { MoreHorizontal, Pin } from "lucide-react";
 import { deleteCard, setArchived, setPinned, type ActionResult } from "@/app/(app)/design/actions";
 import type { GalleryCard } from "@/lib/gallery";
 import { SHELF_LABEL, SOURCE_LABEL } from "@/lib/source-labels";
-import { SourceIcon } from "../source-icon";
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** One reference in the grid: still poster, hover clip, summary fade, touch two-tap, and the three-dot menu. */
-export function CardTile({ card, priority = false }: { card: GalleryCard; priority?: boolean }) {
+/** One reference on the wall: still poster, hover clip, title on hover, touch two-tap, and the three-dot menu. */
+export function CardTile({ card, priority = false, onOpen }: { card: GalleryCard; priority?: boolean; onOpen: (from: DOMRect) => void }) {
   const [active, setActive] = useState(false); // hover, keyboard focus or first touch tap
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -26,7 +25,6 @@ export function CardTile({ card, priority = false }: { card: GalleryCard; priori
   const video = useRef<HTMLVideoElement>(null);
   const pointerType = useRef("mouse");
   const archived = card.status === "archived";
-  const href = card.source_url ?? `/r/${card.slug}`;
   const cardHref = `/r/${card.slug}`;
 
   // The clip loads on first hover and plays only while the card is active. Reduced motion keeps the still poster.
@@ -70,12 +68,19 @@ export function CardTile({ card, priority = false }: { card: GalleryCard; priori
   }
 
   function onMediaClick(e: MouseEvent) {
-    // On touch the first tap acts like hover; the second opens the source.
+    // Modifier clicks still open the card page the normal way.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    // On touch the first tap acts like hover; the second opens the viewer.
     if (pointerType.current === "touch" && !active) {
-      e.preventDefault();
       viaPointer.current = true;
       setActive(true);
+      return;
     }
+    const from = root.current?.getBoundingClientRect();
+    if (!from) return;
+    setActive(false);
+    onOpen(from);
   }
 
   async function run(action: () => Promise<ActionResult>) {
@@ -120,10 +125,8 @@ export function CardTile({ card, priority = false }: { card: GalleryCard; priori
     >
       <a
         className="tile-media"
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${card.title || card.slug} (opens the source)`}
+        href={cardHref}
+        aria-label={card.title || card.slug}
         onPointerDown={onPointerDown}
         onClick={onMediaClick}
       >
@@ -203,17 +206,6 @@ export function CardTile({ card, priority = false }: { card: GalleryCard; priori
           {error && <p className="error tile-error" role="alert">{error}</p>}
         </div>
       )}
-
-      <div className="tile-foot">
-        <SourceIcon type={card.source_type} />
-        <a className="tile-title" href={href} target="_blank" rel="noopener noreferrer" title={SOURCE_LABEL[card.source_type]} onPointerDown={onPointerDown} onClick={onMediaClick}>
-          {card.title || card.slug}
-        </a>
-        <a className="icon-btn tile-open" href={cardHref} aria-label={`Open the card page for ${card.title || card.slug}`} title="Card page">
-          <FileText size={16} strokeWidth={1.5} />
-        </a>
-      </div>
-
     </article>
   );
 }

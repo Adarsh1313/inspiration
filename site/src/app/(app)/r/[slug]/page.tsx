@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { CardEditor } from "@/components/card/card-editor";
 import { CopyButton } from "@/components/copy-button";
+import { PageHeader } from "@/components/page-header";
 import { SourceIcon } from "@/components/source-icon";
 import { cardJsonLd, jsonLdScript } from "@/lib/agent-access";
 import { readCardPage } from "@/lib/cards-store";
@@ -48,16 +49,17 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const checked = formatDate(card.last_checked);
 
   return (
-    <article className="cardpage">
+    <article className="cardpage layout-prose">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
 
-      <nav className="crumbs" aria-label="Breadcrumb">
-        <Link href="/design">Design</Link>
-        <span aria-hidden>/</span>
-        <Link href={`/design/${card.shelf}`}>{SHELF_LABEL[card.shelf as keyof typeof SHELF_LABEL] ?? card.shelf}</Link>
-      </nav>
-
-      <h1 className="card-title">{card.title || card.slug}</h1>
+      <PageHeader
+        crumbs={[
+          { label: "Design", href: "/design" },
+          { label: SHELF_LABEL[card.shelf as keyof typeof SHELF_LABEL] ?? card.shelf, href: `/design/${card.shelf}` },
+          { label: "Card" },
+        ]}
+        title={card.title || card.slug}
+      />
       <div className="preview-meta">
         <span className="chip"><SourceIcon type={card.source_type as never} /> {SOURCE_LABEL[card.source_type as keyof typeof SOURCE_LABEL] ?? card.source_type}</span>
         <span className="chip chip-muted">{card.kind}</span>
